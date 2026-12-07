@@ -1,0 +1,10 @@
+# High-Order Computational Rheology in Python (After Owens & Phillips)
+
+This open book is a graduate and research-level computational companion to **R. G. Owens & T. N. Phillips, *Computational Rheology* (Imperial College Press, 2002)**. It complements [engrheo](https://github.com/ktwyw/engrheo), [engcomprheo](https://github.com/ktwyw/engcomprheo), and [dpl14-computational-rheology](https://github.com/ktwyw/dpl14-computational-rheology) by focusing specifically on the high-order numerical analysis, curvilinear benchmarks, and error-control methods that distinguish Owens & Phillips:
+
+- **Part I — Viscoelastic PDE Theory & Spectrum Localization:** Steady inertial change of type, Hadamard SPD breakdown, Gerritsma–Phillips characteristic variables, Stokes $270^\circ$ corner singularities, ill-posed Fredholm inversion, Davies–Anderssen bounds, and Fluid S1 (**Table 4.1**).
+- **Part II — Mixed FEM, Spectral Elements & High-Order Solvers:** Discrete LBB inf-sup stability ($Q_2$–$Q_1$ vs. $Q_1$–$Q_1$), Marchal–Crochet $4\times 4$ stress subelements, SU/SUPG/Lesaint–Raviart DG, EEME vs. DEVSS, Gauss–Lobatto–Legendre spectral elements ($P_N$–$P_{N-2}$, Gordon–Hall transfinite mapping, LUST), Uzawa/Schur PCG, GMRES, Saramito $\theta$-splitting ($\theta = 1 - 1/\sqrt{2}$), and the Method of Deformation Fields ($\overset{\nabla}{\mathbf{B}} = \mathbf{0}$).
+- **Part III — Curvilinear Benchmarks & *A Posteriori* Error Control:** Confined cylinder in a channel (**Table 9.1**), falling sphere in a tube & negative wakes (**Table 9.2**), eccentric journal bearings in bipolar coordinates (**Tables 9.3–9.6**), and Chauvière–Owens SUPG-EE error estimation + $p$-adaptive SEM (**Tables 10.1–10.2**).
+- **Part IV — Closures, Reptation & Mesoscopic Solvers:** FENE-LS extensional stress–conformation hysteresis, Doi–Edwards reflecting-walker reptation + Marrucci CCR, and Viscoelastic D2Q9 Lattice Boltzmann Poiseuille flow.
+
+Every chapter follows the **"Learning by Computing"** workflow: physical principles and governing equations first, transparent pure-NumPy/SciPy algorithms second, quantitative benchmark verification third, and worked exercises in `solutions/`.
