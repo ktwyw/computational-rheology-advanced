@@ -16,7 +16,7 @@ PART2_CHAPTERS = [
                 "md",
                 r"""# Chapter 3 · LBB Inf-Sup Stability, Q₂–Q₁ Stokes & Marchal–Crochet 4×4 Subelements
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.2–5.4 & Chapter 7, Section 7.4**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.2–5.4 & Chapter 7, Section 7.4**)  
 **Prerequisites:** Weak forms & integration by parts, block matrices & generalized eigenvalue problems, and [Chapter 1](../part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb)  
 **Estimated Study Time:** 65–80 minutes
 
@@ -327,7 +327,7 @@ assert 1.90 < slope < 2.10""",
                 "md",
                 r"""# Chapter 4 · Hyperbolic Stress Transport: SU, SUPG, Lesaint–Raviart DG & EEME
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 7, Sections 7.2–7.6**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 7, Sections 7.2–7.6**)  
 **Prerequisites:** Weak forms, integration by parts, LBB stability ([Chapter 3](03_mixed_fem_lbb_marchal_crochet.ipynb)), and Hadamard stability ([Chapter 1](../part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb))  
 **Estimated Study Time:** 65–80 minutes
 
@@ -617,7 +617,7 @@ assert c0 > max(c1, c2)""",
                 "md",
                 r"""# Chapter 5 · Spectral Element Methods (SEM): GLL Quadrature, Pₙ–Pₙ₋₂, Gordon–Hall Mapping & LUST
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.5–5.6**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.5–5.6**)  
 **Prerequisites:** Legendre polynomials, Lagrange interpolation, LBB stability ([Chapter 3](03_mixed_fem_lbb_marchal_crochet.ipynb)), and hyperbolic transport ([Chapter 4](04_hyperbolic_stress_supg_dg_eeme.ipynb))  
 **Estimated Study Time:** 70–85 minutes
 
@@ -925,7 +925,7 @@ assert err < 1e-6""",
                 "md",
                 r"""# Chapter 6 · Uzawa/Schur PCG, GMRES, Saramito θ-Splitting & Method of Deformation Fields
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 6, Sections 6.2–6.5**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 6, Sections 6.2–6.5**)  
 **Prerequisites:** Krylov subspaces, Stokes Schur complement ([Chapters 3 & 5](05_spectral_elements_gll_gordon_hall.ipynb)), and integral K-BKZ viscoelasticity  
 **Estimated Study Time:** 70–85 minutes
 

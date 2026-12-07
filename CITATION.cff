@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or open book, please cite it as below."
-title: "op-computational-rheology: High-Order Computational Rheology in Python (After Owens & Phillips, 2002)"
+title: "op-computational-rheology: Advanced Computational Rheology in Python (After Owens & Phillips, 2002)"
 version: "0.1.0"
 date-released: "2026-12-06"
 license: "MIT"
@@ -8,5 +8,7 @@ repository-code: "https://github.com/ktwyw/op-computational-rheology"
 authors:
   - family-names: "Wang"
     given-names: "Yanwei"
+    email: "wangyanwei@gmail.com"
     orcid: "https://orcid.org/0000-0002-8488-9833"
-    affiliation: "School of Engineering and Digital Sciences, Nazarbayev University"
+    affiliation: "School of Engineering, Nazarbayev University, Astana, Kazakhstan"
+    website: "https://research.nu.edu.kz/en/persons/yanwei-wang/"

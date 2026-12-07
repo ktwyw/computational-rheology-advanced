@@ -1,7 +1,7 @@
 # Jupyter Book 2 (mystmd) configuration
 version: 1
 project:
-  title: "High-Order Computational Rheology in Python (After Owens & Phillips)"
+  title: "Advanced Computational Rheology in Python (After Owens & Phillips)"
   description: "An open book of 12 chapters (24 executed Jupyter notebooks with worked solutions) on viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
   keywords:
     - computational-rheology
@@ -13,8 +13,10 @@ project:
     - python
   authors:
     - name: Yanwei Wang
+      email: wangyanwei@gmail.com
+      url: https://research.nu.edu.kz/en/persons/yanwei-wang/
       orcid: 0000-0002-8488-9833
-      affiliation: School of Engineering and Digital Sciences, Nazarbayev University
+      affiliation: School of Engineering, Nazarbayev University, Astana, Kazakhstan
   github: https://github.com/ktwyw/op-computational-rheology
   license:
     content: CC-BY-4.0
@@ -65,4 +67,4 @@ project:
 site:
   template: book-theme
   options:
-    logo_text: "Owens & Phillips Computational Rheology"
+    logo_text: "Advanced Computational Rheology in Python"

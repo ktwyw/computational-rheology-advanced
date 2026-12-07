@@ -1,4 +1,4 @@
-"""op_computational_rheology: High-Order Computational Rheology in Python (After Owens & Phillips, 2002)."""
+"""op_computational_rheology: Advanced Computational Rheology in Python (After Owens & Phillips, 2002)."""
 
 from .benchmarks_adaptivity import (
     bipolar_to_cartesian,

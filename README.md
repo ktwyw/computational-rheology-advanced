@@ -1,6 +1,6 @@
 <div align="center">
 
-# High-Order Computational Rheology in Python
+# Advanced Computational Rheology in Python
 
 **An open book of 12 chapters (24 executed Jupyter notebooks with worked solutions) grounded in Owens & Phillips, *Computational Rheology* (Imperial College Press, 2002): viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, *a posteriori* $p$-adaptivity, and mesoscopic melts.**
 
@@ -15,7 +15,7 @@
 
 ---
 
-Designed as a zero-overlap graduate companion to [`engrheo`](https://github.com/ktwyw/engrheo), [`engcomprheo`](https://github.com/ktwyw/engcomprheo), and [`dpl14-computational-rheology`](https://github.com/ktwyw/dpl14-computational-rheology), this repository implements the high-order numerical analysis, spectral element machinery, classic curvilinear benchmarks, and *a posteriori* error control of **Owens & Phillips (2002)** transparently from scratch in pure NumPy and SciPy. Every chapter verifies its numerical output against exact analytical limits and Owens & Phillips's benchmark tables (**Tables 4.1, 9.1–9.6, and 10.1–10.2**).
+Designed as a zero-overlap graduate companion to [`engrheo`](https://github.com/ktwyw/engrheo), [`engcomprheo`](https://github.com/ktwyw/engcomprheo), and [`dpl14-computational-rheology`](https://github.com/ktwyw/dpl14-computational-rheology), this repository implements the advanced numerical analysis, spectral element machinery, classic curvilinear benchmarks, and *a posteriori* error control of **Owens & Phillips (2002)** transparently from scratch in pure NumPy and SciPy. Every chapter verifies its numerical output against exact analytical limits and Owens & Phillips's benchmark tables (**Tables 4.1, 9.1–9.6, and 10.1–10.2**).
 
 > **Start in 60 seconds:** open [Chapter 5 — Spectral Element Methods (SEM)](notebooks/part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb) or [Chapter 7 — Confined Cylinder in a Channel (Table 9.1)](notebooks/part3_benchmarks_adaptivity/07_confined_cylinder_benchmark.ipynb) directly on GitHub; all 24 notebooks are stored executed with inline figures and passing assertions.
 
@@ -114,4 +114,4 @@ pytest -q
 
 ## Author, Citing & License
 
-**Yanwei Wang** — School of Engineering and Digital Sciences, Nazarbayev University, Astana, Kazakhstan ([ORCID: 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)). Cite via [`CITATION.cff`](CITATION.cff). Code is licensed under [MIT](LICENSE); text, figures, and executed notebook outputs under [CC BY 4.0](DATA_LICENSE.md).
+**Yanwei Wang** — School of Engineering, Nazarbayev University, Astana, Kazakhstan ([wangyanwei@gmail.com](mailto:wangyanwei@gmail.com) · [NU Researcher Profile](https://research.nu.edu.kz/en/persons/yanwei-wang/) · [ORCID: 0000-0002-8488-9833](https://orcid.org/0000-0002-8488-9833)). Cite via [`CITATION.cff`](CITATION.cff). Code is licensed under [MIT](LICENSE); text, figures, and executed notebook outputs under [CC BY 4.0](DATA_LICENSE.md).

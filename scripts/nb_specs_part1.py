@@ -16,7 +16,7 @@ PART1_CHAPTERS = [
                 "md",
                 r"""# Chapter 1 · Quasilinear Viscoelastic PDEs, Inertial Change of Type & Characteristic Variables
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 3, Sections 3.2–3.5 & Table 3.1**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 3, Sections 3.2–3.5 & Table 3.1**)  
 **Prerequisites:** Continuum mechanics (Cauchy momentum equation, velocity gradient tensor), linear algebra (eigenvalues, symmetric positive-definite matrices), and basic Python/NumPy  
 **Estimated Study Time:** 60–75 minutes
 
@@ -390,7 +390,7 @@ assert below["is_evolutionary"] and (not above["is_evolutionary"])""",
                 "md",
                 r"""# Chapter 2 · Ill-Posed Fredholm Inversion, Davies–Anderssen Localization & Fluid S1
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 4, Sections 4.2–4.5 & Table 4.1**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 4, Sections 4.2–4.5 & Table 4.1**)  
 **Prerequisites:** Linear viscoelasticity ($G'(\omega), G''(\omega)$, Maxwell model), singular value decomposition (SVD), nonlinear least squares, and [Chapter 1](01_pde_change_of_type_characteristics.ipynb)  
 **Estimated Study Time:** 60–75 minutes
 

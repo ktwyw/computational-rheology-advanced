@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "op-computational-rheology"
 version = "0.1.0"
-description = "High-order computational rheology in Python after Owens & Phillips (2002): viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
+description = "Advanced computational rheology in Python after Owens & Phillips (2002): viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
-    { name = "Yanwei Wang" }
+    { name = "Yanwei Wang", email = "wangyanwei@gmail.com" }
 ]
 keywords = [
     "computational-rheology",

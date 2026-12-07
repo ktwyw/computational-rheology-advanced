@@ -16,7 +16,7 @@ PART4_CHAPTERS = [
                 "md",
                 r"""# Chapter 11 · FENE-LS Closures & Doi–Edwards Reflecting-Walker Reptation with CCR
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Sections 11.2–11.4**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Sections 11.2–11.4**)  
 **Prerequisites:** Polymer kinetic theory (FENE dumbbell Fokker–Planck equation), Brownian motion, and entangled melt rheology  
 **Estimated Study Time:** 65–80 minutes
 
@@ -317,7 +317,7 @@ assert 0.2 <= b_crit <= 0.8""",
                 "md",
                 r"""# Chapter 12 · Viscoelastic Lattice Boltzmann Method (D2Q9 + Oldroyd-B) & Cross-Method Synthesis
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Section 11.5 & Capstone Synthesis**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Section 11.5 & Capstone Synthesis**)  
 **Prerequisites:** Kinetic theory (Boltzmann BGK equation), Oldroyd-B Poiseuille flow, and Parts I–IV  
 **Estimated Study Time:** 65–80 minutes
 

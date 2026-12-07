@@ -16,7 +16,7 @@ PART3_CHAPTERS = [
                 "md",
                 r"""# Chapter 7 · Confined Cylinder in a Channel: Drag & Wake Stress Layers (Table 9.1)
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.2 & Table 9.1**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.2 & Table 9.1**)  
 **Prerequisites:** Upper-convected Maxwell / Oldroyd-B equations ([Chapter 1](../part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb)) and curvilinear spectral elements ([Chapter 5](../part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb))  
 **Estimated Study Time:** 60–75 minutes
 
@@ -293,7 +293,7 @@ assert cd_25 < cd_59""",
                 "md",
                 r"""# Chapter 8 · Falling Sphere in a Tube: Faxén–Bohlin Limit, Drag Correction & Negative Wakes (Table 9.2)
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.3 & Table 9.2**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.3 & Table 9.2**)  
 **Prerequisites:** Axisymmetric cylindrical coordinates, Stokes' law, and confined cylinder wake physics ([Chapter 7](07_confined_cylinder_benchmark.ipynb))  
 **Estimated Study Time:** 60–75 minutes
 
@@ -583,7 +583,7 @@ assert red > 0.319""",
                 "md",
                 r"""# Chapter 9 · Eccentric Rotating Cylinders & Viscoelastic Journal Bearings (Tables 9.3–9.6)
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.4 & Tables 9.3–9.6**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.4 & Tables 9.3–9.6**)  
 **Prerequisites:** Lubrication theory, Fast Fourier Transform (FFT) spectral methods, and UCM normal stresses  
 **Estimated Study Time:** 65–80 minutes
 
@@ -889,7 +889,7 @@ assert errs[2] < 1e-9 and errs[2] < errs[1] < errs[0]""",
                 "md",
                 r"""# Chapter 10 · A Posteriori Stress Error Estimation (SUPG-EE) & p-Adaptive SEM (Tables 10.1–10.2)
 
-**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 10, Sections 10.2–10.4 & Tables 10.1–10.2**)  
+**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 10, Sections 10.2–10.4 & Tables 10.1–10.2**)  
 **Prerequisites:** Hyperbolic transport ([Chapter 4](../part2_fem_sem_solvers/04_hyperbolic_stress_supg_dg_eeme.ipynb)), spectral elements ([Chapter 5](../part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb)), and cylinder wakes ([Chapter 7](07_confined_cylinder_benchmark.ipynb))  
 **Estimated Study Time:** 65–80 minutes
 
