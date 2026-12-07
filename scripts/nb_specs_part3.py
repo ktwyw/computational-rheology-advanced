@@ -198,17 +198,13 @@ plt.show()""",
 
 - **How FENE-P / FENE-CR cures the unphysical Oldroyd-B blowup:** Real polymer macromolecules have finite contour length $L_{\max}$ ($b = L_{\max}^2 / Q_{\text{eq}}^2 \sim 50\text{–}500$, Chapter 11). Replacing the Hookean spring $\boldsymbol{\tau}_A$ with the Warner spring $f(\operatorname{tr}\mathbf{A}) = (1 - \operatorname{tr}\mathbf{A}/b)^{-1}$ caps $\tau_{xx}$ at $O(b\,\eta_p\dot{\epsilon})$, turning Oldroyd-B's mathematical singularity at $We_{\text{ext}} = 1/2$ into a very thin—but finite and physically resolvable—birefringent strand!
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why does $C_d(De)$ start out flat ($\frac{dC_d}{dDe}\big|_{De=0} = 0$) at $De = 0$ in Panel (a)?</summary>
+> **Self-Check Question 1:** Why does $C_d(De)$ start out flat ($\frac{dC_d}{dDe}\big|_{De=0} = 0$) at $De = 0$ in Panel (a)?
+>
+> **Answer:** By symmetry of the channel + circular cylinder under flow reversal $\mathbf{u} \mapsto -\mathbf{u}$, reversing the flow flips the sign of $F_d$ and $U$ simultaneously, leaving $C_d = F_d/(\eta_0 U)$ unchanged while sending $De \mapsto -De$. Any smooth even function satisfies $C_d'(0) = 0$, so first-order elasticity produces **zero** drag change on a symmetric body in a symmetric channel!
 
-By symmetry of the channel + circular cylinder under flow reversal $\mathbf{u} \mapsto -\mathbf{u}$, reversing the flow flips the sign of $F_d$ and $U$ simultaneously, leaving $C_d = F_d/(\eta_0 U)$ unchanged while sending $De \mapsto -De$. Any smooth even function satisfies $C_d'(0) = 0$, so first-order elasticity produces **zero** drag change on a symmetric body in a symmetric channel!
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> Why is the wake layer behind the **rear** stagnation point so much sharper than near the **front** stagnation point?</summary>
-
-At the **front** stagnation point, fluid compresses axially ($du/dx < 0$) and stretches *tangentially* along the cylinder wall where velocity immediately sweeps it around the sides. At the **rear** stagnation point, pre-sheared fluid from both boundary layers merges onto the symmetry line $y = 0$ and undergoes sustained **uniaxial extension** ($du/dx > 0$) straight down the wake centerline!
-</details>""",
+> **Self-Check Question 2:** Why is the wake layer behind the **rear** stagnation point so much sharper than near the **front** stagnation point?
+>
+> **Answer:** At the **front** stagnation point, fluid compresses axially ($du/dx < 0$) and stretches *tangentially* along the cylinder wall where velocity immediately sweeps it around the sides. At the **rear** stagnation point, pre-sheared fluid from both boundary layers merges onto the symmetry line $y = 0$ and undergoes sustained **uniaxial extension** ($du/dx > 0$) straight down the wake centerline!""",
             ),
             (
                 "md",
@@ -219,7 +215,7 @@ At the **front** stagnation point, fluid compresses axially ($du/dx < 0$) and st
 3. **Concentrated Solution vs. Boger Fluid ($\beta = 0.25$ vs. $\beta = 0.59$):** Compare $C_d(De = 0.8)$ at $\beta = 0.59$ ($41\%$ polymer viscosity) against $\beta = 0.25$ ($75\%$ polymer viscosity) and verify stronger elastic drag reduction when the polymer fraction $(1 - \beta)$ increases.
 
 ---
-**Previous:** [Chapter 6 — Schur PCG, GMRES, Saramito $\theta$ & Deformation Fields](../part2_fem_sem_solvers/06_schur_pcg_saramito_deformation_fields.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 7 Solutions](../../solutions/part3_benchmarks_adaptivity/07_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 8 — Falling Sphere in a Tube & Negative Wakes (Table 9.2)](08_falling_sphere_tube_negative_wake.ipynb)""",
+**Previous:** [Chapter 6 — Schur PCG, GMRES, Saramito θ & Deformation Fields](../part2_fem_sem_solvers/06_schur_pcg_saramito_deformation_fields.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 7 Solutions](../../solutions/part3_benchmarks_adaptivity/07_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 8 — Falling Sphere in a Tube & Negative Wakes (Table 9.2)](08_falling_sphere_tube_negative_wake.ipynb)""",
             ),
         ],
         "solutions": [
@@ -487,17 +483,13 @@ plt.show()""",
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
-<details>
-<summary><b>Self-Check Question 1:</b> Experimentally, pure Boger fluids (constant shear viscosity, Oldroyd-B-like) rarely show a negative wake behind a sphere, whereas shear-thinning viscoelastic fluids (e.g., PAA, PTT, FENE-P at moderate $b$) show strong negative wakes! Why (Harlen, 2002)?</summary>
+> **Self-Check Question 1:** Experimentally, pure Boger fluids (constant shear viscosity, Oldroyd-B-like) rarely show a negative wake behind a sphere, whereas shear-thinning viscoelastic fluids (e.g., PAA, PTT, FENE-P at moderate $b$) show strong negative wakes! Why (Harlen, 2002)?
+>
+> **Answer:** **Harlen (2002)** explained this via a tug-of-war between **extensional wake tension** (which pulls fluid *toward* the sphere, favoring an *extended* positive wake!) and **annular shear-stress relaxation** recoil (which pushes fluid *away* from the sphere). In an Oldroyd-B Boger fluid, unbounded extensional hardening wins; when finite extensibility or shear-thinning (PTT / FENE-P with small $b$) caps the extensional tail while preserving normal-stress recoil, the negative wake wins!
 
-**Harlen (2002)** explained this via a tug-of-war between **extensional wake tension** (which pulls fluid *toward* the sphere, favoring an *extended* positive wake!) and **annular shear-stress relaxation** recoil (which pushes fluid *away* from the sphere). In an Oldroyd-B Boger fluid, unbounded extensional hardening wins; when finite extensibility or shear-thinning (PTT / FENE-P with small $b$) caps the extensional tail while preserving normal-stress recoil, the negative wake wins!
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> Why does $\kappa_N(\beta)$ diverge as $\beta = a/R \to 1$?</summary>
-
-As the gap $h_0 = R - a = R(1 - \beta) \to 0$, all displaced fluid volume $\pi a^2 U$ must squeeze through a tiny annular slit of thickness $h_0$, driving lubrication pressure $\Delta p \sim \eta_0 U a^{1/2} / h_0^{5/2} \propto (1 - \beta)^{-5/2}$ to infinity!
-</details>""",
+> **Self-Check Question 2:** Why does $\kappa_N(\beta)$ diverge as $\beta = a/R \to 1$?
+>
+> **Answer:** As the gap $h_0 = R - a = R(1 - \beta) \to 0$, all displaced fluid volume $\pi a^2 U$ must squeeze through a tiny annular slit of thickness $h_0$, driving lubrication pressure $\Delta p \sim \eta_0 U a^{1/2} / h_0^{5/2} \propto (1 - \beta)^{-5/2}$ to infinity!""",
             ),
             (
                 "md",
@@ -797,17 +789,13 @@ plt.show()""",
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why does Owens & Phillips compare "Short Bearing" ($L/D = 1/10$, Ocvirk, Table 9.3) vs. "Long Bearing" ($L/D = 10$, Sommerfeld, Table 9.4)?</summary>
+> **Self-Check Question 1:** Why does Owens & Phillips compare "Short Bearing" ($L/D = 1/10$, Ocvirk, Table 9.3) vs. "Long Bearing" ($L/D = 10$, Sommerfeld, Table 9.4)?
+>
+> **Answer:** In the full 2D surface Reynolds equation $\frac{\partial}{\partial x}(h^3\frac{\partial p}{\partial x}) + \frac{\partial}{\partial z}(h^3\frac{\partial p}{\partial z}) = 6\eta U\frac{\partial h}{\partial x}$, when $L \gg D$ (**Sommerfeld long bearing**), axial leakage $\partial_{zz} p$ is negligible; when $L \ll D$ (**Ocvirk short bearing**), circumferential Poiseuille flow $\partial_{xx} p$ is negligible compared to axial end-leakage $\partial_{zz} p$, giving $p \propto \frac{dh}{dx}(z^2 - L^2/4)/h^3$!
 
-In the full 2D surface Reynolds equation $\frac{\partial}{\partial x}(h^3\frac{\partial p}{\partial x}) + \frac{\partial}{\partial z}(h^3\frac{\partial p}{\partial z}) = 6\eta U\frac{\partial h}{\partial x}$, when $L \gg D$ (**Sommerfeld long bearing**), axial leakage $\partial_{zz} p$ is negligible; when $L \ll D$ (**Ocvirk short bearing**), circumferential Poiseuille flow $\partial_{xx} p$ is negligible compared to axial end-leakage $\partial_{zz} p$, giving $p \propto \frac{dh}{dx}(z^2 - L^2/4)/h^3$!
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> In a cavitating Newtonian bearing (half-Sommerfeld / Reynolds boundary condition where $p \ge 0$ for $0 \le \theta \le \pi$ and $p \approx 0$ for $\pi < \theta < 2\pi$), is $F_x$ still zero at $\lambda_1 = 0$?</summary>
-
-**No!** Truncating the negative pressure loop in $\pi < \theta < 2\pi$ already breaks $\theta \mapsto -\theta$ antisymmetry even for a Newtonian oil ($F_x > 0$); adding viscoelasticity and Barus piezo-viscosity ($e^{\alpha p}$) amplifies $F_x$ and minimum film thickness even further!
-</details>""",
+> **Self-Check Question 2:** In a cavitating Newtonian bearing (half-Sommerfeld / Reynolds boundary condition where $p \ge 0$ for $0 \le \theta \le \pi$ and $p \approx 0$ for $\pi < \theta < 2\pi$), is $F_x$ still zero at $\lambda_1 = 0$?
+>
+> **Answer:** **No!** Truncating the negative pressure loop in $\pi < \theta < 2\pi$ already breaks $\theta \mapsto -\theta$ antisymmetry even for a Newtonian oil ($F_x > 0$); adding viscoelasticity and Barus piezo-viscosity ($e^{\alpha p}$) amplifies $F_x$ and minimum film thickness even further!""",
             ),
             (
                 "md",
@@ -818,7 +806,7 @@ In the full 2D surface Reynolds equation $\frac{\partial}{\partial x}(h^3\frac{\
 3. **Exponential Fourier Convergence at $\varepsilon = 0.7$:** Measure $\max_\theta |p_N - p_{\text{Somm}}|$ for $N = 16, 32, 64$ Fourier modes at $\varepsilon = 0.7$ and confirm error plunges below $10^{-9}$ at $N = 64$.
 
 ---
-**Previous:** [Chapter 8 — Falling Sphere in a Tube & Negative Wakes (Table 9.2)](08_falling_sphere_tube_negative_wake.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 9 Solutions](../../solutions/part3_benchmarks_adaptivity/09_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 10 — *A Posteriori* Stress Error Estimation (SUPG-EE) & $p$-Adaptive SEM (Tables 10.1–10.2)](10_aposteriori_supg_ee_p_adaptivity.ipynb)""",
+**Previous:** [Chapter 8 — Falling Sphere in a Tube & Negative Wakes (Table 9.2)](08_falling_sphere_tube_negative_wake.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 9 Solutions](../../solutions/part3_benchmarks_adaptivity/09_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 10 — *A Posteriori* Stress Error Estimation (SUPG-EE) & *p*-Adaptive SEM (Tables 10.1–10.2)](10_aposteriori_supg_ee_p_adaptivity.ipynb)""",
             ),
         ],
         "solutions": [
@@ -899,7 +887,7 @@ assert errs[2] < 1e-9 and errs[2] < errs[1] < errs[0]""",
         "cells": [
             (
                 "md",
-                r"""# Chapter 10 · *A Posteriori* Stress Error Estimation (SUPG-EE) & $p$-Adaptive SEM (Tables 10.1–10.2)
+                r"""# Chapter 10 · A Posteriori Stress Error Estimation (SUPG-EE) & p-Adaptive SEM (Tables 10.1–10.2)
 
 **Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 10, Sections 10.2–10.4 & Tables 10.1–10.2**)  
 **Prerequisites:** Hyperbolic transport ([Chapter 4](../part2_fem_sem_solvers/04_hyperbolic_stress_supg_dg_eeme.ipynb)), spectral elements ([Chapter 5](../part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb)), and cylinder wakes ([Chapter 7](07_confined_cylinder_benchmark.ipynb))  
@@ -1060,17 +1048,13 @@ plt.show()""",
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why did the global error in Panel (b) pause briefly between DOF $= 11$ and DOF $= 14$ before plunging exponentially?</summary>
+> **Self-Check Question 1:** Why did the global error in Panel (b) pause briefly between DOF $= 11$ and DOF $= 14$ before plunging exponentially?
+>
+> **Answer:** When $p_k$ increases by $+1$ from **even to odd** (say $p = 2 \to 3$), the parity of the leading unresolved Legendre mode changes ($L_3$ vs. $L_4$) and the outflow error sign $\tilde{e}_k(x_{k+1})$ can switch from destructive cancellation with the next element's cell error to constructive addition—a classic spectral parity effect that vanishes immediately on the next refinement step!
 
-When $p_k$ increases by $+1$ from **even to odd** (say $p = 2 \to 3$), the parity of the leading unresolved Legendre mode changes ($L_3$ vs. $L_4$) and the outflow error sign $\tilde{e}_k(x_{k+1})$ can switch from destructive cancellation with the next element's cell error to constructive addition—a classic spectral parity effect that vanishes immediately on the next refinement step!
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> When should a viscoelastic solver choose **$h$-refinement** (splitting an element) instead of **$p$-refinement** (raising polynomial degree $N$)?</summary>
-
-Inspect the local Legendre spectral coefficients $\{\hat{\tau}_m\}_{m=0}^{p_k}$ on each flagged element (Mavriplis, 1994): if $|\hat{\tau}_m|$ decays **exponentially** with $m$, the local stress field is smooth and **$p$-refinement** converges exponentially; if $|\hat{\tau}_m|$ decays **algebraically** (as at a $270^\circ$ corner, Chapter 1!), **$h$-refinement** should split the corner element!
-</details>""",
+> **Self-Check Question 2:** When should a viscoelastic solver choose **$h$-refinement** (splitting an element) instead of **$p$-refinement** (raising polynomial degree $N$)?
+>
+> **Answer:** Inspect the local Legendre spectral coefficients $\{\hat{\tau}_m\}_{m=0}^{p_k}$ on each flagged element (Mavriplis, 1994): if $|\hat{\tau}_m|$ decays **exponentially** with $m$, the local stress field is smooth and **$p$-refinement** converges exponentially; if $|\hat{\tau}_m|$ decays **algebraically** (as at a $270^\circ$ corner, Chapter 1!), **$h$-refinement** should split the corner element!""",
             ),
             (
                 "md",
@@ -1089,7 +1073,7 @@ Inspect the local Legendre spectral coefficients $\{\hat{\tau}_m\}_{m=0}^{p_k}$ 
                 "md",
                 r"""# Chapter 10 · Worked Solutions
 
-**Parent Chapter:** [Chapter 10 — *A Posteriori* Stress Error Estimation (SUPG-EE) & $p$-Adaptive SEM (Tables 10.1–10.2)](../../notebooks/part3_benchmarks_adaptivity/10_aposteriori_supg_ee_p_adaptivity.ipynb)
+**Parent Chapter:** [Chapter 10 — *A Posteriori* Stress Error Estimation (SUPG-EE) & *p*-Adaptive SEM (Tables 10.1–10.2)](../../notebooks/part3_benchmarks_adaptivity/10_aposteriori_supg_ee_p_adaptivity.ipynb)
 
 ---
 

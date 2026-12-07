@@ -212,17 +212,13 @@ plt.show()""",
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why do micro-macro **Brownian Configuration Field (BCF)** solvers (Hulsen, van Heel & van den Brule, 1997; O&P Sec. 11.3.5) correlate the random Wiener increments $d\mathbf{W}(t)$ spatially across all finite-element nodes instead of drawing independent random numbers at every cell as in early CONNFFESSIT?</summary>
+> **Self-Check Question 1:** Why do micro-macro **Brownian Configuration Field (BCF)** solvers (Hulsen, van Heel & van den Brule, 1997; O&P Sec. 11.3.5) correlate the random Wiener increments $d\mathbf{W}(t)$ spatially across all finite-element nodes instead of drawing independent random numbers at every cell as in early CONNFFESSIT?
+>
+> **Answer:** If two neighboring mesh nodes draw *independent* Monte Carlo noise $d\mathbf{W}_i \neq d\mathbf{W}_j$, subtracting stresses to compute $\nabla\cdot\boldsymbol{\tau} \sim (\boldsymbol{\tau}_{i+1} - \boldsymbol{\tau}_i)/h$ **divides statistical noise $O(N_{\text{ens}}^{-1/2})$ by mesh size $h$**, exploding as $h \to 0$! Driving whole Eulerian configuration fields $\mathbf{Q}_k(\mathbf{x}, t)$ with **spatially uniform** $d\mathbf{W}_k(t)$ makes every field smooth in $\mathbf{x}$ and slashes variance by orders of magnitude!
 
-If two neighboring mesh nodes draw *independent* Monte Carlo noise $d\mathbf{W}_i \neq d\mathbf{W}_j$, subtracting stresses to compute $\nabla\cdot\boldsymbol{\tau} \sim (\boldsymbol{\tau}_{i+1} - \boldsymbol{\tau}_i)/h$ **divides statistical noise $O(N_{\text{ens}}^{-1/2})$ by mesh size $h$**, exploding as $h \to 0$! Driving whole Eulerian configuration fields $\mathbf{Q}_k(\mathbf{x}, t)$ with **spatially uniform** $d\mathbf{W}_k(t)$ makes every field smooth in $\mathbf{x}$ and slashes variance by orders of magnitude!
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> In Doi–Edwards survival $\psi(t/\tau_d)$, what percentage of the entire relaxation modulus comes from the single longest mode $p = 1$?</summary>
-
-Look at the $t = 0$ prefactor of $p = 1$: $\frac{8}{\pi^2} \approx \mathbf{81.06\%}$! Over four-fifths of entangled tube stress relaxes at the single terminal disengagement time $\tau_d$—explaining why monodisperse entangled polymers appear remarkably close to a single Maxwell mode in their terminal zone!
-</details>""",
+> **Self-Check Question 2:** In Doi–Edwards survival $\psi(t/\tau_d)$, what percentage of the entire relaxation modulus comes from the single longest mode $p = 1$?
+>
+> **Answer:** Look at the $t = 0$ prefactor of $p = 1$: $\frac{8}{\pi^2} \approx \mathbf{81.06\%}$! Over four-fifths of entangled tube stress relaxes at the single terminal disengagement time $\tau_d$—explaining why monodisperse entangled polymers appear remarkably close to a single Maxwell mode in their terminal zone!""",
             ),
             (
                 "md",
@@ -233,7 +229,7 @@ Look at the $t = 0$ prefactor of $p = 1$: $\frac{8}{\pi^2} \approx \mathbf{81.06
 3. **Critical $\beta_{\text{CCR}}$ Threshold for Constitutive Stability:** Sweep $\beta_{\text{CCR}} \in [0.0, 1.0]$ in steps of $0.05$ on $Wi \in [0.05, 20]$ and find the smallest $\beta_{\text{CCR}}$ for which $d\tau_{xy}/dWi \ge 0$ everywhere.
 
 ---
-**Previous:** [Chapter 10 — *A Posteriori* SUPG-EE & $p$-Adaptive SEM](../part3_benchmarks_adaptivity/10_aposteriori_supg_ee_p_adaptivity.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 11 Solutions](../../solutions/part4_closures_mesoscopic/11_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 12 — Viscoelastic Lattice Boltzmann Method (D2Q9 + Oldroyd-B) & Cross-Method Synthesis](12_viscoelastic_lbm_and_synthesis.ipynb)""",
+**Previous:** [Chapter 10 — *A Posteriori* SUPG-EE & *p*-Adaptive SEM](../part3_benchmarks_adaptivity/10_aposteriori_supg_ee_p_adaptivity.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 11 Solutions](../../solutions/part4_closures_mesoscopic/11_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 12 — Viscoelastic Lattice Boltzmann Method (D2Q9 + Oldroyd-B) & Cross-Method Synthesis](12_viscoelastic_lbm_and_synthesis.ipynb)""",
             ),
         ],
         "solutions": [
@@ -516,18 +512,16 @@ Across Chapters 1–12, you have built every major numerical paradigm in **Owens
 
 | Numerical Paradigm | Core Stability Ingredients | Convergence Rate | Ideal Research Applications | Primary Limitations |
 | :--- | :--- | :--- | :--- | :--- |
-| **Mixed FEM + SUPG / DG + DEVSS** ([Ch. 3](../part2_fem_sem_solvers/03_mixed_fem_lbb_marchal_crochet.ipynb)–[4](../part2_fem_sem_solvers/04_hyperbolic_stress_supg_dg_eeme.ipynb)) | $Q_2$–$Q_1$ LBB + DEVSS + upwind DG or SUPG (+ log-conformation) | Algebraic $O(h^2)$–$O(h^3)$ | Complex 2D/3D extrusion dies, $4:1$ contractions, unstructured industrial geometries | Requires fine $h$-meshes inside thin wake strands |
-| **Spectral Elements (SEM) + LUST + $p$-Adaptivity** ([Ch. 5](../part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb), [7](../part3_benchmarks_adaptivity/07_confined_cylinder_benchmark.ipynb), [10](../part3_benchmarks_adaptivity/10_aposteriori_supg_ee_p_adaptivity.ipynb)) | $P_N$–$P_{N-2}$ GLL/GL + Gordon–Hall + enriched SUPG-EE error transport | **Exponential $O(e^{-cN})$** on smooth layers | High-precision smooth benchmarks (cylinder, sphere), linear/nonlinear stability analysis | Structured quad/hex macro-elements; needs $hp$-grading at sharp corners |
+| **Mixed FEM + SUPG / DG + DEVSS** ([Ch. 3](../part2_fem_sem_solvers/03_mixed_fem_lbb_marchal_crochet.ipynb)–[4](../part2_fem_sem_solvers/04_hyperbolic_stress_supg_dg_eeme.ipynb)) | $Q_2\text{–}Q_1$ LBB + DEVSS + upwind DG or SUPG (+ log-conformation) | Algebraic $O(h^2)\text{–}O(h^3)$ | Complex 2D/3D extrusion dies, $4:1$ contractions, unstructured industrial geometries | Requires fine $h$-meshes inside thin wake strands |
+| **Spectral Elements (SEM) + LUST + $p$-Adaptivity** ([Ch. 5](../part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb), [7](../part3_benchmarks_adaptivity/07_confined_cylinder_benchmark.ipynb), [10](../part3_benchmarks_adaptivity/10_aposteriori_supg_ee_p_adaptivity.ipynb)) | $P_N\text{–}P_{N-2}$ GLL/GL + Gordon–Hall + enriched SUPG-EE error transport | **Exponential $O(e^{-cN})$** on smooth layers | High-precision smooth benchmarks (cylinder, sphere), linear/nonlinear stability analysis | Structured quad/hex macro-elements; needs $hp$-grading at sharp corners |
 | **Fourier / Conformal Bipolar Spectral** ([Ch. 9](../part3_benchmarks_adaptivity/09_eccentric_journal_bearing_bipolar.ipynb)) | Exact conformal map + periodic FFT + smooth $C^\infty$ cavitation | **Exponential $O(e^{-cN})$** ($10^{-13}$ in 64 modes) | Journal bearings, Taylor–Couette instabilities, thin-film lubrication | Specialized to periodic / two-cylinder topologies |
 | **Deformation Fields + Gauss–Laguerre** ([Ch. 6](../part2_fem_sem_solvers/06_schur_pcg_saramito_deformation_fields.ipynb)) | Eulerian $\overset{\nabla}{\mathbf{B}}_k = \mathbf{0}$ + Laguerre quadrature weights | Spectral in memory age + spatial FEM/SEM order | Multi-mode K-BKZ, Wagner, Doi–Edwards integral polymer melt models | Stores $N_{\text{Lag}}$ Finger tensors ($6\times N_{\text{Lag}}$ fields in 3D) |
-| **Micro–Macro BCF / Stochastic Walkers** ([Ch. 11](11_fene_ls_and_doi_edwards_ccr.ipynb)) | Spatially correlated Wiener noise + Brownian-bridge BCs | $O(N_{\text{fields}}^{-1/2})$ statistical | Unclosed kinetic theories (reptation, slip-links, rod/wormlike micelle ensembles) | Monte Carlo noise floor ($10^3$–$10^4$ ensembles) |
+| **Micro–Macro BCF / Stochastic Walkers** ([Ch. 11](11_fene_ls_and_doi_edwards_ccr.ipynb)) | Spatially correlated Wiener noise + Brownian-bridge BCs | $O(N_{\text{fields}}^{-1/2})$ statistical | Unclosed kinetic theories (reptation, slip-links, rod/wormlike micelle ensembles) | Monte Carlo noise floor ($10^3\text{–}10^4$ ensembles) |
 | **Viscoelastic Lattice Boltzmann (LBM)** (Ch. 12) | D2Q9/D3Q19 BGK/MRT + Guo forcing + halfway bounce-back | 2nd-order $O(\Delta x^2, Ma^2)$ | Porous rocks, complex suspensions/emulsions, massive GPU parallelism | Weakly compressible ($Ma \ll 0.1$); uniform/octree Cartesian grids |
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why does viscoelastic Poiseuille flow of an Oldroyd-B fluid have the **exact same steady parabolic velocity profile** $u_x(y)$ as a Newtonian fluid of viscosity $\nu_0 = \nu_s + \nu_p$, despite having non-zero normal stress $N_1(y) > 0$?</summary>
-
-In unidirectional fully developed channel flow ($\partial_x \equiv 0, u_y \equiv 0$), $\tau_{xx} = N_1(y)$ depends **only on $y$**, so $\frac{\partial \tau_{xx}}{\partial x} \equiv 0$ drops completely out of the $x$-momentum equation! Meanwhile, $\frac{\partial \tau_{yy}}{\partial y} = 0$ (or is absorbed into hydrostatic pressure $p(x, y)$), and $\tau_{xy} = \nu_p \frac{du_x}{dy}$ has constant viscosity—leaving the steady velocity parabola identical to Newtonian, even though **transient start-up** ($u_c(t)$ overshoot!) and **curved-streamline stability** are dramatically non-Newtonian!
-</details>""",
+> **Self-Check Question 1:** Why does viscoelastic Poiseuille flow of an Oldroyd-B fluid have the **exact same steady parabolic velocity profile** $u_x(y)$ as a Newtonian fluid of viscosity $\nu_0 = \nu_s + \nu_p$, despite having non-zero normal stress $N_1(y) > 0$?
+>
+> **Answer:** In unidirectional fully developed channel flow ($\partial_x \equiv 0, u_y \equiv 0$), $\tau_{xx} = N_1(y)$ depends **only on $y$**, so $\frac{\partial \tau_{xx}}{\partial x} \equiv 0$ drops completely out of the $x$-momentum equation! Meanwhile, $\frac{\partial \tau_{yy}}{\partial y} = 0$ (or is absorbed into hydrostatic pressure $p(x, y)$), and $\tau_{xy} = \nu_p \frac{du_x}{dy}$ has constant viscosity—leaving the steady velocity parabola identical to Newtonian, even though **transient start-up** ($u_c(t)$ overshoot!) and **curved-streamline stability** are dramatically non-Newtonian!""",
             ),
             (
                 "md",

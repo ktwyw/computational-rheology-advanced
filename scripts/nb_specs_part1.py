@@ -16,7 +16,7 @@ PART1_CHAPTERS = [
                 "md",
                 r"""# Chapter 1 · Quasilinear Viscoelastic PDEs, Inertial Change of Type & Characteristic Variables
 
-** Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 3, Sections 3.2–3.5 & Table 3.1**)  
+**Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 3, Sections 3.2–3.5 & Table 3.1**)  
 **Prerequisites:** Continuum mechanics (Cauchy momentum equation, velocity gradient tensor), linear algebra (eigenvalues, symmetric positive-definite matrices), and basic Python/NumPy  
 **Estimated Study Time:** 60–75 minutes
 
@@ -269,17 +269,13 @@ plt.show()""",
 - **Why does $\beta > 0$ (Oldroyd-B) prevent steady vorticity change of type?** Adding any Newtonian solvent viscosity $\eta_s > 0$ adds a third-order vorticity diffusion term $\eta_s \nabla^2\omega$ (fourth-order on streamfunction $\eta_s\nabla^4\psi$). Because classification of a PDE is determined solely by its **highest-order derivatives**, the biharmonic viscous operator keeps the velocity–vorticity subsystem elliptic for *every* $M$—though when $\eta_s \ll \eta_p$ ($\beta \ll 1$), singular-perturbation boundary layers of thickness $O(\sqrt{\beta})$ still mimic hyperbolic Mach waves!
 - **Why Log-Conformation (Fattal & Kupferman, 2004) grew directly out of Section 2.2:** Writing $\boldsymbol{\Psi} = \ln\mathbf{A}$ guarantees $\mathbf{A} = \exp(\boldsymbol{\Psi}) \succ 0$ identically for *any* real symmetric polynomial interpolation of $\boldsymbol{\Psi}$, structurally eliminating Hadamard breakdown!
 
-<details>
-<summary><b>Self-Check Question 1:</b> Can Hadamard instability occur at creeping flow ($Re = 0$, so $M = 0$ identically)?</summary>
+> **Self-Check Question 1:** Can Hadamard instability occur at creeping flow ($Re = 0$, so $M = 0$ identically)?
+>
+> **Answer:** **Yes!** Steady change of type requires inertia ($M = \sqrt{Re\cdot We} > 1$), whereas **Hadamard loss of evolution** occurs whenever numerical interpolation errors violate $\boldsymbol{\tau}_A \succ 0$ (for example, polynomial overshoot inside a steep stress boundary layer at $Re = 0$). That is why creeping viscoelastic simulations still blow up if $\det(\boldsymbol{\tau}_A)$ crosses zero.
 
-**Yes!** Steady change of type requires inertia ($M = \sqrt{Re\cdot We} > 1$), whereas **Hadamard loss of evolution** occurs whenever numerical interpolation errors violate $\boldsymbol{\tau}_A \succ 0$ (for example, polynomial overshoot inside a steep stress boundary layer at $Re = 0$). That is why creeping viscoelastic simulations still blow up if $\det(\boldsymbol{\tau}_A)$ crosses zero.
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> In simple shear flow, $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2 > 0$. Does shear pre-stress make supercritical change of type easier or harder to reach?</summary>
-
-**Harder!** Tension along streamlines ($\tau_{xx} > 0$) increases $\tau_{A,xx} = \eta_p/\lambda_1 + 2\eta_p\lambda_1\dot{\gamma}^2$—just like tightening a guitar string increases its transverse wave speed $c_s = \sqrt{\tau_{A,xx}/\rho}$! A faster wave speed $c_s$ *lowers* $M = U/c_s$, stabilizing ellipticity (as you will prove quantitatively in Exercise 1).
-</details>""",
+> **Self-Check Question 2:** In simple shear flow, $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2 > 0$. Does shear pre-stress make supercritical change of type easier or harder to reach?
+>
+> **Answer:** **Harder!** Tension along streamlines ($\tau_{xx} > 0$) increases $\tau_{A,xx} = \eta_p/\lambda_1 + 2\eta_p\lambda_1\dot{\gamma}^2$—just like tightening a guitar string increases its transverse wave speed $c_s = \sqrt{\tau_{A,xx}/\rho}$! A faster wave speed $c_s$ *lowers* $M = U/c_s$, stabilizing ellipticity (as you will prove quantitatively in Exercise 1).""",
             ),
             (
                 "md",
@@ -618,17 +614,13 @@ plt.show()""",
 - **Over- vs. Under-Regularization (The Bias–Variance Trade-off):** Setting $\alpha \ll \alpha_{\text{GCV}}$ yields a tiny data residual $\|\mathbf{K}\mathbf{h} - \mathbf{d}\|_2$ yet causes $\mathbf{h}$ to explode into alternating $\pm$ spikes; setting $\alpha \gg \alpha_{\text{GCV}}$ forces $d^2 H/d(\ln\lambda)^2 \approx 0$, smearing the two Honerkamp–Weese peaks into a single flat line.
 - **Time–Temperature Superposition (TTS) Expands the Davies–Anderssen Window:** Because a mechanical rheometer typically spans only $10^{-2}$ to $10^2\text{ rad/s}$ (4 decades $\implies$ only $4 - 1.36 = 2.64$ reliable decades of $\lambda$!), experimentalists measure isotherms across multiple temperatures $T$ and shift frequencies via the Arrhenius/WLF factor $a_T = \eta_0(T)/\eta_0(T_{\text{ref}})$ (e.g., **Makrolon polycarbonate**, O&P p. 81) to synthesize an 8–10 decade master curve before inverting $H(\lambda)$!
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why can steady shear viscosity $\eta(\dot{\gamma})$ and $N_1(\dot{\gamma})$ alone fail to uniquely identify all 4 parameters $(\eta_p, \eta_s, \lambda_1, b)$ of a FENE-CR Boger fluid (Satrape & Crochet, 1994; O&P Sec. 4.1)?</summary>
+> **Self-Check Question 1:** Why can steady shear viscosity $\eta(\dot{\gamma})$ and $N_1(\dot{\gamma})$ alone fail to uniquely identify all 4 parameters $(\eta_p, \eta_s, \lambda_1, b)$ of a FENE-CR Boger fluid (Satrape & Crochet, 1994; O&P Sec. 4.1)?
+>
+> **Answer:** In steady simple shear of a FENE-CR fluid, $\eta = \eta_s + \eta_p$ is constant (independent of $\lambda_1$ and $b$), and $N_1(\dot{\gamma})$ depends only on two combinations of $(\eta_p, \lambda_1, b)$, leaving **3 observable parameter combinations for 4 unknowns**! Adding transient start-up, uniaxial extension, or SAOS $G'(\omega), G''(\omega)$ breaks the degeneracy immediately.
 
-In steady simple shear of a FENE-CR fluid, $\eta = \eta_s + \eta_p$ is constant (independent of $\lambda_1$ and $b$), and $N_1(\dot{\gamma})$ depends only on two combinations of $(\eta_p, \lambda_1, b)$, leaving **3 observable parameter combinations for 4 unknowns**! Adding transient start-up, uniaxial extension, or SAOS $G'(\omega), G''(\omega)$ breaks the degeneracy immediately.
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> If you double the number of grid points $N_\lambda$ on the same interval $[\lambda_{\min}, \lambda_{\max}]$ without regularization, does the reconstruction get better or worse?</summary>
-
-**Much worse!** Refining $N_\lambda$ adds higher-frequency discrete singular vectors whose singular values $\sigma_j$ are exponentially closer to zero, amplifying measurement noise by orders of magnitude unless Tikhonov regularization is active.
-</details>""",
+> **Self-Check Question 2:** If you double the number of grid points $N_\lambda$ on the same interval $[\lambda_{\min}, \lambda_{\max}]$ without regularization, does the reconstruction get better or worse?
+>
+> **Answer:** **Much worse!** Refining $N_\lambda$ adds higher-frequency discrete singular vectors whose singular values $\sigma_j$ are exponentially closer to zero, amplifying measurement noise by orders of magnitude unless Tikhonov regularization is active.""",
             ),
             (
                 "md",

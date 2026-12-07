@@ -14,7 +14,7 @@ PART2_CHAPTERS = [
         "cells": [
             (
                 "md",
-                r"""# Chapter 3 · LBB Inf-Sup Stability, $Q_2$–$Q_1$ Stokes & Marchal–Crochet $4\times 4$ Subelements
+                r"""# Chapter 3 · LBB Inf-Sup Stability, Q₂–Q₁ Stokes & Marchal–Crochet 4×4 Subelements
 
 **Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.2–5.4 & Chapter 7, Section 7.4**)  
 **Prerequisites:** Weak forms & integration by parts, block matrices & generalized eigenvalue problems, and [Chapter 1](../part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb)  
@@ -28,7 +28,7 @@ When graduate students first discretize the three-field viscoelastic Stokes–Ol
 
 Owens & Phillips (Chapters 5 & 7) show that mixed finite elements in computational rheology are governed by **three** distinct discrete stability mechanisms:
 1. **Cell Péclet / Weissenberg Oscillations ($Pe_h > 1$):** Centered Galerkin discretization of first-order advection $\mathbf{u}\cdot\nabla\phi$ generates non-physical node-to-node oscillations whenever the mesh Péclet number $Pe_h = U h / (2\epsilon)$ exceeds $1$.
-2. **Velocity–Pressure LBB (Inf-Sup) Compatibility:** Pressure $p$ is a Lagrange multiplier enforcing $\nabla\cdot\mathbf{u} = 0$ with no diagonal stiffness of its own. If the discrete pressure space $\mathcal{Q}_h$ is too rich relative to the velocity space $\mathcal{V}_h$ (as in $Q_1$–$Q_1$), non-zero **spurious checkerboard pressure modes** slip into the nullspace of the discrete gradient $\mathbf{B}^T$, making the saddle-point matrix singular or wildly oscillatory!
+2. **Velocity–Pressure LBB (Inf-Sup) Compatibility:** Pressure $p$ is a Lagrange multiplier enforcing $\nabla\cdot\mathbf{u} = 0$ with no diagonal stiffness of its own. If the discrete pressure space $\mathcal{Q}_h$ is too rich relative to the velocity space $\mathcal{V}_h$ (as in $Q_1\text{–}Q_1$), non-zero **spurious checkerboard pressure modes** slip into the nullspace of the discrete gradient $\mathbf{B}^T$, making the saddle-point matrix singular or wildly oscillatory!
 3. **Stress–Velocity-Gradient Compatibility (Fortin–Pierre / Marchal–Crochet):** In the UCM limit ($\eta_s = 0$), extra-stress $\boldsymbol{\tau}_h$ must control the symmetric velocity gradient $\mathbf{D}(\mathbf{u}_h)$. **Marchal & Crochet (1987)** solved this famously by pairing biquadratic $Q_2$ velocity, bilinear $Q_1$ pressure, and **$4\times 4$ bilinear stress subelements** inside each parent element!
 
 ### Learning Objectives
@@ -77,8 +77,8 @@ $$\beta_h \equiv \inf_{q_h \in \mathcal{Q}_h / \mathbb{R}} \sup_{\mathbf{v}_h \i
 
 where $\mathbf{M}_p$ is the $L_2$ pressure mass matrix $(M_p)_{kl} = \int_\Omega \psi_k\psi_l\,d\Omega$!
 - **Why matrix algebra matches variational norms:** Setting $\mathbf{w} = \mathbf{A}^{1/2}\mathbf{v}$ and $\mathbf{r} = \mathbf{M}_p^{1/2}\mathbf{q}$ converts the Rayleigh quotient $\sup_{\mathbf{v}} \frac{(\mathbf{q}^T\mathbf{B}\mathbf{v})^2}{(\mathbf{v}^T\mathbf{A}\mathbf{v})(\mathbf{q}^T\mathbf{M}_p\mathbf{q})}$ directly into $\frac{\mathbf{r}^T (\mathbf{M}_p^{-1/2}\mathbf{B}\mathbf{A}^{-1}\mathbf{B}^T\mathbf{M}_p^{-1/2}) \mathbf{r}}{\mathbf{r}^T\mathbf{r}}$, whose minimum over $\mathbf{q} \perp_{\mathbf{M}_p} \mathbf{1}$ is $\lambda_1(\mathbf{S}, \mathbf{M}_p)$!
-- **Taylor–Hood $Q_2$–$Q_1$:** Biquadratic velocity ($9$ nodes/element) + bilinear continuous pressure ($4$ nodes/element) satisfies $\beta_h \ge \beta_0 \approx 0.45 > 0$ uniformly as $h \to 0$.
-- **Equal-Order $Q_1$–$Q_1$:** Admits a second zero eigenvalue $\lambda_1 = 0$ ($\beta_h = 0$): the **checkerboard pressure mode** $p_{i,j} = (-1)^{i+j}$, whose integral against bilinear velocity derivatives cancels identically across every $2\times 2$ patch!
+- **Taylor–Hood $Q_2\text{–}Q_1$:** Biquadratic velocity ($9$ nodes/element) + bilinear continuous pressure ($4$ nodes/element) satisfies $\beta_h \ge \beta_0 \approx 0.45 > 0$ uniformly as $h \to 0$.
+- **Equal-Order $Q_1\text{–}Q_1$:** Admits a second zero eigenvalue $\lambda_1 = 0$ ($\beta_h = 0$): the **checkerboard pressure mode** $p_{i,j} = (-1)^{i+j}$, whose integral against bilinear velocity derivatives cancels identically across every $2\times 2$ patch!
 
 ### 2.3 Marchal & Crochet (1987) $4\times 4$ Bilinear Stress Subelements (O&P Sec. 7.4)
 In three-field mixed viscoelastic FEM $(\boldsymbol{\tau}_h, \mathbf{u}_h, p_h)$ at $\eta_s = 0$, Fortin & Pierre (1989) proved a second inf-sup condition: the stress space $\Sigma_h$ must contain the symmetric gradient of the velocity space, $\mathbf{D}(\mathcal{V}_h) \subset \Sigma_h$ (or control it uniformly). For continuous stress on $Q_2$ velocity quads, bilinear $Q_1$ stress ($1\times 1$) and even $2\times 2$ subelements fail this condition! **Marchal & Crochet (1987)** proved that subdividing each $Q_2$ parent quad into **$4\times 4$ bilinear stress subelements** ($16$ sub-quads, $25$ nodes per element) satisfies the three-field inf-sup condition while resolving thin viscoelastic stress boundary layers with $O(h_{\text{sub}}^2)$ accuracy.""",
@@ -211,7 +211,7 @@ plt.show()""",
                 "md",
                 r"""### How to Read Figure 3
 - **Panel (a) — Wiggles vs. Diffusion vs. Exactness:** At $Pe = 50$ on $10$ elements, the shaded outflow boundary layer ($2\delta = 2/Pe = 0.04$) is narrower than a single cell ($h = 0.1$). Standard Galerkin (red circles) rings wildly with negative overshoots ($r_2 = -2.333$), Full Upwind SU (orange squares) artificially thickens the layer, and Brooks–Hughes optimal SUPG (white-filled blue triangles) lands **dead on the solid ink exact curve** at every node!
-- **Panel (b) — Uniform Inf-Sup Bound & Spurious Checkerboard Mode:** As the mesh is refined ($n = 2 \to 5$), Taylor–Hood $Q_2$–$Q_1$ approaches an asymptotic plateau $\beta_h \approx 0.47 > 0$, whereas $Q_1$–$Q_1$ sits flat at $\beta_h = 0$ because of the alternating $\pm 1$ **2D checkerboard pressure eigenmode** shown in the `RdBu_r` inset!
+- **Panel (b) — Uniform Inf-Sup Bound & Spurious Checkerboard Mode:** As the mesh is refined ($n = 2 \to 5$), Taylor–Hood $Q_2\text{–}Q_1$ approaches an asymptotic plateau $\beta_h \approx 0.47 > 0$, whereas $Q_1\text{–}Q_1$ sits flat at $\beta_h = 0$ because of the alternating $\pm 1$ **2D checkerboard pressure eigenmode** shown in the `RdBu_r` inset!
 - **Panel (c) — Subelement Resolution:** Subdividing a $Q_2$ parent quad into $4\times 4$ bilinear stress subelements (red diamond) slashes $L_2$ stress projection error by nearly an order of magnitude along the theoretical $-2$ slope triangle.""",
             ),
             (
@@ -221,23 +221,19 @@ plt.show()""",
 - **Why not just use $Q_3$ or $Q_4$ polynomial stress instead of $4\times 4$ piecewise-bilinear subelements?** High-order polynomials over a coarse element exhibit **Runge/Gibbs ringing** across sharp stress layers (violating $\boldsymbol{\tau}_A \succ 0$ from Chapter 1!), whereas piecewise-bilinear $4\times 4$ subelements localize steep gradients without long-range polynomial overshoot—until smooth $p$-adaptive spectral elements (Chapters 5 & 10) take over!
 - **Alternative to $4\times 4$ subelements — DEVSS / EVSS (Chapter 4 preview):** Because $4\times 4$ subelements carry $25$ nodes $\times 3$ stress components $= 75$ stress DOFs per element in 2D (and even more in 3D!), Guénette & Fortin (1995) introduced **DEVSS** (Discrete Elastic-Viscous Split Stress), adding an auxiliary elliptic strain-rate field $\mathbf{e}_h$ that allows standard $Q_1$ or $P_1^{\text{disc}}$ stresses to remain stable without $4\times 4$ subdivision!
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why does the checkerboard mode $p_{i,j} = (-1)^{i+j}$ produce zero discrete force $\mathbf{B}^T\mathbf{p} = \mathbf{0}$ on interior $Q_1$ velocity nodes?</summary>
+> **Self-Check Question 1:** Why does the checkerboard mode $p_{i,j} = (-1)^{i+j}$ produce zero discrete force $\mathbf{B}^T\mathbf{p} = \mathbf{0}$ on interior $Q_1$ velocity nodes?
+>
+> **Answer:** On a uniform quad grid, the discrete $x$-pressure gradient at interior node $(i, j)$ averages $(p_{i+1,j+1} - p_{i-1,j+1})$, $(p_{i+1,j} - p_{i-1,j})$, and $(p_{i+1,j-1} - p_{i-1,j-1})$. Because $(i+1)$ and $(i-1)$ have the **same parity**, $(-1)^{(i+1)+j} - (-1)^{(i-1)+j} \equiv 0$ identically! The velocity field literally cannot "feel" the checkerboard pressure.
 
-On a uniform quad grid, the discrete $x$-pressure gradient at interior node $(i, j)$ averages $(p_{i+1,j+1} - p_{i-1,j+1})$, $(p_{i+1,j} - p_{i-1,j})$, and $(p_{i+1,j-1} - p_{i-1,j-1})$. Because $(i+1)$ and $(i-1)$ have the **same parity**, $(-1)^{(i+1)+j} - (-1)^{(i-1)+j} \equiv 0$ identically! The velocity field literally cannot "feel" the checkerboard pressure.
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> Does an LBB-stable velocity–pressure pair like $Q_2$–$Q_1$ automatically guarantee stability for viscoelastic UCM flow at $\eta_s = 0$?</summary>
-
-**No!** $Q_2$–$Q_1$ only satisfies the *velocity–pressure* inf-sup condition. At $\eta_s = 0$, you also need *stress–velocity* compatibility (e.g., Marchal–Crochet $4\times 4$ subelements or DEVSS) **plus** hyperbolic streamline stabilization (SUPG or DG, Chapter 4).
-</details>""",
+> **Self-Check Question 2:** Does an LBB-stable velocity–pressure pair like $Q_2\text{–}Q_1$ automatically guarantee stability for viscoelastic UCM flow at $\eta_s = 0$?
+>
+> **Answer:** **No!** $Q_2\text{–}Q_1$ only satisfies the *velocity–pressure* inf-sup condition. At $\eta_s = 0$, you also need *stress–velocity* compatibility (e.g., Marchal–Crochet $4\times 4$ subelements or DEVSS) **plus** hyperbolic streamline stabilization (SUPG or DG, Chapter 4).""",
             ),
             (
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Nullspace Proof of the $Q_1$–$Q_1$ Checkerboard Mode:** Assemble the $4\times 4$ $Q_1$–$Q_1$ Stokes matrices via `opcr.assemble_stokes_mixed_2d(4, 4, vel_order=1)`, construct the analytical nodal checkerboard vector $p_{i,j} = (-1)^{i+j}$ on the $5\times 5$ pressure grid, and verify directly that $\|\mathbf{B}^T \mathbf{p}_{\text{cb}}\|_2 < 10^{-12}$ and that `compute_discrete_inf_sup_constant` has at least two zero eigenvalues!
+1. **Nullspace Proof of the $Q_1\text{–}Q_1$ Checkerboard Mode:** Assemble the $4\times 4$ $Q_1\text{–}Q_1$ Stokes matrices via `opcr.assemble_stokes_mixed_2d(4, 4, vel_order=1)`, construct the analytical nodal checkerboard vector $p_{i,j} = (-1)^{i+j}$ on the $5\times 5$ pressure grid, and verify directly that $\|\mathbf{B}^T \mathbf{p}_{\text{cb}}\|_2 < 10^{-12}$ and that `compute_discrete_inf_sup_constant` has at least two zero eigenvalues!
 2. **Exact Mesh Péclet Threshold ($Pe_h = 1$):** Sweep $Pe \in [10, 40]$ on $N = 10$ elements in `solve_convection_diffusion_1d(..., "galerkin")` and verify numerically that the very first negative undershoot ($\min_j u_j < 0$) appears right above the theoretical threshold $Pe_h = \frac{Pe \cdot h}{2} = 1 \implies Pe = 2N = 20$.
 3. **Asymptotic Order Verification of Subelements:** Compute the observed convergence order $p = \log_2\bigl(e(4\times 4) / e(8\times 8)\bigr)$ in `marchal_crochet_subelement_projection` and confirm $p \in (1.90, 2.10)$.
 
@@ -250,11 +246,11 @@ On a uniform quad grid, the discrete $x$-pressure gradient at interior node $(i,
                 "md",
                 r"""# Chapter 3 · Worked Solutions
 
-**Parent Chapter:** [Chapter 3 — LBB Inf-Sup Stability, $Q_2$–$Q_1$ Stokes & Marchal–Crochet $4\times 4$ Subelements](../../notebooks/part2_fem_sem_solvers/03_mixed_fem_lbb_marchal_crochet.ipynb)
+**Parent Chapter:** [Chapter 3 — LBB Inf-Sup Stability, Q₂–Q₁ Stokes & Marchal–Crochet 4×4 Subelements](../../notebooks/part2_fem_sem_solvers/03_mixed_fem_lbb_marchal_crochet.ipynb)
 
 ---
 
-## Exercise 1 — Nullspace Proof of the $Q_1$–$Q_1$ Checkerboard Mode
+## Exercise 1 — Nullspace Proof of the $Q_1\text{–}Q_1$ Checkerboard Mode
 
 ### Mathematical Strategy
 In `assemble_stokes_mixed_2d(4, 4, vel_order=1)`, all boundary velocities are zero ($\mathbf{u}|_{\partial\Omega} = \mathbf{0}$), so $\mathbf{B}^T\mathbf{p}$ evaluates the weak discrete pressure gradient tested against every interior $Q_1$ hat function. Evaluating $\mathbf{B}^T\mathbf{p}_{\text{cb}}$ for $p_{i,j} = (-1)^{i+j}$ proves directly that $\mathbf{p}_{\text{cb}} \in \ker(\mathbf{B}^T)$ linearly independent of $\mathbf{1}$, giving $\dim\ker(\mathbf{S}) \ge 2 \implies \lambda_1 = 0$!""",
@@ -512,7 +508,7 @@ plt.show()""",
                 "md",
                 r"""### How to Read Figure 4
 - **Panel (a) — Resolving a Steep Inflow Stress Relaxation Layer:** Inside the shaded $2\,De = 0.12$ relaxation zone on $N = 16$ elements, inconsistent SU (dashed orange squares) visibly lags the steep inflow rise due to uncompensated artificial streamline diffusion, whereas consistent SUPG (white-filled blue circles) and element-by-element Lesaint–Raviart DG (green triangles) track the exact analytical stress wave accurately across the entire channel.
-- **Panel (b) — The Asymptotic Price of Inconsistency:** The slope triangles verify that inconsistent SU stalls at first order $O(h^1)$ ($2.5\times 10^{-3}$ at $N = 80$) while consistent SUPG and DG converge at second order $O(h^2)$ ($8.5\times 10^{-5}$ and $2.9\times 10^{-5}$)—a $30\times$–$100\times$ accuracy advantage per spatial dimension!
+- **Panel (b) — The Asymptotic Price of Inconsistency:** The slope triangles verify that inconsistent SU stalls at first order $O(h^1)$ ($2.5\times 10^{-3}$ at $N = 80$) while consistent SUPG and DG converge at second order $O(h^2)$ ($8.5\times 10^{-5}$ and $2.9\times 10^{-5}$)—a $30\times\text{–}100\times$ accuracy advantage per spatial dimension!
 - **Panel (c) — Elliptic Preconditioning in the Melt Limit ($\beta = 0$):** Without solvent viscosity, naive momentum conditioning climbs past $10^3$ as $De$ grows, whereas both **DEVSS** and **EEME** lock $\kappa(\mathbf{A})$ inside the green Stokes Laplacian baseline band across all $De$.""",
             ),
             (
@@ -521,17 +517,13 @@ plt.show()""",
 
 - **Why DEVSS-G/DG became the workhorse of modern FEM rheology (Baaijens, 1998; Hulsen, Alves):** EEME requires tedious algebraic manipulation of the constitutive PDE and only applies cleanly to UCM/Oldroyd-B, whereas **DEVSS** works identically for Giesekus, PTT, FENE-P, Pom-Pom, and multi-mode integral models! Pairing DEVSS (for elliptic velocity–strain-rate coupling) with DG or SUPG (for hyperbolic stress advection) satisfies every mathematical requirement simultaneously.
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why does SUPG sometimes still exhibit small localized overshoots ("Gibbs ears") near a discontinuous stress jump, even though it is $O(h^2)$ on smooth fields?</summary>
+> **Self-Check Question 1:** Why does SUPG sometimes still exhibit small localized overshoots ("Gibbs ears") near a discontinuous stress jump, even though it is $O(h^2)$ on smooth fields?
+>
+> **Answer:** By **Godunov's Theorem**, no *linear* scheme better than 1st-order accurate can be strictly monotone across a discontinuity! SUPG eliminates global node-to-node ringing, but across an unresolved shock/corner jump it can still produce a localized $O(1)$ undershoot unless paired with a nonlinear shock-capturing artificial viscosity or positivity-preserving log-conformation variables.
 
-By **Godunov's Theorem**, no *linear* scheme better than 1st-order accurate can be strictly monotone across a discontinuity! SUPG eliminates global node-to-node ringing, but across an unresolved shock/corner jump it can still produce a localized $O(1)$ undershoot unless paired with a nonlinear shock-capturing artificial viscosity or positivity-preserving log-conformation variables.
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> How is the inflow boundary condition $\tau(0) = \tau_{\text{in}}$ enforced in SUPG vs. Lesaint–Raviart DG?</summary>
-
-In continuous SUPG, $\tau(0) = \tau_{\text{in}}$ is enforced **strongly** (Dirichlet row replacement on node $0$). In DG, $\tau(0) = \tau_{\text{in}}$ enters **weakly** through the upwind numerical boundary flux $+De\,\tau_{\text{in}}\,v(0^+)$ on the right-hand side of element $0$—avoiding artificial boundary layers if the inflow profile is slightly rough!
-</details>""",
+> **Self-Check Question 2:** How is the inflow boundary condition $\tau(0) = \tau_{\text{in}}$ enforced in SUPG vs. Lesaint–Raviart DG?
+>
+> **Answer:** In continuous SUPG, $\tau(0) = \tau_{\text{in}}$ is enforced **strongly** (Dirichlet row replacement on node $0$). In DG, $\tau(0) = \tau_{\text{in}}$ enters **weakly** through the upwind numerical boundary flux $+De\,\tau_{\text{in}}\,v(0^+)$ on the right-hand side of element $0$—avoiding artificial boundary layers if the inflow profile is slightly rough!""",
             ),
             (
                 "md",
@@ -542,7 +534,7 @@ In continuous SUPG, $\tau(0) = \tau_{\text{in}}$ is enforced **strongly** (Diric
 3. **Solvent Viscosity Ratio ($\beta$) Relief:** Evaluate `eeme_vs_devss_condition_numbers` at $De = 1.0$ for $\beta = 0.0$ (UCM melt), $\beta = 0.1$ (concentrated solution), and $\beta = 0.59$ (Boger benchmark fluid of Chapter 7), confirming that Newtonian solvent viscosity naturally improves naive momentum conditioning.
 
 ---
-**Previous:** [Chapter 3 — Mixed FEM, LBB & Marchal–Crochet Subelements](03_mixed_fem_lbb_marchal_crochet.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 4 Solutions](../../solutions/part2_fem_sem_solvers/04_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 5 — Spectral Element Methods (SEM): GLL, $P_N$–$P_{N-2}$, Gordon–Hall & LUST](05_spectral_elements_gll_gordon_hall.ipynb)""",
+**Previous:** [Chapter 3 — Mixed FEM, LBB & Marchal–Crochet Subelements](03_mixed_fem_lbb_marchal_crochet.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 4 Solutions](../../solutions/part2_fem_sem_solvers/04_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 5 — Spectral Element Methods (SEM): GLL, Pₙ–Pₙ₋₂, Gordon–Hall & LUST](05_spectral_elements_gll_gordon_hall.ipynb)""",
             ),
         ],
         "solutions": [
@@ -623,7 +615,7 @@ assert c0 > max(c1, c2)""",
         "cells": [
             (
                 "md",
-                r"""# Chapter 5 · Spectral Element Methods (SEM): GLL Quadrature, $P_N$–$P_{N-2}$, Gordon–Hall Mapping & LUST
+                r"""# Chapter 5 · Spectral Element Methods (SEM): GLL Quadrature, Pₙ–Pₙ₋₂, Gordon–Hall Mapping & LUST
 
 **Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.5–5.6**)  
 **Prerequisites:** Legendre polynomials, Lagrange interpolation, LBB stability ([Chapter 3](03_mixed_fem_lbb_marchal_crochet.ipynb)), and hyperbolic transport ([Chapter 4](04_hyperbolic_stress_supg_dg_eeme.ipynb))  
@@ -637,13 +629,13 @@ A signature specialty of **Owens & Phillips (2002)**—setting their textbook ap
 
 1. **Exponential ($p$-) Convergence vs. Algebraic ($h$-) Convergence:** In Chapter 4, 2nd-order SUPG/DG error decayed algebraically as $O(h^2)$: cutting error from $10^{-3}$ to $10^{-11}$ would require $10^4\times$ more elements per dimension! For smooth stress layers, increasing the polynomial degree $N$ on **Gauss–Lobatto–Legendre (GLL)** nodes drives error down **exponentially** as $O(e^{-c N})$—reaching $10^{-12}$ with just $N = 16$ nodes!
 2. **Exact Curved Geometry Without Faceting Errors (Gordon–Hall Blending):** Approximating a circular cylinder wall with straight $P_1$ segments creates artificial $O(h)$ slope kinks where viscoelastic stresses spike spuriously! **Gordon–Hall transfinite interpolation** maps $[-1, 1]^2$ onto the *exact* analytic boundary curves.
-3. **Staggered $P_N$–$P_{N-2}$ Inf-Sup Compatibility:** Just as $Q_1$–$Q_1$ failed LBB in Chapter 3, equal-order $P_N$–$P_N$ spectral Stokes has **7 spurious pressure modes per element**! **Maday & Patera (1989)** eliminated all of them by placing velocity on $(N+1)^2$ GLL nodes (degree $N$) and pressure on $(N-1)^2$ interior **Gauss–Legendre (GL)** nodes (degree $N-2$).
+3. **Staggered $P_N\text{–}P_{N-2}$ Inf-Sup Compatibility:** Just as $Q_1\text{–}Q_1$ failed LBB in Chapter 3, equal-order $P_N\text{–}P_N$ spectral Stokes has **7 spurious pressure modes per element**! **Maday & Patera (1989)** eliminated all of them by placing velocity on $(N+1)^2$ GLL nodes (degree $N$) and pressure on $(N-1)^2$ interior **Gauss–Legendre (GL)** nodes (degree $N-2$).
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Explain why nodal Lagrange bases at **GLL points** avoid the Runge phenomenon, yield a **diagonal mass matrix**, and integrate polynomials up to degree $2N - 1$ exactly; derive the Legendre nodal differentiation matrix $\mathbf{D}$; and formulate Gordon–Hall transfinite mapping.
-- **Algorithmic:** Compute GLL nodes/weights via Newton iteration on $L'_N(\xi) = 0$, build barycentric Lagrange interpolation from GLL velocity nodes to GL pressure nodes to verify $P_N$–$P_{N-2}$ LBB stability, and solve hyperbolic stress transport spectrally (**LUST**).
-- **Verification:** Verify exact GLL integration of $\xi^{14}$ at $N = 8$, confirm $\beta_N > 0.30$ for $P_N$–$P_{N-2}$, and demonstrate $1.4\times 10^{-12}$ spectral accuracy at $N = 16$.""",
+- **Algorithmic:** Compute GLL nodes/weights via Newton iteration on $L'_N(\xi) = 0$, build barycentric Lagrange interpolation from GLL velocity nodes to GL pressure nodes to verify $P_N\text{–}P_{N-2}$ LBB stability, and solve hyperbolic stress transport spectrally (**LUST**).
+- **Verification:** Verify exact GLL integration of $\xi^{14}$ at $N = 8$, confirm $\beta_N > 0.30$ for $P_N\text{–}P_{N-2}$, and demonstrate $1.4\times 10^{-12}$ spectral accuracy at $N = 16$.""",
             ),
             (
                 "md",
@@ -670,8 +662,8 @@ $$D_{ij} = \begin{cases} \dfrac{L_N(\xi_i)}{L_N(\xi_j)\,(\xi_i - \xi_j)}, & i \n
 
 Using $\mathbf{D}$ and $\mathbf{W} = \mathrm{diag}(w_0, \dots, w_N)$, the **exact** 1D stiffness matrix is simply $\mathbf{K}_1 = \mathbf{D}^T \mathbf{W} \mathbf{D}$ (because $\ell'_i \ell'_j$ has degree $2(N-1) = 2N - 2 \le 2N - 1$, GLL quadrature integrates $\mathbf{K}_1$ with **zero error**!), and 2D operators assemble cleanly via Kronecker products: $\mathbf{A}_{2\text{D}} = \mathbf{M}_1 \otimes \mathbf{K}_1 + \mathbf{K}_1 \otimes \mathbf{M}_1$.
 
-### 2.3 Staggered $P_N$–$P_{N-2}$ Stokes Space & Gordon–Hall Curvilinear Mapping
-- **$P_N$–$P_{N-2}$ Stokes (Maday & Patera, 1989; O&P Sec. 5.6.2):** Velocity lives on $(N+1)\times(N+1)$ GLL nodes, whereas pressure lives on $(N-1)\times(N-1)$ **interior Gauss–Legendre (GL)** nodes $\zeta_m \in (-1, 1)$ (roots of $L_{N-1}(\zeta) = 0$, which require *no* boundary values since pressure has no continuity requirement in $\nabla\cdot\mathbf{u} = 0$!). Using the $(N-1)\times(N+1)$ barycentric Lagrange matrix $\mathbf{I}_{vp}$ mapping GLL $\to$ GL, the discrete inf-sup constant decays only mildly as $\beta_N \sim C N^{-1/2}$ with **zero spurious modes**.
+### 2.3 Staggered $P_N\text{–}P_{N-2}$ Stokes Space & Gordon–Hall Curvilinear Mapping
+- **$P_N\text{–}P_{N-2}$ Stokes (Maday & Patera, 1989; O&P Sec. 5.6.2):** Velocity lives on $(N+1)\times(N+1)$ GLL nodes, whereas pressure lives on $(N-1)\times(N-1)$ **interior Gauss–Legendre (GL)** nodes $\zeta_m \in (-1, 1)$ (roots of $L_{N-1}(\zeta) = 0$, which require *no* boundary values since pressure has no continuity requirement in $\nabla\cdot\mathbf{u} = 0$!). Using the $(N-1)\times(N+1)$ barycentric Lagrange matrix $\mathbf{I}_{vp}$ mapping GLL $\to$ GL, the discrete inf-sup constant decays only mildly as $\beta_N \sim C N^{-1/2}$ with **zero spurious modes**.
 - **Gordon–Hall (1973) Transfinite Blending Map (O&P Sec. 5.6.1):** Given four exact parametric curves $\boldsymbol{\Gamma}_B(\xi), \boldsymbol{\Gamma}_T(\xi), \boldsymbol{\Gamma}_L(\eta), \boldsymbol{\Gamma}_R(\eta)$ meeting at corners $\mathbf{C}_{\pm 1, \pm 1}$:
   $$\mathbf{x}(\xi, \eta) = \frac{1-\eta}{2}\boldsymbol{\Gamma}_B(\xi) + \frac{1+\eta}{2}\boldsymbol{\Gamma}_T(\xi) + \frac{1-\xi}{2}\boldsymbol{\Gamma}_L(\eta) + \frac{1+\xi}{2}\boldsymbol{\Gamma}_R(\eta) - \frac{1}{4}\sum_{s,t \in \{-1,+1\}} (1 + s\xi)(1 + t\eta)\,\mathbf{C}_{s,t}.$$
   Check any edge—say $\eta = -1$: the $\boldsymbol{\Gamma}_T$ term vanishes, and the $\boldsymbol{\Gamma}_L(-1), \boldsymbol{\Gamma}_R(-1)$ terms cancel the corner bilinear sum identically, leaving $\mathbf{x}(\xi, -1) \equiv \boldsymbol{\Gamma}_B(\xi)$ **pointwise exact for every $\xi \in [-1, 1]$**!""",
@@ -810,7 +802,7 @@ plt.show()""",
                 r"""### How to Read Figure 5
 - **Panel (a) — Straight Line on Semi-Log Axes Means Exponential Convergence!** Contrast Figure 5(a) (`semilogy`: $\log_{10}\|e\|_\infty$ vs. linear $N$) against Figure 4(b) (`loglog`: $\log_{10}\|e\|_2$ vs. $\log_{10} h$). Every increment $\Delta N = +2$ drops the error by nearly **two full orders of magnitude** ($\sim e^{-1.78 N}$), reaching $1.38 \times 10^{-12}$ with just **17 GLL points**!
 - **Panel (b) — Curvilinear Gordon–Hall Element & Metric Jacobian:** The `GnBu` metric Jacobian field $J(\xi,\eta)$ varies smoothly without folding ($J > 0$ everywhere), while the $\sim 1/N^2$ GLL node clustering concentrates grid lines right along the exact red cylinder arc ($R = 1$) and downstream wake symmetry axis ($y = 0$).
-- **Panel (c) — Maday–Patera Staggered $P_6$–$P_4$ Cell:** Solid blue $P_6$ GLL velocity nodes include the element perimeter (enforcing $C^0$ continuity), whereas white-filled red $P_4$ Gauss–Legendre pressure nodes sit strictly in the element interior, eliminating all 7 spurious spectral pressure modes!""",
+- **Panel (c) — Maday–Patera Staggered $P_6\text{–}P_4$ Cell:** Solid blue $P_6$ GLL velocity nodes include the element perimeter (enforcing $C^0$ continuity), whereas white-filled red $P_4$ Gauss–Legendre pressure nodes sit strictly in the element interior, eliminating all 7 spurious spectral pressure modes!""",
             ),
             (
                 "md",
@@ -819,17 +811,13 @@ plt.show()""",
 - **What is LUST (Owens, Chauvière & Phillips, 2002; O&P Sec. 5.6.3)?** In multi-element viscoelastic SEM, **Legendre Upwind Spectral Technique (LUST)** combines high-order GLL spectral elements with SUPG/upwind interfacial test functions so inter-element stress jumps are damped without sacrificing exponential $p$-convergence inside smooth elements!
 - **Why $p$-convergence stalls at geometric corners (preview of Chapter 10):** Spectral convergence $O(e^{-cN})$ requires analyticity of the true solution. Near a $270^\circ$ corner where $\boldsymbol{\tau} \sim r^{-2/3}$ (Chapter 1), pure $p$-refinement slows down to algebraic convergence—which is why **hp-adaptivity** (small $h$ elements right at the corner, high $p$ everywhere else!) is optimal.
 
-<details>
-<summary><b>Self-Check Question 1:</b> How fast does the largest eigenvalue (spectral radius) of the 1D GLL differentiation matrix $\mathbf{D}$ grow with polynomial order $N$?</summary>
+> **Self-Check Question 1:** How fast does the largest eigenvalue (spectral radius) of the 1D GLL differentiation matrix $\mathbf{D}$ grow with polynomial order $N$?
+>
+> **Answer:** Look at the corner entries $D_{00} = -N(N+1)/4$ and $D_{NN} = +N(N+1)/4$: because the smallest GLL spacing near $\xi = \pm 1$ shrinks as $\Delta\xi_{\min} \sim O(N^{-2})$, $\|\mathbf{D}\| \sim O(N^2)$ (and $\|\mathbf{K}_1\| \sim O(N^4)$ for diffusion)! That is why explicit time-stepping of diffusion on GLL grids requires $\Delta t \lesssim O(N^{-4})$, motivating implicit/semi-implicit $\theta$-splitting in Chapter 6.
 
-Look at the corner entries $D_{00} = -N(N+1)/4$ and $D_{NN} = +N(N+1)/4$: because the smallest GLL spacing near $\xi = \pm 1$ shrinks as $\Delta\xi_{\min} \sim O(N^{-2})$, $\|\mathbf{D}\| \sim O(N^2)$ (and $\|\mathbf{K}_1\| \sim O(N^4)$ for diffusion)! That is why explicit time-stepping of diffusion on GLL grids requires $\Delta t \lesssim O(N^{-4})$, motivating implicit/semi-implicit $\theta$-splitting in Chapter 6.
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> Why do we need zero inter-element continuity on the $P_{N-2}$ Gauss–Legendre pressure space?</summary>
-
-In the weak Stokes equations, $\int_\Omega p\,(\nabla\cdot\mathbf{v})\,d\Omega$ differentiates **velocity** $\mathbf{v} \in H^1_0(\Omega)$ and never differentiates $p \in L^2_0(\Omega)$! Thus discontinuous $P_{N-2}$ polynomials on interior GL nodes are completely conforming in $L^2(\Omega)$.
-</details>""",
+> **Self-Check Question 2:** Why do we need zero inter-element continuity on the $P_{N-2}$ Gauss–Legendre pressure space?
+>
+> **Answer:** In the weak Stokes equations, $\int_\Omega p\,(\nabla\cdot\mathbf{v})\,d\Omega$ differentiates **velocity** $\mathbf{v} \in H^1_0(\Omega)$ and never differentiates $p \in L^2_0(\Omega)$! Thus discontinuous $P_{N-2}$ polynomials on interior GL nodes are completely conforming in $L^2(\Omega)$.""",
             ),
             (
                 "md",
@@ -840,7 +828,7 @@ In the weak Stokes equations, $\int_\Omega p\,(\nabla\cdot\mathbf{v})\,d\Omega$ 
 3. **Resolving a Thin Inflow Stress Layer Spectrally ($De = 0.1$):** Sweep $N \in [4, 24]$ in `lust_hyperbolic_1d(N, de=0.1)` and determine the minimum polynomial order $N$ required to reach $\|\tau_N - \tau_{\text{ex}}\|_\infty < 10^{-6}$.
 
 ---
-**Previous:** [Chapter 4 — Hyperbolic Stress Transport & EEME](04_hyperbolic_stress_supg_dg_eeme.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 5 Solutions](../../solutions/part2_fem_sem_solvers/05_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 6 — Uzawa/Schur PCG, GMRES, Saramito $\theta$-Splitting & Deformation Fields](06_schur_pcg_saramito_deformation_fields.ipynb)""",
+**Previous:** [Chapter 4 — Hyperbolic Stress Transport & EEME](04_hyperbolic_stress_supg_dg_eeme.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 5 Solutions](../../solutions/part2_fem_sem_solvers/05_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 6 — Uzawa/Schur PCG, GMRES, Saramito θ-Splitting & Deformation Fields](06_schur_pcg_saramito_deformation_fields.ipynb)""",
             ),
         ],
         "solutions": [
@@ -848,7 +836,7 @@ In the weak Stokes equations, $\int_\Omega p\,(\nabla\cdot\mathbf{v})\,d\Omega$ 
                 "md",
                 r"""# Chapter 5 · Worked Solutions
 
-**Parent Chapter:** [Chapter 5 — Spectral Element Methods (SEM): GLL Quadrature, $P_N$–$P_{N-2}$, Gordon–Hall Mapping & LUST](../../notebooks/part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb)
+**Parent Chapter:** [Chapter 5 — Spectral Element Methods (SEM): GLL Quadrature, Pₙ–Pₙ₋₂, Gordon–Hall Mapping & LUST](../../notebooks/part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb)
 
 ---
 
@@ -935,7 +923,7 @@ assert err < 1e-6""",
         "cells": [
             (
                 "md",
-                r"""# Chapter 6 · Uzawa/Schur PCG, GMRES, Saramito $\theta$-Splitting & Method of Deformation Fields
+                r"""# Chapter 6 · Uzawa/Schur PCG, GMRES, Saramito θ-Splitting & Method of Deformation Fields
 
 **Companion Book:** *High-Order Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 6, Sections 6.2–6.5**)  
 **Prerequisites:** Krylov subspaces, Stokes Schur complement ([Chapters 3 & 5](05_spectral_elements_gll_gordon_hall.ipynb)), and integral K-BKZ viscoelasticity  
@@ -969,7 +957,7 @@ $$\beta_h^2 \le \frac{\mathbf{q}^T \mathbf{S} \mathbf{q}}{\mathbf{q}^T \mathbf{M
 
 Look at what that bound means physically and computationally:
 - Because $\mathbf{A}$ acts like $-\nabla^2$ (order $+2$) and $\mathbf{B}, \mathbf{B}^T$ act like $\nabla\cdot, -\nabla$ (order $+1$ each), the composite operator $\mathbf{S} = \mathbf{B}\mathbf{A}^{-1}\mathbf{B}^T \sim \nabla\cdot(\nabla^2)^{-1}\nabla$ is a **zeroth-order operator**—just like the pressure $L_2$ mass matrix $\mathbf{M}_p$!
-- Even better, on a $P_N$–$P_{N-2}$ Gauss–Legendre pressure grid (Chapter 5), **$\mathbf{M}_p = \mathbf{W}_p \otimes \mathbf{W}_p$ is strictly diagonal**, so applying $\mathbf{M}_p^{-1}$ costs literally one vector division while keeping PCG iterations nearly independent of mesh size! (Note: in enclosed Dirichlet domains, we project iterates onto $\mathbf{1}^T\mathbf{M}_p\mathbf{p} = 0$ at each step so PCG stays orthogonal to the hydrostatic nullspace.)
+- Even better, on a $P_N\text{–}P_{N-2}$ Gauss–Legendre pressure grid (Chapter 5), **$\mathbf{M}_p = \mathbf{W}_p \otimes \mathbf{W}_p$ is strictly diagonal**, so applying $\mathbf{M}_p^{-1}$ costs literally one vector division while keeping PCG iterations nearly independent of mesh size! (Note: in enclosed Dirichlet domains, we project iterates onto $\mathbf{1}^T\mathbf{M}_p\mathbf{p} = 0$ at each step so PCG stays orthogonal to the hydrostatic nullspace.)
 
 ### 2.2 Glowinski / Saramito (1995) Three-Stage $\theta$-Splitting (O&P Sec. 6.4.4)
 Consider advancing $\frac{d\boldsymbol{\tau}}{dt} + \mathcal{A}_1(\boldsymbol{\tau}) + \mathcal{A}_2(\boldsymbol{\tau}) = \mathbf{f}$ across $[t_n, t_{n+1}]$ of step $\Delta t$, splitting into three substeps of lengths $\theta\Delta t$, $(1 - 2\theta)\Delta t$, and $\theta\Delta t$ ($0 < \theta < 1/2$) with weights $\alpha + \beta = 1$:
@@ -1117,7 +1105,7 @@ plt.show()""",
             (
                 "md",
                 r"""### How to Read Figure 6
-- **Panel (a) — Near-Order-Independent Spectral Schur Convergence:** Diagonal $\mathbf{M}_p^{-1}$ preconditioning drives the relative Schur residual below $10^{-10}$ in under 25 iterations across $P_4$–$P_2$, $P_6$–$P_4$, and $P_8$–$P_6$, confirming Maday & Patera's mild $\kappa(\mathbf{M}_p^{-1}\mathbf{S}) \lesssim N$ scaling!
+- **Panel (a) — Near-Order-Independent Spectral Schur Convergence:** Diagonal $\mathbf{M}_p^{-1}$ preconditioning drives the relative Schur residual below $10^{-10}$ in under 25 iterations across $P_4\text{–}P_2$, $P_6\text{–}P_4$, and $P_8\text{–}P_6$, confirming Maday & Patera's mild $\kappa(\mathbf{M}_p^{-1}\mathbf{S}) \lesssim N$ scaling!
 - **Panel (b) — Exact $O(\Delta t^2)$ Temporal Slope:** Even for $\tau_{xx}(t)$—which depends quadratically on shear rate via upper-convected coupling $2\dot{\gamma}\tau_{xy}$—Saramito's 3-stage $\theta = 1 - 1/\sqrt{2}$ scheme tracks the exact slope-2 triangle across all step sizes.
 - **Panel (c) — Realistic Melt Rheology via Deformation Fields:** Gauss–Laguerre K-BKZ integration captures the Newtonian zero-shear plateau ($\eta_0 = 1\text{ Pa}\cdot\text{s}$, $\Psi_{1,0} = 2\text{ Pa}\cdot\text{s}^2$) at low $\dot{\gamma}$ and transitions cleanly into power-law shear thinning ($\eta \sim \dot{\gamma}^{-1}$ slope triangle), with stronger strain softening at $\alpha_{\text{PSM}} = 5.0$ than $14.38$.""",
             ),
@@ -1127,17 +1115,13 @@ plt.show()""",
 
 - **Why Deformation Fields beat Lagrangian Particle Tracking in complex flows:** Classical integral solvers traced streamlines backward in time from every Gauss point—which stalls indefinitely near stagnation points ($\mathbf{u} \to \mathbf{0}$, infinite residence time!) and cannot enter closed lip vortices in a $4:1$ contraction! Solving Eulerian PDEs $\overset{\nabla}{\mathbf{B}}_k = \mathbf{0}$ on the fixed mesh handles recirculating vortices and unsteady start-up seamlessly.
 
-<details>
-<summary><b>Self-Check Question 1:</b> Why can we NOT use Preconditioned Conjugate Gradients (PCG) directly on the hyperbolic stress matrix $\mathbf{A}_\tau$ instead of GMRES?</summary>
+> **Self-Check Question 1:** Why can we NOT use Preconditioned Conjugate Gradients (PCG) directly on the hyperbolic stress matrix $\mathbf{A}_\tau$ instead of GMRES?
+>
+> **Answer:** Conjugate Gradients relies on short 3-term Lanczos recurrences that exist **only** when $\mathbf{A}$ is symmetric positive definite ($\mathbf{A} = \mathbf{A}^T \succ 0$). Because $\mathbf{u}\cdot\nabla\boldsymbol{\tau}$ is skew-symmetric ($\mathbf{A}_\tau \neq \mathbf{A}_\tau^T$), CG breaks down or diverges; GMRES retains all $k$ Arnoldi vectors to orthogonalize explicitly against a nonsymmetric operator.
 
-Conjugate Gradients relies on short 3-term Lanczos recurrences that exist **only** when $\mathbf{A}$ is symmetric positive definite ($\mathbf{A} = \mathbf{A}^T \succ 0$). Because $\mathbf{u}\cdot\nabla\boldsymbol{\tau}$ is skew-symmetric ($\mathbf{A}_\tau \neq \mathbf{A}_\tau^T$), CG breaks down or diverges; GMRES retains all $k$ Arnoldi vectors to orthogonalize explicitly against a nonsymmetric operator.
-</details>
-
-<details>
-<summary><b>Self-Check Question 2:</b> In unsteady Stokes flow ($\frac{\rho}{\Delta t}\mathbf{M}_u + \eta\mathbf{A}$), does $\mathbf{M}_p^{-1}$ alone remain an optimal Schur preconditioner as $\Delta t \to 0$?</summary>
-
-At very small $\Delta t$, $\mathbf{A}_{\text{unsteady}} \approx \frac{\rho}{\Delta t}\mathbf{M}_u$, so $\mathbf{S} \approx \frac{\Delta t}{\rho}\mathbf{B}\mathbf{M}_u^{-1}\mathbf{B}^T$ acts like a **pressure Poisson operator** $-\frac{\Delta t}{\rho}\nabla^2_p$! **Cahouet & Chabard (1988)** (O&P Sec. 6.2.3) showed that combining $\mathbf{M}_p^{-1}$ with a pressure-Laplacian solve $\mathbf{A}_p^{-1}$ keeps PCG optimal across *all* $\Delta t$ from $0$ to $\infty$!
-</details>""",
+> **Self-Check Question 2:** In unsteady Stokes flow ($\frac{\rho}{\Delta t}\mathbf{M}_u + \eta\mathbf{A}$), does $\mathbf{M}_p^{-1}$ alone remain an optimal Schur preconditioner as $\Delta t \to 0$?
+>
+> **Answer:** At very small $\Delta t$, $\mathbf{A}_{\text{unsteady}} \approx \frac{\rho}{\Delta t}\mathbf{M}_u$, so $\mathbf{S} \approx \frac{\Delta t}{\rho}\mathbf{B}\mathbf{M}_u^{-1}\mathbf{B}^T$ acts like a **pressure Poisson operator** $-\frac{\Delta t}{\rho}\nabla^2_p$! **Cahouet & Chabard (1988)** (O&P Sec. 6.2.3) showed that combining $\mathbf{M}_p^{-1}$ with a pressure-Laplacian solve $\mathbf{A}_p^{-1}$ keeps PCG optimal across *all* $\Delta t$ from $0$ to $\infty$!""",
             ),
             (
                 "md",
@@ -1145,7 +1129,7 @@ At very small $\Delta t$, $\mathbf{A}_{\text{unsteady}} \approx \frac{\rho}{\Del
 
 1. **Preconditioned Restarted $\text{GMRES}(10)$ on a Nonsymmetric Advection Matrix:** Construct the $40\times 40$ nonsymmetric tridiagonal matrix $\mathbf{A} = \mathrm{tridiag}(-1.0, 2.5, -0.5)$ with $\mathbf{b} = \mathbf{1}$, solve $\mathbf{A}\mathbf{x} = \mathbf{b}$ via `opcr.gmres_restart` with `M_inv = None` vs. Jacobi preconditioning `M_inv = np.diag(1.0 / np.diag(A))`, and verify $\|\mathbf{x}_{\text{GMRES}} - \mathbf{x}_{\text{exact}}\|_2 < 10^{-9}$.
 2. **Strain-Softening Sensitivity in K-BKZ ($\alpha_{\text{PSM}}$):** Evaluate `method_of_deformation_fields_kbkz` at $\dot{\gamma} = 10\text{ s}^{-1}$ for $\alpha_{\text{PSM}} \in \{5.0, 14.38, 50.0\}$ and confirm that smaller $\alpha_{\text{PSM}}$ (stronger entanglement network destruction under strain) produces strictly lower shear viscosity $\eta$.
-3. **Near-Mesh-Independence of Schur-PCG Across Polynomial Orders:** Run `uzawa_schur_pcg` on $P_4$–$P_2$, $P_6$–$P_4$, and $P_8$–$P_6$ spectral Stokes matrices and confirm that all three converge to $10^{-10}$ in fewer than $30$ iterations.
+3. **Near-Mesh-Independence of Schur-PCG Across Polynomial Orders:** Run `uzawa_schur_pcg` on $P_4\text{–}P_2$, $P_6\text{–}P_4$, and $P_8\text{–}P_6$ spectral Stokes matrices and confirm that all three converge to $10^{-10}$ in fewer than $30$ iterations.
 
 ---
 **Previous:** [Chapter 5 — Spectral Element Methods (SEM)](05_spectral_elements_gll_gordon_hall.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 6 Solutions](../../solutions/part2_fem_sem_solvers/06_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 7 — Confined Cylinder in a Channel (Table 9.1)](../part3_benchmarks_adaptivity/07_confined_cylinder_benchmark.ipynb)""",
@@ -1156,7 +1140,7 @@ At very small $\Delta t$, $\mathbf{A}_{\text{unsteady}} \approx \frac{\rho}{\Del
                 "md",
                 r"""# Chapter 6 · Worked Solutions
 
-**Parent Chapter:** [Chapter 6 — Uzawa/Schur PCG, GMRES, Saramito $\theta$-Splitting & Method of Deformation Fields](../../notebooks/part2_fem_sem_solvers/06_schur_pcg_saramito_deformation_fields.ipynb)
+**Parent Chapter:** [Chapter 6 — Uzawa/Schur PCG, GMRES, Saramito θ-Splitting & Method of Deformation Fields](../../notebooks/part2_fem_sem_solvers/06_schur_pcg_saramito_deformation_fields.ipynb)
 
 ---
 
