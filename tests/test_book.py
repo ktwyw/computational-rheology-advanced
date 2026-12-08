@@ -77,6 +77,8 @@ def test_stored_notebooks_match_generator_specifications() -> None:
             assert len(stored["cells"]) == len(expected_nb.cells), f"Cell count mismatch in {path.name}"
             for idx, (sc, ec) in enumerate(zip(stored["cells"], expected_nb.cells)):
                 assert sc["cell_type"] == ec.cell_type, f"Cell {idx} type mismatch in {path.name}"
-                assert _cell_source(sc).strip() == str(ec.source).strip(), (
+                stored_src = _cell_source(sc).replace("\r\n", "\n").strip()
+                expected_src = str(ec.source).replace("\r\n", "\n").strip()
+                assert stored_src == expected_src, (
                     f"Cell {idx} source in {path.name} is stale relative to generator spec"
                 )

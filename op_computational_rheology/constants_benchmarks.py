@@ -43,6 +43,8 @@ MAKROLON_PARAMS = {
 # 19 parts decalin : 20 parts polybutene). Modes ordered from longest to shortest
 # relaxation time lambda_i [s] and modulus g_i [Pa], with standard errors.
 FLUID_S1_TABLE_4_1 = {
+    "book_source": "Owens & Phillips (2002), Sec. 4.3, Table 4.1, p. 91",
+    "primary_reference": "Syed Mustapha & Phillips (2000), J. Phys. D: Appl. Phys. 33(10), 1219-1229",
     "lambda_s": np.array([5.044203, 0.720174, 0.096664, 0.009799, 0.000432], dtype=float),
     "g_Pa": np.array([1.565409, 13.796343, 39.650799, 94.152547, 943.854733], dtype=float),
     "sigma_lambda_s": np.array([2.419e-4, 6.154e-6, 1.434e-7, 1.372e-9, 3.259e-12], dtype=float),
@@ -62,6 +64,8 @@ FLUID_S1_TABLE_4_1["eta_Pa_s"] = (
 # - Chauviere & Owens (2001) DEVSS-G/DG for De = 0.0, 0.5 .. 1.2
 # ---------------------------------------------------------------------------
 CYLINDER_CHANNEL_TABLE_9_1 = {
+    "book_source": "Owens & Phillips (2002), Sec. 9.1, Table 9.1, p. 264",
+    "primary_reference": "Fan, Tanner & Phan-Thien (1999) MIX0; Owens, Chauviere & Phillips (2002) LUST; Chauviere & Owens (2001) DEVSS-G/DG",
     "Lambda": 0.5,
     "beta": 0.59,
     "De": np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], dtype=float),
@@ -89,6 +93,8 @@ CYLINDER_CHANNEL_TABLE_9_1 = {
 # and Fan, Tanner & Phan-Thien (1999) MIX1.
 # ---------------------------------------------------------------------------
 SPHERE_TUBE_TABLE_9_2 = {
+    "book_source": "Owens & Phillips (2002), Sec. 9.2, Table 9.2, p. 276",
+    "primary_reference": "Warichet & Legat (1997) adaptive h-p FEM; Fan, Tanner & Phan-Thien (1999) MIX1; Haberman & Sayre (1958) We=0",
     "beta": 0.5,
     "kappa_newtonian_exact": 5.9474,
     "We": np.array([0.4, 0.8, 1.0, 1.4, 1.6, 1.8, 2.0, 2.1, 2.2, 2.4], dtype=float),
@@ -112,6 +118,8 @@ SPHERE_TUBE_TABLE_9_2 = {
 # Force components (F_x along line of centers, F_y perpendicular) [N/m] and torque C [N m/m].
 # ---------------------------------------------------------------------------
 JOURNAL_BEARING_TABLE_9_6 = {
+    "book_source": "Owens & Phillips (2002), Sec. 9.3, Tables 9.5-9.6, pp. 294-295",
+    "primary_reference": "Phillips & Roberts (1993), 12x12 bipolar spectral element UCM solve",
     "eccentricity": 0.5,
     "R_J_m": 0.03125,
     "R_B_m": 0.03129,
@@ -134,6 +142,8 @@ JOURNAL_BEARING_TABLE_9_6 = {
 # that neglects upstream transmitted error.
 # ---------------------------------------------------------------------------
 SUPG_EE_TABLE_10_1 = {
+    "book_source": "Owens & Phillips (2002), Sec. 10.4.1, Table 10.1, p. 319",
+    "primary_reference": "Chauviere & Owens (2000), J. Non-Newtonian Fluid Mech. 95, 1-33",
     "poly_order_N": 5,
     "De": np.array([0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2], dtype=float),
     "velocity_error_pct": np.array([4.76, 3.95, 3.37, 2.89, 2.45, 2.06, 1.71, 1.44], dtype=float),
@@ -145,6 +155,8 @@ SUPG_EE_TABLE_10_1["velocity_error_fraction"] = SUPG_EE_TABLE_10_1["velocity_err
 SUPG_EE_TABLE_10_1["pressure_error_fraction"] = SUPG_EE_TABLE_10_1["pressure_error_pct"] / 100.0
 
 SUPG_EE_TABLE_10_2 = {
+    "book_source": "Owens & Phillips (2002), Sec. 10.4.1, Table 10.2, p. 320",
+    "primary_reference": "Chauviere & Owens (2000), J. Non-Newtonian Fluid Mech. 95, 1-33",
     "De": np.array([0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2], dtype=float),
     "supg_ee_Nref7": np.array([1.01, 1.01, 1.00, 0.98, 0.94, 0.89, 0.84, 0.84], dtype=float),
     "supg_ee_Nref8": np.array([1.01, 1.02, 1.01, 1.00, 0.96, 0.91, 0.86, 0.82], dtype=float),
