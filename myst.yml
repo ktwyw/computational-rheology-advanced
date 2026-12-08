@@ -23,6 +23,7 @@ project:
     code: MIT
   exclude:
     - README.md
+    - CONTRIBUTING.md
     - DATA_LICENSE.md
     - CHANGELOG.md
     - _build/**
