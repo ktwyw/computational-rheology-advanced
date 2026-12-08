@@ -86,7 +86,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -251,7 +251,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -368,7 +368,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -525,7 +525,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -661,7 +661,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -836,7 +836,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -950,7 +950,7 @@ To integrate $\frac{d\mathbf{y}}{dt} + (\mathbf{B}_1 + \mathbf{B}_2)\mathbf{y} =
 ### 2.3 K-BKZ Memory Integral, Birth Time vs. Elapsed Age & High-$Wi$ Asymptotics (O&P Sec. 6.7)
 In a single-mode **K-BKZ** fluid with **PSM (1983)** damping $h(I_1) = \frac{\alpha_{\text{PSM}}}{\alpha_{\text{PSM}} + I_1 - 3}$, extra-stress integrates over elapsed age $s = t - t' \in [0, \infty)$:
 
-$$\boldsymbol{\tau}(t) = \int_0^{\infty} \frac{G_0}{\lambda}\,e^{-s/\lambda}\,h\!\left(\operatorname{tr}\mathbf{B}(t, t-s)\right)\,\bigl[\mathbf{B}(t, t-s) - \mathbf{I}\bigr]\,ds.$$
+$$\boldsymbol{\tau}(t) = \int_0^{\infty} \frac{G_0}{\lambda}\,e^{-s/\lambda}\,h\!\left(\mathrm{tr}\,\mathbf{B}(t, t-s)\right)\,\bigl[\mathbf{B}(t, t-s) - \mathbf{I}\bigr]\,ds.$$
 
 - **Birth time $t'$ vs. elapsed age $s = t - t'$ in Deformation Fields:** Along a fixed material **birth time** $t'$, the Finger tensor obeys $\overset{\nabla}{\mathbf{B}}(\mathbf{x}, t; t') = \mathbf{0}$ (Hulsen, Peters & van den Brule, 2001). When parameterized instead at fixed **elapsed age** $s = t - t'$ (Peters, Hulsen & van den Brule, 2000), transforming $(\partial_t)_{t'} = (\partial_t)_s + (\partial_s)_t$ adds an explicit age-advection term $\frac{\partial\mathbf{B}}{\partial s} + \overset{\nabla}{\mathbf{B}} = \mathbf{0}$. Below, `kbkz_gauss_laguerre_shear` integrates the analytically known steady homogeneous shear history $B_{12}(s) = \dot{\gamma}s$ rather than solving a 2D spatial transport PDE.
 - **Exact high-$Wi$ asymptotic & split quadrature:** In steady simple shear ($Wi = |\dot{\gamma}|\lambda$), $\frac{\eta(Wi)}{G_0\lambda} = \int_0^\infty e^{-x}\frac{\alpha_{\text{PSM}}\,x}{\alpha_{\text{PSM}} + (Wi\,x)^2}\,dx$. As $Wi \to \infty$, the exact asymptotic decay is **$\frac{\eta}{G_0\lambda} \sim \frac{\alpha_{\text{PSM}}}{Wi^2}\bigl[\ln(Wi/\sqrt{\alpha_{\text{PSM}}}) + O(1)\bigr]$** (faster than $Wi^{-1}$, whereas a $-1$ power-law slope is only a local transitional tangent around $Wi \sim 3\text{–}15$). Because poles at $x = \pm i\sqrt{\alpha_{\text{PSM}}}/Wi$ pinch $x = 0$ at high $Wi$, `kbkz_gauss_laguerre_shear` splits $[0, \infty)$ into near-origin Gauss–Legendre panels plus a shifted Gauss–Laguerre tail when $Wi > \frac{1}{2}\sqrt{\alpha_{\text{PSM}}}$.""",
@@ -972,7 +972,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -1144,7 +1144,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr

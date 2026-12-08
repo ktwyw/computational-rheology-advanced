@@ -93,7 +93,7 @@ from .spectral_elements import (
     uzawa_schur_pcg,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 _PLOTTING_NAMES = {
     "OKABE_ITO",

@@ -66,23 +66,25 @@ Primary textbook and peer-reviewed sources cited across Chapters 1–12 of *Adva
 51. **Hassager, O. (1979).** Negative wake behind bubbles in non-Newtonian liquids. *Nature*, 279, 402–403.
 52. **Arigo, M. T., & McKinley, G. H. (1998).** An experimental investigation of negative wakes behind spheres settling in a shear-thinning viscoelastic fluid. *Rheologica Acta*, 37, 307–327.
 53. **Harlen, O. G. (2002).** The negative wake behind a sphere sedimenting through a viscoelastic fluid. *Journal of Non-Newtonian Fluid Mechanics*, 108, 411–430.
-54. **Phillips, T. N., & Roberts, G. W. (1993).** The treatment of spurious pressure modes in spectral incompressible flow calculations. *Journal of Computational Physics*, 105, 150–164.
-55. **Davies, A. R., & Li, X. K. (1994).** Numerical modelling of pressure and temperature effects in viscoelastic flow between eccentrically rotating cylinders. *Journal of Non-Newtonian Fluid Mechanics*, 54, 331–350.
-56. **Chauvière, C., & Owens, R. G. (2000).** How accurate is your solution? Error indicators for viscoelastic flow calculations. *Journal of Non-Newtonian Fluid Mechanics*, 95, 1–33.
-57. **Chauvière, C., & Owens, R. G. (2001).** A new spectral element method for the reliable computation of viscoelastic flow. *Computer Methods in Applied Mechanics and Engineering*, 190, 3999–4018.
-58. **Mavriplis, C. (1994).** Adaptive mesh strategies for the spectral element method. *Computer Methods in Applied Mechanics and Engineering*, 116, 77–86.
+54. **Sommerfeld, A. (1904).** Zur hydrodynamischen Theorie der Schmiermittelreibung. *Zeitschrift für Mathematik und Physik*, 50, 97–155.
+55. **Phillips, T. N., & Roberts, G. W. (1993).** The treatment of spurious pressure modes in spectral incompressible flow calculations. *Journal of Computational Physics*, 105, 150–164.
+56. **Davies, A. R., & Li, X. K. (1994).** Numerical modelling of pressure and temperature effects in viscoelastic flow between eccentrically rotating cylinders. *Journal of Non-Newtonian Fluid Mechanics*, 54, 331–350.
+57. **Chauvière, C., & Owens, R. G. (2000).** How accurate is your solution? Error indicators for viscoelastic flow calculations. *Journal of Non-Newtonian Fluid Mechanics*, 95, 1–33.
+58. **Chauvière, C., & Owens, R. G. (2001).** A new spectral element method for the reliable computation of viscoelastic flow. *Computer Methods in Applied Mechanics and Engineering*, 190, 3999–4018.
+59. **Mavriplis, C. (1994).** Adaptive mesh strategies for the spectral element method. *Computer Methods in Applied Mechanics and Engineering*, 116, 77–86.
 
 ## Part IV · Closures, Kinetic Reptation & Viscoelastic Lattice Boltzmann (Chapters 11–12)
 
-59. **Öttinger, H. C. (1996).** *Stochastic Processes in Polymeric Fluids: Tools and Examples for Developing Simulation Algorithms*. Springer-Verlag, Berlin.
-60. **Doyle, P. S., Shaqfeh, E. S. G., McKinley, G. H., & Spiegelberg, S. H. (1998).** Relaxation of dilute polymer solutions following extensional flow. *Journal of Non-Newtonian Fluid Mechanics*, 76, 79–110.
-61. **Lielens, G., Halin, P., Jaumain, I., Keunings, R., & Legat, V. (1998).** New closure approximations for the kinetic theory of finitely extensible dumbbells. *Journal of Non-Newtonian Fluid Mechanics*, 76, 249–279.
-62. **Lielens, G., Keunings, R., & Legat, V. (1999).** The FENE-L and FENE-LS closure approximations to the kinetic theory of finitely extensible dumbbells. *Journal of Non-Newtonian Fluid Mechanics*, 87, 179–196.
-63. **Hulsen, M. A., van Heel, A. P. G., & van den Brule, B. H. A. A. (1997).** Simulation of viscoelastic flows using Brownian configuration fields. *Journal of Non-Newtonian Fluid Mechanics*, 70, 79–101.
-64. **Doi, M., & Edwards, S. F. (1986).** *The Theory of Polymer Dynamics*. Clarendon Press, Oxford.
-65. **Marrucci, G. (1996).** Dynamics of entanglements: A nonlinear model consistent with the Cox–Merz rule. *Journal of Non-Newtonian Fluid Mechanics*, 62, 279–289.
-66. **Ianniruberto, G., & Marrucci, G. (1996).** On compatibility of the Cox–Merz rule with the model of Doi and Edwards. *Journal of Non-Newtonian Fluid Mechanics*, 65, 241–246.
-67. **Waters, N. D., & King, M. J. (1970).** Unsteady flow of an elastico-viscous liquid. *Rheologica Acta*, 9(3), 345–355.
-68. **Giraud, L., d'Humières, D., & Lallemand, P. (1998).** A lattice Boltzmann model for Jeffreys viscoelastic fluid. *Europhysics Letters*, 42(6), 625–630.
-69. **Guo, Z., Zheng, C., & Shi, B. (2002).** Discrete lattice effects on the forcing term in the lattice Boltzmann method. *Physical Review E*, 65, 046308.
-70. **Malaspinas, O., Fiétier, N., & Deville, M. (2010).** Lattice Boltzmann method for the simulation of viscoelastic fluid flows. *Journal of Non-Newtonian Fluid Mechanics*, 165, 1637–1653.
+60. **Öttinger, H. C. (1996).** *Stochastic Processes in Polymeric Fluids: Tools and Examples for Developing Simulation Algorithms*. Springer-Verlag, Berlin.
+61. **Doyle, P. S., Shaqfeh, E. S. G., McKinley, G. H., & Spiegelberg, S. H. (1998).** Relaxation of dilute polymer solutions following extensional flow. *Journal of Non-Newtonian Fluid Mechanics*, 76, 79–110.
+62. **Lielens, G., Halin, P., Jaumain, I., Keunings, R., & Legat, V. (1998).** New closure approximations for the kinetic theory of finitely extensible dumbbells. *Journal of Non-Newtonian Fluid Mechanics*, 76, 249–279.
+63. **Lielens, G., Keunings, R., & Legat, V. (1999).** The FENE-L and FENE-LS closure approximations to the kinetic theory of finitely extensible dumbbells. *Journal of Non-Newtonian Fluid Mechanics*, 87, 179–196.
+64. **Hulsen, M. A., van Heel, A. P. G., & van den Brule, B. H. A. A. (1997).** Simulation of viscoelastic flows using Brownian configuration fields. *Journal of Non-Newtonian Fluid Mechanics*, 70, 79–101.
+65. **Doi, M., & Edwards, S. F. (1978).** Dynamics of concentrated polymer systems. Parts 1–3. *Journal of the Chemical Society, Faraday Transactions 2*, 74, 1789–1832.
+66. **Doi, M., & Edwards, S. F. (1986).** *The Theory of Polymer Dynamics*. Clarendon Press, Oxford.
+67. **Marrucci, G. (1996).** Dynamics of entanglements: A nonlinear model consistent with the Cox–Merz rule. *Journal of Non-Newtonian Fluid Mechanics*, 62, 279–289.
+68. **Ianniruberto, G., & Marrucci, G. (1996).** On compatibility of the Cox–Merz rule with the model of Doi and Edwards. *Journal of Non-Newtonian Fluid Mechanics*, 65, 241–246.
+69. **Waters, N. D., & King, M. J. (1970).** Unsteady flow of an elastico-viscous liquid. *Rheologica Acta*, 9(3), 345–355.
+70. **Giraud, L., d'Humières, D., & Lallemand, P. (1998).** A lattice Boltzmann model for Jeffreys viscoelastic fluid. *Europhysics Letters*, 42(6), 625–630.
+71. **Guo, Z., Zheng, C., & Shi, B. (2002).** Discrete lattice effects on the forcing term in the lattice Boltzmann method. *Physical Review E*, 65, 046308.
+72. **Malaspinas, O., Fiétier, N., & Deville, M. (2010).** Lattice Boltzmann method for the simulation of viscoelastic fluid flows. *Journal of Non-Newtonian Fluid Mechanics*, 165, 1637–1653.

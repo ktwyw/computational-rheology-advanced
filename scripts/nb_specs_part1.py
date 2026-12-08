@@ -132,7 +132,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -273,7 +273,7 @@ plt.show()""",
 
 > **Self-Check Question 1:** Does a negative eigenvalue of $\boldsymbol{\tau}_A$ produce unbounded $k \to \infty$ growth rates in both UCM ($\eta_s = 0$) and Oldroyd-B ($\eta_s > 0$)?
 >
-> **Answer:** No. Losing $\boldsymbol{\tau}_A \succ \mathbf{0}$ violates physical conformation positivity in both models, so `is_physically_admissible_spd` is `False` for both. However, unbounded short-wave growth $\operatorname{Re}(s) \propto k \to +\infty$ (**Hadamard loss of evolution**) is specific to the solvent-free UCM symbol ($\eta_s = 0$); when $\eta_s > 0$, parabolic solvent diffusion bounds $\operatorname{Re}(s)$ as $k \to \infty$ (Joseph & Saut, 1986).
+> **Answer:** No. Losing $\boldsymbol{\tau}_A \succ \mathbf{0}$ violates physical conformation positivity in both models, so `is_physically_admissible_spd` is `False` for both. However, unbounded short-wave growth $\mathrm{Re}(s) \propto k \to +\infty$ (**Hadamard loss of evolution**) is specific to the solvent-free UCM symbol ($\eta_s = 0$); when $\eta_s > 0$, parabolic solvent diffusion bounds $\mathrm{Re}(s)$ as $k \to \infty$ (Joseph & Saut, 1986).
 
 > **Self-Check Question 2:** In simple shear flow along $x$, $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2 > 0$ and $\tau_{xy} = \eta_p\dot{\gamma} \neq 0$. How does shear pre-stress alter the sonic speed $c_s$ and viscoelastic Mach number $M$?
 >
@@ -318,7 +318,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -369,7 +369,7 @@ assert np.all(np.diff(alphas) < 0.0)""",
                 r"""## Exercise 3 — Admissibility Boundary & Solvent-Regularized Dispersion
 
 ### Mathematical Strategy
-With $\tau_{A,xx} = 2.0\text{ Pa}$ and $\tau_{A,yy} = 0.5\text{ Pa}$, $W_1 = \det(\boldsymbol{\tau}_A) > 0 \iff |\tau_{xy}| < \sqrt{2.0 \times 0.5} = 1.0\text{ Pa}$. At $A_{nn} = -0.5$ ($\rho = \lambda_1 = 1$), $(\rho s + \eta_s k^2)(s + 1) - 0.5 k^2 = 0$ yields unbounded growth $\operatorname{Re}(s) \propto k$ at $\eta_s = 0$ ($6.589$ at $k=10$, $70.212$ at $k=100$) versus bounded negative rates at $\eta_s = 1$ ($-0.4975$ and $-0.5000$).""",
+With $\tau_{A,xx} = 2.0\text{ Pa}$ and $\tau_{A,yy} = 0.5\text{ Pa}$, $W_1 = \det(\boldsymbol{\tau}_A) > 0 \iff |\tau_{xy}| < \sqrt{2.0 \times 0.5} = 1.0\text{ Pa}$. At $A_{nn} = -0.5$ ($\rho = \lambda_1 = 1$), $(\rho s + \eta_s k^2)(s + 1) - 0.5 k^2 = 0$ yields unbounded growth $\mathrm{Re}(s) \propto k$ at $\eta_s = 0$ ($6.589$ at $k=10$, $70.212$ at $k=100$) versus bounded negative rates at $\eta_s = 1$ ($-0.4975$ and $-0.5000$).""",
             ),
             (
                 "code",
@@ -423,7 +423,7 @@ Owens & Phillips (Chapter 4) show why: recovering $H(\lambda)$ from $G'(\omega),
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Explain exponential SVD decay of first-kind Fredholm Maxwell kernels, apply the **Davies–Anderssen localization interval**, distinguish unconstrained smoothness Tikhonov from **nonnegative-constrained Tikhonov ($H \ge 0$)**, and contrast continuous-spectrum sensitivity against fixed-order discrete Maxwell regression.
 - **Algorithmic:** Assemble composite trapezoidal Fredholm matrices on uniform or nonuniform log-time grids (avoiding "inverse crime" by generating synthetic data on an independent fine forward grid), evaluate full-pipeline GCV across a predeclared 100-seed sweep (flagging boundary GCV minima and negative nodes), and compare unconstrained vs. nonnegative inversions.
-- **Verification:** Verify the influence-matrix trace $\operatorname{tr}\mathbf{A}(\alpha)$ against an independent unit-basis calculation, recover the 5-mode **Fluid S1** parameters forward-generated from **Owens & Phillips Table 4.1** (p. 91; Syed Mustapha & Phillips, 2000; $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$), and verify Makrolon time–temperature superposition (p. 81).""",
+- **Verification:** Verify the influence-matrix trace $\mathrm{tr}\,\mathbf{A}(\alpha)$ against an independent unit-basis calculation, recover the 5-mode **Fluid S1** parameters forward-generated from **Owens & Phillips Table 4.1** (p. 91; Syed Mustapha & Phillips, 2000; $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$), and verify Makrolon time–temperature superposition (p. 81).""",
             ),
             (
                 "md",
@@ -436,7 +436,7 @@ $$G'(\omega) = \int_{-\infty}^{\infty} H(\lambda)\,\frac{\omega^2\lambda^2}{1 + 
 
 $$G''(\omega) = \int_{-\infty}^{\infty} H(\lambda)\,\frac{\omega\lambda}{1 + \omega^2\lambda^2}\,d(\ln\lambda) + \eta_s\omega \;\approx\; \sum_{k=1}^{M} g_k \frac{\omega\lambda_k}{1 + \omega^2\lambda_k^2} + \eta_s\omega.$$
 
-In logarithmic variables $s = \ln\lambda$ and $t = -\ln\omega$, $K''(s - t) = \frac{1}{2}\operatorname{sech}(s - t)$ has Fourier transform $\frac{\pi}{2}\operatorname{sech}(\pi\xi/2) \sim \pi e^{-\pi|\xi|/2}$, causing the singular values $\sigma_j$ of $\mathbf{K}$ to decay exponentially. By **Davies & Anderssen (1997)** (O&P pp. 86, 92), dynamic moduli measured on $[\omega_{\min}, \omega_{\max}]$ localize $H(\lambda)$ reliably only inside
+In logarithmic variables $s = \ln\lambda$ and $t = -\ln\omega$, $K''(s - t) = \frac{1}{2}\mathrm{sech}(s - t)$ has Fourier transform $\frac{\pi}{2}\mathrm{sech}(\pi\xi/2) \sim \pi e^{-\pi|\xi|/2}$, causing the singular values $\sigma_j$ of $\mathbf{K}$ to decay exponentially. By **Davies & Anderssen (1997)** (O&P pp. 86, 92), dynamic moduli measured on $[\omega_{\min}, \omega_{\max}]$ localize $H(\lambda)$ reliably only inside
 
 $$\frac{e^{\pi/2}}{\omega_{\max}} < \lambda < \frac{e^{-\pi/2}}{\omega_{\min}}, \qquad e^{\pi/2} \approx 4.8105, \quad e^{-\pi/2} \approx 0.2079.$$
 
@@ -445,7 +445,7 @@ On a reconstruction grid $s_1 < s_2 < \dots < s_n$ ($s_j = \ln\lambda_j$), **2nd
 
 $$J_\alpha(\mathbf{h}) = \|\mathbf{K}\mathbf{h} - \mathbf{d}\|_2^2 + \alpha\,\|\mathbf{L}_2\mathbf{h}\|_2^2,$$
 
- either **unconstrained** ($\mathbf{h}_\alpha = (\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T\mathbf{d}$, with influence matrix $\mathbf{A}(\alpha) = \mathbf{K}(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T$ and GCV score $\|\mathbf{K}\mathbf{h}_\alpha - \mathbf{d}\|_2^2 / [2m - \operatorname{tr}\mathbf{A}(\alpha)]^2$) or subject to the **physical admissibility constraint $\mathbf{h} \ge \mathbf{0}$** (`nonnegative=True`, solved via active-set NNLS on the stacked system $[\mathbf{K}; \sqrt{\alpha}\mathbf{L}_2]$).
+ either **unconstrained** ($\mathbf{h}_\alpha = (\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T\mathbf{d}$, with influence matrix $\mathbf{A}(\alpha) = \mathbf{K}(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T$ and GCV score $\|\mathbf{K}\mathbf{h}_\alpha - \mathbf{d}\|_2^2 / [2m - \mathrm{tr}\,\mathbf{A}(\alpha)]^2$) or subject to the **physical admissibility constraint $\mathbf{h} \ge \mathbf{0}$** (`nonnegative=True`, solved via active-set NNLS on the stacked system $[\mathbf{K}; \sqrt{\alpha}\mathbf{L}_2]$).
 
 **Note on the bimodal test spectrum:** Owens & Phillips Eq. (4.40) on p. 89 (citing **Honerkamp & Weese, 1989**, *Macromolecules* 22, 4372–4377) prints an equal-height double Gaussian with unit log-widths (`variant="book_eq_4_40"`). Below we test an **asymmetric authored variant** (`variant="authored"`, default in `honerkamp_weese_bimodal_spectrum`) sharing the same peak centers $\lambda_x = 0.05\text{ s}$ and $\lambda_y = 5.0\text{ s}$ with unequal amplitudes ($1.0$ and $0.75$) and log-widths ($0.65$ and $0.75$) to assess asymmetric peak recovery, while supporting both variants in the API.
 
@@ -476,7 +476,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -631,14 +631,14 @@ plt.show()""",
                 "md",
                 r"""## 5. Conceptual Exploration & Self-Check Questions
 
-- **Why full-pipeline uncertainty differs from fixed-$\alpha$ noise propagation:** Holding $\alpha$ fixed across Monte Carlo replicates measures only linear estimator variance $(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T \operatorname{Cov}(\boldsymbol{\epsilon})\dots$, missing the nonlinear variability of data-driven GCV parameter selection itself. Always resample $\alpha_{\text{GCV}}$ inside each replicate and flag search-boundary minima.
+- **Why full-pipeline uncertainty differs from fixed-$\alpha$ noise propagation:** Holding $\alpha$ fixed across Monte Carlo replicates measures only linear estimator variance $(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T \mathrm{Cov}(\boldsymbol{\epsilon})\dots$, missing the nonlinear variability of data-driven GCV parameter selection itself. Always resample $\alpha_{\text{GCV}}$ inside each replicate and flag search-boundary minima.
 - **Time–Temperature Superposition (TTS):** Shifting isotherms by $a_T = \eta_0(T)/\eta_0(T_{\text{ref}})$ (**Makrolon polycarbonate**, O&P p. 81) widens $[\omega_{\min}, \omega_{\max}]$ so the Davies–Anderssen window spans the terminal and entanglement regimes simultaneously.
 
 > **Self-Check Question 1:** Why does unconstrained 2nd-order smoothness Tikhonov produce small negative values $H(\lambda_j) < 0$ near the flanks of a sharp relaxation peak?
 >
 > **Answer:** Minimizing $\|\mathbf{L}_2\mathbf{h}\|_2^2$ acts as a fourth-order low-pass spline filter whose impulse response (Green's function) has damped oscillatory sidelobes; without an explicit $H \ge 0$ constraint (such as active-set NNLS or Honerkamp & Weese's 1993 nonlinear $H = e^u$ parameterization), sidelobe undershoot produces negative values where true $H(\lambda)$ approaches zero.
 
-> **Self-Check Question 2:** What diagnostic warning should a spectrum-inversion routine check immediately after minimizing $\operatorname{GCV}(\alpha)$ over $[\alpha_{\min}, \alpha_{\max}]$?
+> **Self-Check Question 2:** What diagnostic warning should a spectrum-inversion routine check immediately after minimizing $\mathrm{GCV}(\alpha)$ over $[\alpha_{\min}, \alpha_{\max}]$?
 >
 > **Answer:** Check whether $\alpha_{\text{GCV}}$ landed on either endpoint ($\alpha_{\min}$ or $\alpha_{\max}$): hitting $\alpha_{\min}$ indicates GCV curve flattening at high wavenumbers (severe under-smoothing, as in seed 42), requiring a guarded lower bound, discrepancy-principle check, or nonnegativity constraint.""",
             ),
@@ -681,7 +681,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr

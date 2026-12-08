@@ -85,7 +85,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -245,7 +245,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -356,7 +356,7 @@ At $\beta = 0.5$:
 ### 2.2 Closed-Tube Laboratory Frame: No-Slip, Displacement Flux & Negative-Wake Recoil Sign
 Fix the **laboratory frame** on a stationary closed cylinder of radius $H = 2a$, with the unit sphere ($\rho = \sqrt{z^2 + r^2} \le a = 1$) instantaneously centered at $(0, 0)$ and **translating toward $-z$ at velocity $U_{s,z} = -U$** ($U = 1 > 0$). Expressing $(u_z, u_r)$ via an analytical axisymmetric Stokes streamfunction $\Psi(z, r) = \frac{1}{2}r^2 F(z, r)$ ($u_z = \frac{1}{r}\partial_r\Psi = F + \frac{1}{2}r F_r$, $u_r = -\frac{1}{r}\partial_z\Psi = -\frac{1}{2}r F_z$):
 
-$$\Psi(z, r) = \bigl(1 - w(\rho)\bigr)\!\left(-\frac{1}{2}r^2\right) + w(\rho)\!\left[\frac{1}{2}u_{\text{core}}(z; We)\,r^2\left(1 - \frac{r^2}{H^2}\right)^2\right], \qquad w(\rho) = S_5\!\left(\operatorname{clip}\!\left(\frac{\rho - 1}{\delta}, 0, 1\right)\right)$$
+$$\Psi(z, r) = \bigl(1 - w(\rho)\bigr)\!\left(-\frac{1}{2}r^2\right) + w(\rho)\!\left[\frac{1}{2}u_{\text{core}}(z; We)\,r^2\left(1 - \frac{r^2}{H^2}\right)^2\right], \qquad w(\rho) = S_5\!\left(\mathrm{clip}\!\left(\frac{\rho - 1}{\delta}, 0, 1\right)\right)$$
 
 with $\delta = 0.85 < H - 1 = 1$ and quintic $C^2$ smootherstep $S_5(\eta) = \eta^3(10 - 15\eta + 6\eta^2)$ satisfies every kinematic law analytically:
 1. **No-slip on the translating sphere ($\rho = 1 \implies w = w' = 0$):** $\Psi = -\frac{1}{2}r^2 \implies u_z = -1 = U_{s,z}$ and $u_r = 0$ everywhere on the sphere surface, including $u_z(1, 0)/U = -1$ at the rear pole.
@@ -385,7 +385,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -571,7 +571,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -668,7 +668,7 @@ assert red > 0.319""",
 
 Flow between **eccentrically rotating cylinders** (**Owens & Phillips Section 9.3, pp. 282–302**) combines three mathematical and numerical lessons:
 1. **Conformal Bipolar Coordinates $(\xi, \eta)$ (Sec. 9.3.3):** Maps two non-concentric circles of radii $R_J < R_B$ and center offset $e = \varepsilon(R_B - R_J)$ ($0 < \varepsilon < 1$) conformally onto $[\xi_2, \xi_1]\times[0, 2\pi)$.
-2. **Fourier Spectral Thin-Film Lubrication & Near-Contact Pole Resolution (Table 9.4):** Owens & Phillips (p. 293) contrast **short-bearing theory** ($L/D = 1/10$, **Table 9.3**) with **long-bearing Sommerfeld theory** ($L/D = 10/1$, **Table 9.4**). Because $h(\theta) = 1 + \varepsilon\cos\theta$ has complex poles at $|\operatorname{Im}\theta| = \operatorname{arccosh}(1/\varepsilon) \sim \sqrt{2(1-\varepsilon)}$, fixed $N = 64$ reaches $\sim 2\times 10^{-14}$ relative $L_2$ pressure error at $\varepsilon = 0.5$ yet under-resolves near-contact films ($\sim 18\%$ pressure error at $\varepsilon = 0.99$), where increasing $N \to 256$ restores $7.5\times 10^{-7}$ accuracy.
+2. **Fourier Spectral Thin-Film Lubrication & Near-Contact Pole Resolution (Table 9.4):** Owens & Phillips (p. 293) contrast **short-bearing theory** ($L/D = 1/10$, **Table 9.3**) with **long-bearing Sommerfeld theory** ($L/D = 10/1$, **Table 9.4**). Because $h(\theta) = 1 + \varepsilon\cos\theta$ has complex poles at $|\mathrm{Im}\,\theta| = \mathrm{arccosh}(1/\varepsilon) \sim \sqrt{2(1-\varepsilon)}$, fixed $N = 64$ reaches $\sim 2\times 10^{-14}$ relative $L_2$ pressure error at $\varepsilon = 0.5$ yet under-resolves near-contact films ($\sim 18\%$ pressure error at $\varepsilon = 0.99$), where increasing $N \to 256$ restores $7.5\times 10^{-7}$ accuracy.
 3. **Viscoelastic Symmetry Breaking (**Table 9.6, p. 295**):** In a Newtonian full-Sommerfeld film, antisymmetric pressure $p^*(-\theta) = -p^*(\theta)$ yields $F_x = 0$. Viscoelastic normal stresses generate a stabilizing radial load $F_x > 0$; below we separate uncalibrated first-principles Newtonian scaling at $De = 0$ from an explicitly labelled empirical $De > 0$ modified-Reynolds model calibrated in-sample to **Table 9.6** at $\varepsilon = 0.5$ (max across-table residual $2.31\%$ at $De = 0.25$).
 
 ### Learning Objectives
@@ -684,16 +684,16 @@ By the end of this notebook, you will be able to:
 ### 2.1 Conformal Bipolar Coordinates (O&P Sec. 9.3.3)
 With $x = a\sinh\xi / (\cosh\xi - \cos\eta)$ and $y = a\sin\eta / (\cosh\xi - \cos\eta)$, matching radii $R_J < R_B$ and center separation $e = \varepsilon(R_B - R_J)$ determines
 
-$$d_J = \frac{R_B^2 - R_J^2 - e^2}{2e}, \qquad a = \sqrt{d_J^2 - R_J^2}, \qquad \xi_1 = \operatorname{arcsinh}\!\left(\frac{a}{R_J}\right), \quad \xi_2 = \operatorname{arcsinh}\!\left(\frac{a}{R_B}\right).$$
+$$d_J = \frac{R_B^2 - R_J^2 - e^2}{2e}, \qquad a = \sqrt{d_J^2 - R_J^2}, \qquad \xi_1 = \mathrm{arcsinh}\!\left(\frac{a}{R_J}\right), \quad \xi_2 = \mathrm{arcsinh}\!\left(\frac{a}{R_B}\right).$$
 
 ### 2.2 Long-Bearing Sommerfeld Lubrication (**Table 9.4**, p. 293) & Near-Contact Spectral Decay
 For $h(\theta) = 1 + \varepsilon\cos\theta$, solving $\frac{d}{d\theta}(h^3\frac{dp^*}{d\theta}) = 6\frac{dh}{d\theta}$ gives
 
 $$p^*(\theta) = \frac{6\varepsilon\sin\theta\,(2 + \varepsilon\cos\theta)}{(2 + \varepsilon^2)\,(1 + \varepsilon\cos\theta)^2}, \qquad W_y^* = \frac{12\pi\varepsilon}{(2 + \varepsilon^2)\sqrt{1 - \varepsilon^2}}, \qquad T^* = \frac{4\pi(1 + 2\varepsilon^2)}{(2 + \varepsilon^2)\sqrt{1 - \varepsilon^2}}.$$
 
-By Paley–Wiener theory, the $k$-th Fourier coefficient of $p^*(\theta)$ decays as $O\bigl(k\,e^{-k\operatorname{arccosh}(1/\varepsilon)}\bigr)$:
-- At $\varepsilon = 0.5$, $\operatorname{arccosh}(2) \approx 1.317$, so $e^{-32 \times 1.317} \approx 5\times 10^{-19}$ (machine precision already at $N = 64$).
-- At $\varepsilon = 0.99$ ($199:1$ gap ratio), $\operatorname{arccosh}(1/0.99) \approx 0.1418$, so $e^{-32 \times 0.1418} \approx 1.1\times 10^{-2}$ ($N = 64$ has $18.0\%$ relative $L_2$ pressure error and $-3.67\%$ load error, requiring $N = 256$ to reach $7.5\times 10^{-7}$).
+By Paley–Wiener theory, the $k$-th Fourier coefficient of $p^*(\theta)$ decays as $O\bigl(k\,e^{-k\mathrm{arccosh}(1/\varepsilon)}\bigr)$:
+- At $\varepsilon = 0.5$, $\mathrm{arccosh}(2) \approx 1.317$, so $e^{-32 \times 1.317} \approx 5\times 10^{-19}$ (machine precision already at $N = 64$).
+- At $\varepsilon = 0.99$ ($199:1$ gap ratio), $\mathrm{arccosh}(1/0.99) \approx 0.1418$, so $e^{-32 \times 0.1418} \approx 1.1\times 10^{-2}$ ($N = 64$ has $18.0\%$ relative $L_2$ pressure error and $-3.67\%$ load error, requiring $N = 256$ to reach $7.5\times 10^{-7}$).
 
 ### 2.3 Uncalibrated Physical Scales ($De = 0$) vs. In-Sample Calibrated Model ($De > 0$, Table 9.6)
 Using first-principles scales $F_{\text{scale}} = \eta\Omega R_J^3 / c^2$ and $C_{\text{scale}} = \eta\Omega R_J^3 / c$ (**Table 9.5**, p. 294: $R_J = 0.03125\text{ m}, c = 40\,\mu\text{m}, \eta = 5\text{ mPa}\cdot\text{s}, \Omega = 250\text{ rad/s}$) matches Phillips & Roberts's (1993) 2D Stokes row ($De = 0, \varepsilon = 0.5$) within $0.28\%$. For $De > 0$, `solve_reynolds_bearing_spectral` adds an empirical modified-Reynolds source calibrated to **Table 9.6** at $\varepsilon = 0.5$ (note that agreement with Table 9.6 measures in-sample calibration at $\varepsilon = 0.5$, with max $F_x$ residual $+2.31\%$ at $\lambda_1 = 1\text{ ms}$, rather than out-of-sample transfer to other eccentricities)."""
@@ -715,7 +715,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -879,7 +879,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -986,7 +986,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -1136,7 +1136,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr

@@ -43,10 +43,21 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
         full_text = "\n".join(_cell_source(c) for c in cells)
         assert "assert " in full_text, f"{nb_path.name} has no quantitative assert check"
         assert "assert True" not in full_text, f"{nb_path.name} contains a vacuous assert True"
-        assert "@v0.3.0" in full_text, f"{nb_path.name} does not pin @v0.3.0 in its Colab install URL"
+        assert "@v0.3.1" in full_text, f"{nb_path.name} does not pin @v0.3.1 in its Colab install URL"
+        assert r"\operatorname" not in full_text, (
+            f"{nb_path.name} contains \\operatorname (unsupported by GitHub MathJax)"
+        )
         assert re.search(r"(?<!\\)!(?!=)", full_text) is None, (
             f"{nb_path.name} contains exclamation-mark prose"
         )
+        for cell in cells:
+            if cell.get("cell_type") == "markdown":
+                for line in _cell_source(cell).splitlines():
+                    if line.lstrip().startswith("|"):
+                        for m in re.finditer(r"\$([^$]+)\$", line):
+                            assert re.search(r"(?<!\\)\|", m.group(1)) is None, (
+                                f"{nb_path.name} has unescaped '|' inside table math: ${m.group(1)}$"
+                            )
 
         has_png = False
         for idx, cell in enumerate(code_cells):
@@ -83,3 +94,24 @@ def test_stored_notebooks_match_generator_specifications() -> None:
                 assert stored_src == expected_src, (
                     f"Cell {idx} source in {path.name} is stale relative to generator spec"
                 )
+
+
+def test_markdown_docs_and_readme_github_mathjax_and_table_rendering() -> None:
+    """Prevent GitHub MathJax \\operatorname errors and GFM table-pipe splits in Markdown files."""
+    md_paths = [
+        ROOT / "README.md",
+        ROOT / "CONTRIBUTING.md",
+        ROOT / "DATA_LICENSE.md",
+        ROOT / "docs" / "intro.md",
+        ROOT / "docs" / "notation.md",
+        ROOT / "docs" / "references.md",
+    ]
+    for md_p in md_paths:
+        text = md_p.read_text(encoding="utf-8")
+        assert r"\operatorname" not in text, f"{md_p.name} contains \\operatorname"
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if line.lstrip().startswith("|"):
+                for m in re.finditer(r"\$([^$]+)\$", line):
+                    assert "|" not in m.group(1), (
+                        f"{md_p.name}:{lineno} has '|' inside GFM table math (use \\lvert/\\rvert or \\lVert/\\rVert): ${m.group(1)}$"
+                    )

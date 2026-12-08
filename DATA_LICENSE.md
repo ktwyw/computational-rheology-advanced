@@ -16,7 +16,8 @@ and plotted as literature comparison markers (specifically Tables 3.1, 4.1,
 *Computational Rheology* (Imperial College Press, 2002; ISBN 1-86094-186-9)
 and the primary peer-reviewed articles cited in `docs/references.md`
 (including Syed Mustapha & Phillips 2000; Fan, Tanner & Phan-Thien 1999;
-Owens, Chauvière & Phillips 2002; Chauvière & Owens 2000, 2001; Warichet &
+Alves, Pinho & Oliveira 2001; Caola, Joo, Armstrong & Brown 2001;
+Owens, Chauvière & Phillips 2002; Chauvière & Owens 2000; Warichet &
 Legat 1997; and Phillips & Roberts 1993). Those third-party factual benchmark
 tables remain subject to their respective original publication rights and
 scholarly citation norms and are excluded from the CC BY 4.0 license grant

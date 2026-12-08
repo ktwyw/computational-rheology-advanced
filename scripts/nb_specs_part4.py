@@ -26,14 +26,14 @@ PART4_CHAPTERS = [
 
 Throughout Parts I–III, we solved closed macroscopic PDEs for $\boldsymbol{\tau}$ or $\mathbf{A}$. In the late 1990s, filament-stretching birefringence experiments (Doyle, Shaqfeh, McKinley & Spiegelberg, 1998) and micro–macro stochastic simulations (**Owens & Phillips Chapter 11**) highlighted two limitations of classical pre-averaged or tube models:
 
-1. **Conformational Hysteresis Beyond Peterlin's Pre-Averaging (FENE-P vs. Exact FENE & FENE-L/LS):** During transient uniaxial stretch followed by cessation, plotting polymeric stress against mean-square molecular extension $\operatorname{tr}\mathbf{A} = \langle |\mathbf{Q}|^2 \rangle$ yields a wide **clockwise hysteresis loop**: at the same average stretch $\langle |\mathbf{Q}|^2 \rangle$, stress is substantially higher during rapid stretching than during relaxation. In **FENE-P**, $\boldsymbol{\tau}/G_0 = f(\operatorname{tr}\mathbf{A})\mathbf{A} - \mathbf{I}$ pre-averages the spring force using $\operatorname{tr}\mathbf{A}$ alone, so the trace stress $\operatorname{tr}\boldsymbol{\tau}$ has **identically zero hysteresis** against $\operatorname{tr}\mathbf{A}$ (and the normal-stress difference $(\tau_{xx} - \tau_{yy})/G_0$ exhibits only a tiny $\approx 0.04$-unit tensor-anisotropy loop). Simulating the **exact 3D FENE Brownian-dynamics ensemble** via **Öttinger's (1996) semi-implicit predictor–corrector** reveals the full physical conformational-polydispersity loop ($\approx 48.8$ units at $\operatorname{tr}\mathbf{A} = 40$)—motivating the deterministic 4th-moment **FENE-L and FENE-LS closures** of **Lielens, Halin, Jaumain, Keunings & Legat (1998)** and **Lielens, Keunings & Legat (1999)** (**O&P Sec. 11.3**).
+1. **Conformational Hysteresis Beyond Peterlin's Pre-Averaging (FENE-P vs. Exact FENE & FENE-L/LS):** During transient uniaxial stretch followed by cessation, plotting polymeric stress against mean-square molecular extension $\mathrm{tr}\,\mathbf{A} = \langle |\mathbf{Q}|^2 \rangle$ yields a wide **clockwise hysteresis loop**: at the same average stretch $\langle |\mathbf{Q}|^2 \rangle$, stress is substantially higher during rapid stretching than during relaxation. In **FENE-P**, $\boldsymbol{\tau}/G_0 = f(\mathrm{tr}\,\mathbf{A})\mathbf{A} - \mathbf{I}$ pre-averages the spring force using $\mathrm{tr}\,\mathbf{A}$ alone, so the trace stress $\mathrm{tr}\,\boldsymbol{\tau}$ has **identically zero hysteresis** against $\mathrm{tr}\,\mathbf{A}$ (and the normal-stress difference $(\tau_{xx} - \tau_{yy})/G_0$ exhibits only a tiny $\approx 0.04$-unit tensor-anisotropy loop). Simulating the **exact 3D FENE Brownian-dynamics ensemble** via **Öttinger's (1996) semi-implicit predictor–corrector** reveals the full physical conformational-polydispersity loop ($\approx 48.8$ units at $\mathrm{tr}\,\mathbf{A} = 40$)—motivating the deterministic 4th-moment **FENE-L and FENE-LS closures** of **Lielens, Halin, Jaumain, Keunings & Legat (1998)** and **Lielens, Keunings & Legat (1999)** (**O&P Sec. 11.3**).
 2. **High-Rate Shear-Stress Maximum in Pure Doi–Edwards Reptation:** Doi & Edwards's (1978, 1986) tube theory (**O&P Sec. 11.5.1**) predicts that under the Independent-Alignment (IA) approximation, strong chain alignment at $Wi = \dot{\gamma}\tau_d \gg 1$ causes steady shear stress to decay as $\tau_{xy}(Wi) \propto Wi^{-1/2}$ ($d\tau_{xy}/dWi < 0$ beyond $Wi_{\text{peak}} = 3.1956$), while $N_1/G_0$ approaches the strict unit-vector upper bound $5$ from below. **Marrucci (1996)** and **Ianniruberto & Marrucci (1996)** resolved the high-rate shear-stress downturn by introducing **Convective Constraint Release (CCR)**.
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
-- **Conceptual & Mathematical:** Prove via Jensen's inequality why Peterlin's closure underpredicts trace stress in polydisperse ensembles while orientation–extension covariance drives the large extensional $(\tau_{xx}-\tau_{yy})$ loop; verify the strict finite-extensibility moment hierarchy $M_4 \le \langle |\mathbf{Q}|^4\rangle < b\,\operatorname{tr}\mathbf{A} < b^2$; derive Doi & Edwards's odd-mode survival series $\psi(t/\tau_d)$ and its Poisson-resummed short-time diffusive expansion; and formulate exact Carlson elliptic-integral Doi–Edwards IA shear quadrature with Marrucci's CCR rate equation.
+- **Conceptual & Mathematical:** Prove via Jensen's inequality why Peterlin's closure underpredicts trace stress in polydisperse ensembles while orientation–extension covariance drives the large extensional $(\tau_{xx}-\tau_{yy})$ loop; verify the strict finite-extensibility moment hierarchy $M_4 \le \langle |\mathbf{Q}|^4\rangle < b\,\mathrm{tr}\,\mathbf{A} < b^2$; derive Doi & Edwards's odd-mode survival series $\psi(t/\tau_d)$ and its Poisson-resummed short-time diffusive expansion; and formulate exact Carlson elliptic-integral Doi–Edwards IA shear quadrature with Marrucci's CCR rate equation.
 - **Algorithmic:** Integrate FENE-P with Strang exponential kinematics + an unconditionally bounded implicit quadratic trace update (`fene_p_uniaxial_hysteresis`), integrate an antithetic 3D FENE Brownian-dynamics ensemble (`fene_bd_uniaxial_hysteresis`) using Öttinger's cubic semi-implicit predictor–corrector, evaluate branch gaps with strict overlap checking (`common_trace_hysteresis_gap`), simulate 1D tube survival with **Brownian-bridge intra-step exit probabilities**, and solve the vectorized DE-IA + CCR fixed point (`marrucci_ccr_steady_shear`).
-- **Verification:** Verify $0 < \operatorname{tr}\mathbf{A} < b$ in FENE-P even at extreme extension rate $\dot{\epsilon}\lambda_H = 50$, verify $M_4 < b\,\operatorname{tr}\mathbf{A}$ across all BD steps, match the exact Doi–Edwards survival curve to $< 1.5\%$ with $N = 5000$ walkers, confirm $|N_1/G_0| < 5$ up to $Wi = 10^6$, and pinpoint the exact global monotonicity threshold $\beta_{\text{crit}} = (Wi_{\text{peak}}\,\tau_{\text{peak}}/G_0)^{-1} = 0.50255$.""",
+- **Verification:** Verify $0 < \mathrm{tr}\,\mathbf{A} < b$ in FENE-P even at extreme extension rate $\dot{\epsilon}\lambda_H = 50$, verify $M_4 < b\,\mathrm{tr}\,\mathbf{A}$ across all BD steps, match the exact Doi–Edwards survival curve to $< 1.5\%$ with $N = 5000$ walkers, confirm $|N_1/G_0| < 5$ up to $Wi = 10^6$, and pinpoint the exact global monotonicity threshold $\beta_{\text{crit}} = (Wi_{\text{peak}}\,\tau_{\text{peak}}/G_0)^{-1} = 0.50255$.""",
             ),
             (
                 "md",
@@ -48,10 +48,11 @@ where $\mathbf{W}_t$ is a 3D Wiener process ($\langle d\mathbf{W}_t d\mathbf{W}_
 
 Notice three exact mathematical facts:
 1. **Strict Molecular Moment Hierarchy:** Because $0 \le Q_x^2 \le |\mathbf{Q}|^2 < b$ holds **pointwise for every dumbbell** in the ensemble, the fourth axial moment $M_4 \equiv \langle Q_x^4\rangle$ and total fourth moment $\langle |\mathbf{Q}|^4\rangle$ satisfy
-   $$M_4 \le \langle |\mathbf{Q}|^4\rangle < b\,\langle |\mathbf{Q}|^2\rangle = b\,\operatorname{tr}\mathbf{A} < b^2 \quad \forall t \ge 0.$$
-2. **Exact Behaviour of FENE-P ($\boldsymbol{\tau}/G_0 = (1 - \operatorname{tr}\mathbf{A}/b)^{-1}\mathbf{A} - \mathbf{I}$):**
-   - For the **stress trace** $\operatorname{tr}\boldsymbol{\tau}/G_0 = \frac{\operatorname{tr}\mathbf{A}}{1 - \operatorname{tr}\mathbf{A}/b} - 3$, stress is an exact single-valued function of $\operatorname{tr}\mathbf{A}$, so FENE-P has **identically zero trace hysteresis**.
-   - For the **extensional stress difference** $(\tau_{xx} - \tau_{yy})/G_0 = \frac{A_{xx} - A_{yy}}{1 - \operatorname{tr}\mathbf{A}/b}$, at a given $\operatorname{tr}\mathbf{A} = A_{xx} + 2A_{yy}$ the transverse component $A_{yy}$ is compressed during stretching and relaxes back toward equilibrium after cessation, producing only a very small ($\approx 0.04$-unit at $\operatorname{tr}\mathbf{A} = 40$) tensor-anisotropy loop without length polydispersity.
+   $$M_4 \le \langle |\mathbf{Q}|^4\rangle < b\,\langle |\mathbf{Q}|^2\rangle = b\,\mathrm{tr}\,\mathbf{A} < b^2 \quad \forall t \ge 0.$$
+2. **Exact Behaviour of FENE-P ($\boldsymbol{\tau}/G_0 = (1 - \mathrm{tr}\,\mathbf{A}/b)^{-1}\mathbf{A} - \mathbf{I}$):**
+   - At zero stress ($\boldsymbol{\tau} = \mathbf{0}$), unshifted Peterlin closure satisfies $\mathbf{A}_{\mathrm{eq}}^{\mathrm{FENE\text{-}P}} = \frac{b}{b+3}\mathbf{I}$ ($\mathrm{tr}\,\mathbf{A}_{\mathrm{eq}}^{\mathrm{FENE\text{-}P}} = \frac{3b}{b+3} = 2.9126$ at $b = 100$), differing by $O(1/b)$ from the exact kinetic equilibrium $\mathrm{tr}\,\mathbf{A}_{\mathrm{eq}}^{\mathrm{FENE}} = \frac{3b}{b+5} = 2.8571$ (some macroscopic formulations replace $-\mathbf{I}$ by $-\frac{b}{b+2}\mathbf{I}$ when matching $\langle |\mathbf{Q}|^2\rangle_{\mathrm{eq}}$).
+   - For the **stress trace** $\mathrm{tr}\,\boldsymbol{\tau}/G_0 = \frac{\mathrm{tr}\,\mathbf{A}}{1 - \mathrm{tr}\,\mathbf{A}/b} - 3$, stress is an exact single-valued function of $\mathrm{tr}\,\mathbf{A}$, so FENE-P has **identically zero trace hysteresis**.
+   - For the **extensional stress difference** $(\tau_{xx} - \tau_{yy})/G_0 = \frac{A_{xx} - A_{yy}}{1 - \mathrm{tr}\,\mathbf{A}/b}$, at a given $\mathrm{tr}\,\mathbf{A} = A_{xx} + 2A_{yy}$ the transverse component $A_{yy}$ is compressed during stretching and relaxes back toward equilibrium after cessation, producing only a very small ($\approx 0.04$-unit at $\mathrm{tr}\,\mathbf{A} = 40$) tensor-anisotropy loop without length polydispersity.
 3. **Origin of the Large Clockwise Ensemble Loop (Doyle et al., 1998; Lielens et al., 1998, 1999):** During strong startup extension ($\dot{\epsilon}\lambda_H \gg 1/2$), configurational broadening creates a sub-population of highly stretched, flow-aligned chains near $|\mathbf{Q}|^2 \to b$ alongside coiled chains. For the scalar trace, strict convexity of $g(u) = u / (1 - u/b)$ on $[0, b)$ implies $\langle g(|\mathbf{Q}|^2)\rangle > g(\langle |\mathbf{Q}|^2\rangle)$ directly by Jensen's inequality; for the extensional stress difference $(\tau_{xx} - \tau_{yy})/G_0 = \langle f(|\mathbf{Q}|^2)(Q_x^2 - Q_y^2)\rangle$, strong positive covariance between spring stiffness $f(|\mathbf{Q}|^2)$ and axial alignment $Q_x^2 - Q_y^2$ amplifies stress far above FENE-P during stretching, whereas rapid spring retraction upon cessation ($\dot{\epsilon} = 0$) collapses the high-$|\mathbf{Q}|$ tail back onto the lower relaxation branch. (**Lielens et al., 1998, 1999** formulated the deterministic macroscopic FENE-L and FENE-LS closures to approximate this kinetic ensemble loop without stochastic sampling.)
 
 ### 2.2 Doi–Edwards Tube-Survival PDE, Odd-Mode Series & Short-Time Expansion (O&P Sec. 11.5.1)
@@ -74,7 +75,7 @@ In the principal frame of $\mathbf{E}\mathbf{E}^T$, the eigenvalues are $\lambda
 
 $$m_1(\gamma) = \frac{1}{3}R_D(\lambda_1, 1, \lambda_2), \qquad m_2(\gamma) = \frac{1}{3}R_D(\lambda_2, 1, \lambda_1),$$
 
-$$Q_{xy,\text{IA}}(\gamma) = \operatorname{sgn}(\gamma)\,\frac{5\bigl(m_1 - m_2\bigr)}{\sqrt{\gamma^2 + 4}}, \qquad Q_{N_1,\text{IA}}(\gamma) = \frac{5\bigl(m_1 - m_2\bigr)|\gamma|}{\sqrt{\gamma^2 + 4}} < 5.$$
+$$Q_{xy,\text{IA}}(\gamma) = \mathrm{sgn}(\gamma)\,\frac{5\bigl(m_1 - m_2\bigr)}{\sqrt{\gamma^2 + 4}}, \qquad Q_{N_1,\text{IA}}(\gamma) = \frac{5\bigl(m_1 - m_2\bigr)|\gamma|}{\sqrt{\gamma^2 + 4}} < 5.$$
 
 This analytical reduction yields zero-shear viscosity $\eta_0 = \frac{\pi^2}{12}G_0\tau_d \approx 0.8225\,G_0\tau_d$, strict normal-stress saturation $|N_1/G_0| < 5$ ($N_1/G_0 \to 5$ as $|Wi| \to \infty$), high-rate shear decay $\tau_{xy}^{\text{DE}} \propto Wi_{\text{eff}}^{-1/2}$, and an exact shear-stress peak at **$Wi_{\text{peak}} = 3.19563$** (**$\tau_{\text{peak}}/G_0 = 0.622685$**). Coupling **Marrucci's (1996) CCR** renewal rate $\tau_{\text{eff}}^{-1} = \tau_d^{-1} + \beta_{\text{CCR}}|\dot{\gamma}|(|\tau_{xy}|/G_0)$ yields
 
@@ -88,7 +89,7 @@ $$\beta_{\text{CCR}} \ge \beta_{\text{crit}} = \left(Wi_{\text{peak}}\,\frac{\ta
                 "md",
                 r"""## 3. Inside the Algorithm: Unconditionally Bounded FENE-P, Öttinger's Cubic BD Stepper & Split $s = r^2$ Memory Quadrature
 
-1. **Positivity- & Extensibility-Preserving FENE-P (`fene_p_uniaxial_hysteresis`):** Explicit Euler or RK4 steps on $\dot{\mathbf{A}}$ overshoot $\operatorname{tr}\mathbf{A} \ge b$ under rapid startup ($\dot{\epsilon}\lambda_H \gg 1$). Splitting each time step into exact Strang exponential kinematics $\mathbf{A}^* = e^{\boldsymbol{\kappa}\Delta t/2}\mathbf{A}_n e^{\boldsymbol{\kappa}^T\Delta t/2}$ around an implicit spring-relaxation step reduces the trace update to a scalar quadratic on $(0, b)$ whose unique root satisfies $0 < \operatorname{tr}\mathbf{A}_{n+1} < b$ unconditionally for every $\dot{\epsilon}$ and $\Delta t > 0$.
+1. **Positivity- & Extensibility-Preserving FENE-P (`fene_p_uniaxial_hysteresis`):** Explicit Euler or RK4 steps on $\dot{\mathbf{A}}$ overshoot $\mathrm{tr}\,\mathbf{A} \ge b$ under rapid startup ($\dot{\epsilon}\lambda_H \gg 1$). Splitting each time step into exact Strang exponential kinematics $\mathbf{A}^* = e^{\boldsymbol{\kappa}\Delta t/2}\mathbf{A}_n e^{\boldsymbol{\kappa}^T\Delta t/2}$ around an implicit spring-relaxation step reduces the trace update to a scalar quadratic on $(0, b)$ whose unique root satisfies $0 < \mathrm{tr}\,\mathbf{A}_{n+1} < b$ unconditionally for every $\dot{\epsilon}$ and $\Delta t > 0$.
 2. **Ball-Preserving 3D FENE Brownian Dynamics (`fene_bd_uniaxial_hysteresis`):** **Öttinger's (1996) semi-implicit predictor–corrector** treats the Warner spring implicitly at step $n+1$: $(1 + \frac{\Delta t/4}{1 - |\mathbf{Q}_{n+1}|^2/b})\mathbf{Q}_{n+1} = \mathbf{R}_n$. Taking the norm yields a depressed cubic for $x = |\mathbf{Q}_{n+1}|/\sqrt{b}$ with a unique root $x \in [0, 1)$, guaranteeing $|\mathbf{Q}_{n+1}|^2 < b$ trajectory-by-trajectory.
 3. **Brownian-Bridge Intra-Step Exit Test & Split $s = r^2$ DE-IA Quadrature:** In `doi_edwards_reflecting_walker_mc`, testing intra-step boundary crossing probability $\exp(-2 s_{\text{old}} s_{\text{new}}/\sigma^2)$ removes the $O(\sqrt{\Delta t})$ discrete sampling bias. In `marrucci_ccr_steady_shear`, substituting $s = r^2$ cancels the $s^{-1/2}$ memory singularity at $s \to 0^+$ and splitting $r$ at $r_1 = \min(\sqrt{4/|Wi|}, 1)$ resolves arbitrarily high Weissenberg numbers ($Wi = 10^6$ or higher) without splines or asymptotic extrapolation.""",
             ),
@@ -106,7 +107,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -255,7 +256,7 @@ plt.show()""",
             (
                 "md",
                 r"""### How to Read Figure 11
-- **Panel (a) — Clockwise Ensemble Hysteresis (`fene_bd_uniaxial_hysteresis` vs. `fene_p_uniaxial_hysteresis`):** During uniaxial extension ($0 \le t \le 3$, $\dot{\epsilon}\lambda_H = 2$), conformational polydispersity and orientation–extension covariance in the 3D FENE Brownian-dynamics ensemble drive $(\tau_{xx} - \tau_{yy})/G_0$ well above the dashed FENE-P curve; upon flow cessation ($t = 3$, open diamond), rapid retraction of the most extended chains collapses the distribution back onto the lower relaxation branch (common-trace gap $= 48.76$ at $\operatorname{tr}\mathbf{A} = 40$, compared with $0.0402$ for FENE-P's tensor-anisotropy loop and $0$ for FENE-P's trace $\operatorname{tr}\boldsymbol{\tau}$).
+- **Panel (a) — Clockwise Ensemble Hysteresis (`fene_bd_uniaxial_hysteresis` vs. `fene_p_uniaxial_hysteresis`):** During uniaxial extension ($0 \le t \le 3$, $\dot{\epsilon}\lambda_H = 2$), conformational polydispersity and orientation–extension covariance in the 3D FENE Brownian-dynamics ensemble drive $(\tau_{xx} - \tau_{yy})/G_0$ well above the dashed FENE-P curve; upon flow cessation ($t = 3$, open diamond), rapid retraction of the most extended chains collapses the distribution back onto the lower relaxation branch (common-trace gap $= 48.76$ at $\mathrm{tr}\,\mathbf{A} = 40$, compared with $0.0402$ for FENE-P's tensor-anisotropy loop and $0$ for FENE-P's trace $\mathrm{tr}\,\boldsymbol{\tau}$).
 - **Panel (b) — Exact $\psi(0) = 1$ Short-Time Diffusive Drop + Terminal Reptation Mode:** The exact survival curve starts continuously at $\psi(0) = 1$ with short-time slope $-4\sqrt{t/\tau_d}/\pi^{3/2}$, drops rapidly via odd Rouse-like end-breathing modes, and merges into the $p = 1$ exponential $\frac{8}{\pi^2}e^{-t/\tau_d}$ ($81.06\%$ weight) for $t \gtrsim 0.5\tau_d$. For this single $N = 5000$ Brownian-bridge walker realization ($\pm 2\sigma$ bars shown), 5 of 7 nonzero sample times lie inside $\pm 2\sigma$ and the maximum deviation is $2.72\sigma$ ($\max|\Delta\psi| = 0.0110$).
 - **Panel (c) — Exact Carlson Elliptic-Integral Doi–Edwards IA ($Wi^{-1/2}$) & CCR Stabilization:** Pure Doi–Edwards IA ($\beta_{\text{CCR}} = 0$, dashed red) peaks at $Wi_{\text{peak}} = 3.1956$ ($\tau_{\text{peak}}/G_0 = 0.6227$) and decays as $Wi^{-1/2}$; $\beta_{\text{CCR}} = 0.80 > \beta_{\text{crit}} = 0.50255$ (solid green) restores a globally monotonic steady-shear flow curve.
 
@@ -273,7 +274,7 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Extension-Rate Scaling, Moment Bounds & Overlap Validation in FENE Hysteresis:** Run `fene_bd_uniaxial_hysteresis(eps_dot=ed, b=100.0, n_dumbbells=2500, seed=7)` for $\dot{\epsilon} \in \{1.0, 2.0, 3.0\}$. Verify at every extension rate that $\max_t M_4 / (b\,\operatorname{tr}\mathbf{A}) < 1$, confirm that faster stretching widens the common-trace hysteresis gap, and verify that requesting `tr_eval=95.0` outside the common trace interval raises a `ValueError`.
+1. **Extension-Rate Scaling, Moment Bounds & Overlap Validation in FENE Hysteresis:** Run `fene_bd_uniaxial_hysteresis(eps_dot=ed, b=100.0, n_dumbbells=2500, seed=7)` for $\dot{\epsilon} \in \{1.0, 2.0, 3.0\}$. Verify at every extension rate that $\max_t M_4 / (b\,\mathrm{tr}\,\mathbf{A}) < 1$, confirm that faster stretching widens the common-trace hysteresis gap, and verify that requesting `tr_eval=95.0` outside the common trace interval raises a `ValueError`.
 2. **Monte Carlo $O(N_{\text{chains}}^{-1/2})$ Statistical Convergence:** Run `doi_edwards_reflecting_walker_mc` at $t/\tau_d = 0.5$ for $N_{\text{chains}} \in \{500, 2000, 8000\}$ against `doi_edwards_survival_exact` and verify error $< 0.02$ at $N_{\text{chains}} = 8000$.
 3. **Exact Global Monotonicity Threshold $\beta_{\text{crit}} = 0.50255$ for Doi–Edwards IA + CCR:** Sweep $\beta_{\text{CCR}} \in [0.495, 0.510]$ in steps of $0.001$ across $Wi \in [0.05, 10^4]$ in `marrucci_ccr_steady_shear` and verify numerically that $\beta_{\text{CCR}} = 0.500$ still exhibits a minute high-$Wi$ downturn whereas global monotonicity ($d\tau_{xy}/dWi \ge 0$) holds for $\beta_{\text{CCR}} \ge 0.503 > \beta_{\text{crit}} = 0.50255$.
 
@@ -293,7 +294,7 @@ plt.show()""",
 ## Exercise 1 — Extension-Rate Scaling, Moment Bounds & Overlap Validation in FENE Hysteresis
 
 ### Mathematical Strategy
-Because Öttinger's cubic update enforces $|\mathbf{Q}_k(t)|^2 < b$ for every trajectory $k$, $M_4 = \langle Q_x^4\rangle \le \langle |\mathbf{Q}|^4\rangle < b\,\operatorname{tr}\mathbf{A}$ holds deterministically on every realization, while increasing $\dot{\epsilon}$ from $1.0 \to 3.0$ broadens transient length dispersion and widens the common-trace hysteresis gap. Requesting `tr_eval` outside the overlap interval of the stretching and relaxation branches raises `ValueError` rather than extrapolating.""",
+Because Öttinger's cubic update enforces $|\mathbf{Q}_k(t)|^2 < b$ for every trajectory $k$, $M_4 = \langle Q_x^4\rangle \le \langle |\mathbf{Q}|^4\rangle < b\,\mathrm{tr}\,\mathbf{A}$ holds deterministically on every realization, while increasing $\dot{\epsilon}$ from $1.0 \to 3.0$ broadens transient length dispersion and widens the common-trace hysteresis gap. Requesting `tr_eval` outside the overlap interval of the stretching and relaxation branches raises `ValueError` rather than extrapolating.""",
             ),
             (
                 "code",
@@ -308,7 +309,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -450,7 +451,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr
@@ -656,7 +657,7 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
     )
 
 import op_computational_rheology as opcr

@@ -177,6 +177,11 @@ def gordon_hall_jacobian_2d(
 
 def sem_stokes_pn_pn2_inf_sup(n_order: int) -> dict[str, object]:
     """Assemble single-element P_N - P_{N-2} Stokes matrices on [-1,1]^2 and compute beta_N."""
+    if n_order < 3:
+        raise ValueError(
+            "Single-element P_N - P_{N-2} Stokes inf-sup requires n_order >= 3 "
+            "(at least one non-hydrostatic Gauss-Legendre pressure mode)."
+        )
     xi_v, w_v, D = legendre_diff_matrix(n_order)
     xi_p, w_p = leggauss(n_order - 1)
 

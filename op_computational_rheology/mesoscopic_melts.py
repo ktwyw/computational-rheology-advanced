@@ -649,9 +649,9 @@ def waters_king_startup_exact(
     Expands step-forced channel flow between no-slip walls y = 0 and y = H in odd Fourier
     sine modes sin(k_m y), k_m = (2m + 1) * pi / H, where each modal amplitude satisfies:
         lam * u_m'' + (1 + lam * nu_s * k_m^2) * u_m' + (nu_s + nu_p) * k_m^2 * u_m = F_m
-    with u_m(0) = 0 and u_m'(0+) = F_m / lam? Note: in momentum units rho = 1, at t = 0+
-    tau_xy(y, 0) = 0 so du/dt(y, 0+) = F, giving u_m'(0+) = F_m = 4 * F / ((2m + 1) * pi)
-    when the ODE is written as lam * u_m'' + (1 + lam * nu_s * k_m^2) * u_m' + (nu_s + nu_p) * k_m^2 * u_m = F_m!
+    with initial conditions u_m(0) = 0 and u_m'(0+) = F_m = 4 * F / ((2m + 1) * pi) (since
+    at t = 0+ both viscous and polymeric shear stresses vanish, so du_x/dt(y, 0+) = F in
+    unit-density lattice/continuum units).
 
     Handles underdamped (disc < 0), critically damped / near-coincident roots (disc ~ 0),
     and overdamped (disc > 0) modes analytically without division by zero, and normalizes
@@ -749,6 +749,13 @@ def lbm_d2q9_viscoelastic_poiseuille(
     evolves downstream from (du_x/dy, tau_xy) without feeding back into u_x(y, t); setting
     ``evolve_normal_stress=False`` leaves ``ux`` and ``u_center_hist`` bit-for-bit identical.
     """
+    if ny < 5 or n_steps < 1:
+        raise ValueError("Require ny >= 5 and n_steps >= 1.")
+    if nu_s <= 0.0 or nu_p < 0.0:
+        raise ValueError("Require nu_s > 0 (so BGK tau_LBM > 0.5) and nu_p >= 0.")
+    if nu_p > 0.0 and lam <= 0.0:
+        raise ValueError("Polymer relaxation time lam must be > 0 whenever nu_p > 0.")
+
     cx = np.array([0, 1, 0, -1, 0, 1, -1, -1, 1], dtype=float)
     cy = np.array([0, 0, 1, 0, -1, 1, 1, -1, -1], dtype=float)
     w = np.array([4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36])
@@ -806,22 +813,29 @@ def lbm_d2q9_viscoelastic_poiseuille(
         rho = np.sum(f, axis=0)
         ux = (np.sum(cx[:, None] * f, axis=0) + 0.5 * F_tot) / rho
         uy = np.sum(cy[:, None] * f, axis=0) / rho
-        u_center_hist[step] = float(ux[mid])
+        if ny % 2 == 1:
+            u_center_hist[step] = float(ux[mid])
+        else:
+            # Exact 4-point symmetric cubic interpolation to channel centerline y = H / 2
+            u_center_hist[step] = float(
+                (9.0 * (ux[mid - 1] + ux[mid]) - (ux[mid - 2] + ux[mid + 1])) / 16.0
+            )
 
         du_dy = np.zeros(ny, dtype=float)
         du_dy[1:-1] = 0.5 * (ux[2:] - ux[:-2])
         du_dy[0] = 0.5 * (ux[1] + ux[0])
         du_dy[-1] = -0.5 * (ux[-1] + ux[-2])
 
-        tau_xy = (tau_xy + (nu_p / lam) * du_dy) / (1.0 + 1.0 / lam)
-        if evolve_normal_stress:
-            tau_xx = (tau_xx + 2.0 * du_dy * tau_xy) / (1.0 + 1.0 / lam)
+        if nu_p > 0.0:
+            tau_xy = (tau_xy + (nu_p / lam) * du_dy) / (1.0 + 1.0 / lam)
+            if evolve_normal_stress:
+                tau_xx = (tau_xx + 2.0 * du_dy * tau_xy) / (1.0 + 1.0 / lam)
 
     nu_tot = nu_s + nu_p
     u_exact = (body_force / (2.0 * nu_tot)) * y * (H - y)
     du_exact = (body_force / (2.0 * nu_tot)) * (H - 2.0 * y)
     tau_xy_exact = nu_p * du_exact
-    n1_exact = 2.0 * lam * nu_p * du_exact**2
+    n1_exact = (2.0 * lam * nu_p * du_exact**2) if nu_p > 0.0 else np.zeros_like(du_exact)
     cs = float(np.sqrt(cs2))
     mach_steady = float(np.max(np.abs(u_exact)) / cs)
 

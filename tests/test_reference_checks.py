@@ -164,3 +164,34 @@ def test_audit_edge_cases_and_contract_guards() -> None:
 
     wk_zero = opcr.waters_king_startup_exact(np.array([0.0, 10.0]), body_force=0.0)
     assert np.all(wk_zero["u_center"] == 0.0) and np.all(wk_zero["u_ratio"] == 0.0)
+
+    # v0.3.1 out-of-regime solver guards & even-grid LBM centerline interpolation
+    non_spd = opcr.steady_ucm_change_of_type(1.0, 0.0, -2.0, 0.0, 0.0, rho=1.0, eta_p=1.0, lam=1.0)
+    assert non_spd["pde_type"] == "non_evolutionary" and not non_spd["is_spd_admissible"]
+    with pytest.raises(ValueError):
+        opcr.davies_anderssen_window(1.0, 5.0)
+    with pytest.raises(ValueError):
+        opcr.sem_stokes_pn_pn2_inf_sup(2)
+
+    w_full = opcr.cylinder_wake_stress_profile(np.linspace(1.0, 5.0, 401), de=0.95)
+    w_sub = opcr.cylinder_wake_stress_profile(np.linspace(2.0, 5.0, 301), de=0.95)
+    assert abs(float(w_sub["tau_xx"][0]) - float(w_full["tau_xx"][100])) < 1e-3
+    w_de0 = opcr.cylinder_wake_stress_profile(np.linspace(1.0, 4.0, 101), de=0.0, beta=0.59)
+    assert np.allclose(w_de0["tau_xx"], 2.0 * 0.41 * w_de0["du_dx"])
+    with pytest.raises(ValueError):
+        opcr.cylinder_wake_stress_profile(np.linspace(1.0, 4.0, 51), de=-0.1)
+    with pytest.raises(ValueError):
+        opcr.cylinder_wake_stress_profile(np.linspace(0.8, 4.0, 51), de=0.5)
+
+    with pytest.raises(ValueError):
+        opcr.solve_multi_element_sem_stress(np.array([0.0, 0.6, 0.4, 1.0]), [2, 2, 2], 0.2, lambda x: x)
+    with pytest.raises(ValueError):
+        opcr.solve_multi_element_sem_stress(np.array([0.0, 0.5, 1.0]), [2, 2], 0.0, lambda x: x)
+
+    lbm_even = opcr.lbm_d2q9_viscoelastic_poiseuille(ny=20, n_steps=3500, nu_s=0.1, nu_p=0.1, lam=30.0, body_force=1e-5)
+    u_max_20 = 1e-5 * (20.0**2) / (8.0 * 0.2)
+    assert abs(float(lbm_even["u_center_hist"][-1]) - u_max_20) / u_max_20 < 0.002
+    with pytest.raises(ValueError):
+        opcr.lbm_d2q9_viscoelastic_poiseuille(ny=11, n_steps=10, nu_s=0.0, nu_p=0.1, lam=10.0)
+    with pytest.raises(ValueError):
+        opcr.lbm_d2q9_viscoelastic_poiseuille(ny=11, n_steps=10, nu_s=0.1, nu_p=0.1, lam=0.0)

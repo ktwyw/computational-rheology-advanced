@@ -152,6 +152,8 @@ def steady_ucm_change_of_type(
       - det(tau_B) = 0 (M = 1) : parabolic / sonic transition
       - det(tau_B) < 0 (M > 1) : hyperbolic (supercritical, real vorticity characteristics)
     """
+    if rho <= 0.0 or eta_p <= 0.0 or lam <= 0.0:
+        raise ValueError("Require rho > 0, eta_p > 0, and lam > 0.")
     tau = np.array([[tau_xx, tau_xy], [tau_xy, tau_yy]], dtype=float)
     tau_a = modified_stress_tensor(tau, eta_p, lam)
     tau_a = 0.5 * (tau_a + tau_a.T)
@@ -162,18 +164,31 @@ def steady_ucm_change_of_type(
     det_b = float(np.linalg.det(tau_b))
     eig_a = np.linalg.eigvalsh(tau_a)
     speed = float(np.linalg.norm(vel))
+    is_spd = bool(np.min(eig_a) > 0.0)
 
-    if np.min(eig_a) > 0.0:
-        m_sq = max(float(rho * (vel @ np.linalg.solve(tau_a, vel))), 0.0)
-        mach = float(np.sqrt(m_sq))
-        if speed > 0.0 and mach > 0.0:
-            c_dir = speed / mach
-        else:
-            c_dir = float(np.sqrt(np.min(eig_a) / max(rho, 1e-30)))
+    if not is_spd:
+        # Outside the Dupret-Marchal SPD evolutionary cone: Joseph-Renardy-Saut steady Mach
+        # classification does not apply because the unsteady system is already Hadamard ill-posed.
+        return {
+            "tau_A": tau_a,
+            "tau_B": tau_b,
+            "det_tau_B": det_b,
+            "is_spd_admissible": False,
+            "shear_wave_speed": np.nan,
+            "directional_wave_speed": np.nan,
+            "viscoelastic_mach": np.nan,
+            "pde_type": "non_evolutionary",
+            "characteristic_slopes": None,
+            "characteristic_angles": None,
+            "characteristic_angles_deg": None,
+        }
+
+    m_sq = max(float(rho * (vel @ np.linalg.solve(tau_a, vel))), 0.0)
+    mach = float(np.sqrt(m_sq))
+    if speed > 0.0 and mach > 0.0:
+        c_dir = speed / mach
     else:
-        # Non-evolutionary (inadmissible) stress state
-        mach = np.nan
-        c_dir = np.nan
+        c_dir = float(np.sqrt(np.min(eig_a) / max(rho, 1e-30)))
 
     # Scale-invariant tolerance so unit rescaling (Pa <-> MPa) preserves classification
     scale_ref = max(abs(det_a), float(np.linalg.norm(tau_b, ord="fro")) ** 2, 1e-30)
@@ -227,6 +242,7 @@ def steady_ucm_change_of_type(
         "tau_A": tau_a,
         "tau_B": tau_b,
         "det_tau_B": det_b,
+        "is_spd_admissible": True,
         "shear_wave_speed": c_dir,
         "directional_wave_speed": c_dir,
         "viscoelastic_mach": mach,
@@ -329,6 +345,11 @@ def davies_anderssen_window(
     factor = np.exp(0.5 * np.pi)
     lam_min = factor / omega_max
     lam_max = (1.0 / factor) / omega_min
+    if lam_min >= lam_max:
+        raise ValueError(
+            f"Frequency range omega_max/omega_min = {omega_max / omega_min:.4g} is narrower than "
+            f"exp(pi) = {np.exp(np.pi):.4f}, yielding an empty Davies-Anderssen localization window."
+        )
     return float(lam_min), float(lam_max)
 
 

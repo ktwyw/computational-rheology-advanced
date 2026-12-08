@@ -93,27 +93,52 @@ def cylinder_wake_stress_profile(
        du/dx(z*) -> 1 / (2 * De) at such an extremum in a coupled 2D flow, the peak stress
        grows without bound.)
     """
+    if de < 0.0:
+        raise ValueError("Deborah number de must be >= 0.")
+    if not (0.0 <= beta <= 1.0):
+        raise ValueError("Solvent viscosity ratio beta must lie in [0, 1].")
+    if max_grad_u <= 0.0:
+        raise ValueError("max_grad_u must be > 0.")
     x_wake = np.asarray(x_wake, dtype=float)
-    s = np.maximum(x_wake - x_wake[0], 0.0)
+    if x_wake.ndim != 1 or len(x_wake) < 1:
+        raise ValueError("x_wake must be a non-empty 1D array.")
+    if np.any(x_wake < 1.0 - 1e-12) or (len(x_wake) > 1 and np.any(np.diff(x_wake) < 0.0)):
+        raise ValueError("x_wake must be a non-decreasing 1D array on the rear wake axis x/R >= 1.0.")
+
+    s_query = np.maximum(x_wake - 1.0, 0.0)
     u_inf = 1.5
     kap = np.e * max_grad_u / u_inf
-    u = u_inf * (1.0 - (1.0 + kap * s) * np.exp(-kap * s))
-    du_dx = u_inf * (kap**2) * s * np.exp(-kap * s)
+    u = u_inf * (1.0 - (1.0 + kap * s_query) * np.exp(-kap * s_query))
+    du_dx = u_inf * (kap**2) * s_query * np.exp(-kap * s_query)
     init_slope = float(2.0 * (1.0 - beta) * u_inf * (kap**2))
 
-    tau_xx = np.zeros_like(x_wake, dtype=float)
-    for i in range(1, len(x_wake)):
-        ds = float(s[i] - s[i - 1])
-        if ds <= 0.0:
-            tau_xx[i] = tau_xx[i - 1]
-            continue
-        sm = 0.5 * float(s[i] + s[i - 1])
-        um = float(u_inf * (1.0 - (1.0 + kap * sm) * np.exp(-kap * sm)))
-        gm = float(u_inf * (kap**2) * sm * np.exp(-kap * sm))
-        a_coef = 1.0 - 2.0 * de * gm
-        lhs = de * um / ds + 0.5 * a_coef
-        rhs = (de * um / ds - 0.5 * a_coef) * tau_xx[i - 1] + 2.0 * (1.0 - beta) * gm
-        tau_xx[i] = rhs / lhs
+    if de == 0.0:
+        tau_xx = 2.0 * (1.0 - beta) * du_dx
+    else:
+        # Anchor integration at the physical rear-stagnation cylinder wall x/R = 1.0 (s = 0, tau_xx = 0)
+        if s_query[0] > 0.0:
+            n_pre = max(int(np.ceil(s_query[0] / 0.01)), 32)
+            s_pre = np.linspace(0.0, float(s_query[0]), n_pre + 1)[:-1]
+            s_full = np.concatenate([s_pre, s_query])
+            offset = len(s_pre)
+        else:
+            s_full = s_query
+            offset = 0
+
+        tau_full = np.zeros_like(s_full, dtype=float)
+        for i in range(1, len(s_full)):
+            ds = float(s_full[i] - s_full[i - 1])
+            if ds <= 0.0:
+                tau_full[i] = tau_full[i - 1]
+                continue
+            sm = 0.5 * float(s_full[i] + s_full[i - 1])
+            um = float(u_inf * (1.0 - (1.0 + kap * sm) * np.exp(-kap * sm)))
+            gm = float(u_inf * (kap**2) * sm * np.exp(-kap * sm))
+            a_coef = 1.0 - 2.0 * de * gm
+            lhs = de * um / ds + 0.5 * a_coef
+            rhs = (de * um / ds - 0.5 * a_coef) * tau_full[i - 1] + 2.0 * (1.0 - beta) * gm
+            tau_full[i] = rhs / lhs
+        tau_xx = tau_full[offset:]
 
     return {
         "x": x_wake,
@@ -122,7 +147,7 @@ def cylinder_wake_stress_profile(
         "tau_xx": tau_xx,
         "initial_stress_slope": init_slope,
         "extensional_we_max": float(de * np.max(du_dx)),
-        "x_peak_strain_rate": float(x_wake[0] + 1.0 / kap),
+        "x_peak_strain_rate": float(1.0 + 1.0 / kap),
     }
 
 
@@ -642,7 +667,14 @@ def solve_multi_element_sem_stress(
       governed by De * de/dx + e = 0, distinguishing continuum exponential decay from its
       degree-p_k discrete approximation.
     """
+    if de <= 0.0:
+        raise ValueError("Deborah number de must be > 0 for hyperbolic inflow error transport.")
+    elem_edges = np.asarray(elem_edges, dtype=float)
+    if elem_edges.ndim != 1 or len(elem_edges) < 2 or np.any(np.diff(elem_edges) <= 0.0):
+        raise ValueError("elem_edges must be a strictly increasing 1D array with at least one element.")
     n_elem = len(poly_orders)
+    if n_elem != len(elem_edges) - 1 or any(int(p) < 1 for p in poly_orders):
+        raise ValueError("poly_orders must match len(elem_edges) - 1 with all polynomial degrees >= 1.")
     x_all = []
     tau_all = []
     eta_k = np.zeros(n_elem, dtype=float)
@@ -668,7 +700,7 @@ def solve_multi_element_sem_stress(
         rhs[0] = tau_inflow
         tau_k = np.linalg.solve(A, rhs)
 
-        # A posteriori enriched error-transport solve on p_ref = p_ord + 2 (needs NO exact_fn!)
+        # A posteriori enriched error-transport solve on p_ref = p_ord + 2 (needs no exact_fn)
         p_ref = p_ord + 2
         xi_q, w_q, D_q = legendre_diff_matrix(p_ref)
         xk_q = xa + 0.5 * (xi_q + 1.0) * hk

@@ -18,6 +18,6 @@
 | $C_d = F_d / (\eta_0 U)$ | Dimensionless cylinder drag per unit length | $-$ |
 | $\kappa(We) = F_d / (6\pi\eta_0 a U)$ | Sphere-in-tube drag correction factor | $-$ |
 | $\varepsilon = e / c$ | Journal bearing eccentricity ratio | $-$ |
-| $\eta_k = \|\tilde{e}_k\|_{0,K_k}$, $\theta_{\mathrm{eff}}$ | Enriched error-transport element indicator and effectivity index | $-$ |
-| $b = H Q_0^2 / (k_B T)$ | Dimensionless FENE dumbbell finite-extensibility parameter ($|\mathbf{Q}|^2 < b$) | $-$ |
+| $\eta_k = \lVert\tilde{e}_k\rVert_{0,K_k}$, $\theta_{\mathrm{eff}}$ | Enriched error-transport element indicator and effectivity index | $-$ |
+| $b = H Q_0^2 / (k_B T)$ | Dimensionless FENE dumbbell finite-extensibility parameter ($\mathbf{Q}\cdot\mathbf{Q} < b$) | $-$ |
 | $\psi(t/\tau_d)$ | Doi–Edwards tube-segment survival probability | $-$ |
