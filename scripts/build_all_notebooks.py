@@ -9,7 +9,6 @@ import re
 import sys
 from pathlib import Path
 import nbformat
-from nbclient import NotebookClient
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -50,6 +49,8 @@ def make_notebook(cells: list[tuple[str, str]]) -> nbformat.NotebookNode:
 
 
 def execute_and_save(nb: nbformat.NotebookNode, out_path: Path, work_dir: Path | None = None) -> None:
+    from nbclient import NotebookClient
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     cur_pp = os.environ.get("PYTHONPATH", "")
     if str(ROOT) not in cur_pp.split(os.pathsep):

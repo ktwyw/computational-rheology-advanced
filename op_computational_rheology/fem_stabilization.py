@@ -3,10 +3,10 @@
 Implements Owens & Phillips (2002), Chapters 5 and 7:
 - 1D convection-diffusion mesh Peclet diagnostics (Galerkin, SU, SUPG, exact)
 - 2D Mixed FEM Stokes matrices (Q1-Q1 unstable vs Q2-Q1 Taylor-Hood LBB-stable)
-- Discrete inf-sup constant beta_h via generalized Schur eigenvalue problem
-- Marchal-Crochet 4x4 bilinear stress subelement projection
-- Hyperbolic constitutive transport: Galerkin, SU, SUPG, and Lesaint-Raviart DG
-- EEME (Explicitly Elliptic Momentum Equation) vs DEVSS operator conditioning
+- Discrete inf-sup constant beta_h, pressure nullspace dimension, and explicit checkerboard mode
+- Subcell 4x4 bilinear interpolation convergence (after Marchal & Crochet 1987 stress subgrid)
+- Hyperbolic constitutive transport: Galerkin, SU, SUPG, and Lesaint-Raviart DG (sampled & field L2)
+- EEME vs DEVSS 1D schematic operator-conditioning proxy
 """
 
 from __future__ import annotations
@@ -44,10 +44,13 @@ def solve_convection_diffusion_1d(
         Global Peclet number Pe = 1 / eps.
     scheme : {'galerkin', 'su', 'supg'}
         Stabilization choice. For 1D homogeneous -eps*u'' + u' = 0 with optimal
-        upwind parameter alpha_opt = coth(Pe_h) - 1/Pe_h (where Pe_h = Pe*h/2),
-        SUPG/SU recovers the exact nodal values! Here 'su' uses alpha=1 (full upwind)
-        and 'supg' uses the optimal Brooks-Hughes parameter alpha_opt.
+        Brooks-Hughes parameter alpha_opt = coth(Pe_h) - 1/Pe_h (Pe_h = Pe*h/2),
+        SUPG recovers the exact nodal values; 'su' uses alpha = 1 (full upwind).
     """
+    if n_elem < 1:
+        raise ValueError("n_elem must be >= 1.")
+    if pe_global <= 0.0:
+        raise ValueError("pe_global must be > 0.")
     h = 1.0 / n_elem
     eps = 1.0 / pe_global
     pe_h = 0.5 * pe_global * h  # mesh Peclet number beta_bar = b*h/(2*eps)
@@ -62,7 +65,7 @@ def solve_convection_diffusion_1d(
         else:
             alpha = 1.0 / np.tanh(pe_h) - 1.0 / pe_h
     else:
-        raise ValueError(f"Unknown scheme: {scheme}")
+        raise ValueError(f"Unknown scheme: {scheme!r}. Expected 'galerkin', 'su', or 'supg'.")
 
     eps_eff = eps + 0.5 * alpha * h
     n_nodes = n_elem + 1
@@ -71,9 +74,7 @@ def solve_convection_diffusion_1d(
 
     for e in range(n_elem):
         i, j = e, e + 1
-        # Diffusive stiffness: (eps_eff / h) * [[1, -1], [-1, 1]]
         k_diff = (eps_eff / h) * np.array([[1.0, -1.0], [-1.0, 1.0]])
-        # Convective matrix: 0.5 * [[-1, 1], [-1, 1]]
         k_conv = 0.5 * np.array([[-1.0, 1.0], [-1.0, 1.0]])
         ke = k_diff + k_conv
         A[i : j + 1, i : j + 1] += ke
@@ -110,12 +111,14 @@ def _shape_1d(xi: float, order: int) -> tuple[np.ndarray, np.ndarray]:
 
 def assemble_stokes_mixed_2d(
     nx: int, ny: int, vel_order: int = 2
-) -> dict[str, np.ndarray]:
+) -> dict[str, np.ndarray | int]:
     """Assemble 2D Stokes (A, B, M_p) on [0,1]^2 for Q1-Q1 (vel_order=1) or Q2-Q1 (vel_order=2).
 
     Enforces homogeneous Dirichlet velocity BCs on all four walls.
     Returns interior velocity stiffness A, divergence coupling B, and pressure mass M_p.
     """
+    if vel_order not in (1, 2):
+        raise ValueError(f"Unsupported vel_order {vel_order!r}. Expected 1 (Q1-Q1) or 2 (Q2-Q1).")
     p_order = 1
     hx, hy = 1.0 / nx, 1.0 / ny
     nvx = vel_order * nx + 1
@@ -172,22 +175,21 @@ def assemble_stokes_mixed_2d(
             By[np.ix_(p_global, v_global)] += bye
             Mp[np.ix_(p_global, p_global)] += mpe
 
-    # Identify interior velocity nodes (Dirichlet on boundary)
     interior = []
     for j in range(nvy):
         for i in range(nvx):
             if 0 < i < nvx - 1 and 0 < j < nvy - 1:
                 interior.append(j * nvx + i)
-    interior = np.array(interior, dtype=int)
+    interior_arr = np.array(interior, dtype=int)
 
-    A_int = A_scalar[np.ix_(interior, interior)]
+    A_int = A_scalar[np.ix_(interior_arr, interior_arr)]
     A_block = np.block(
         [
             [A_int, np.zeros_like(A_int)],
             [np.zeros_like(A_int), A_int],
         ]
     )
-    B_block = np.hstack([Bx[:, interior], By[:, interior]])
+    B_block = np.hstack([Bx[:, interior_arr], By[:, interior_arr]])
 
     return {
         "A": A_block,
@@ -201,13 +203,16 @@ def assemble_stokes_mixed_2d(
 def compute_discrete_inf_sup_constant(
     nx: int, ny: int, vel_order: int = 2
 ) -> dict[str, object]:
-    """Compute the discrete LBB inf-sup constant beta_h for Q1-Q1 or Q2-Q1 Stokes.
+    """Compute the discrete LBB inf-sup constant beta_h and pressure nullspace diagnostics.
 
     Solves the generalized eigenproblem S p = lambda M_p p where S = B A^{-1} B^T.
-    The constant-pressure mode gives lambda_0 = 0; the smallest non-trivial
-    eigenvalue lambda_1 gives beta_h = sqrt(lambda_1).
-    For Q2-Q1 (Taylor-Hood), beta_h stays bounded away from 0 as h -> 0.
-    For Q1-Q1, a spurious checkerboard mode causes beta_h -> 0.
+    In an enclosed Dirichlet cavity, the constant-pressure gauge mode spans a 1D physical
+    nullspace (lambda_0 = 0). For Taylor-Hood Q2-Q1, all remaining eigenvalues are strictly
+    positive (spurious_nullity == 0, beta_h = sqrt(lambda_1) > 0). For equal-order Q1-Q1 on
+    an enclosed mesh, multiple spurious null modes appear (e.g., 7 spurious null modes plus
+    the constant mode = 8 zero eigenvalues on a 4x4 mesh), including the analytical alternating
+    checkerboard vector p_cb(i, j) = (-1)^(i + j), which is returned explicitly in
+    ``analytical_checkerboard`` rather than relying on an arbitrary degenerate eigenvector basis.
     """
     mats = assemble_stokes_mixed_2d(nx, ny, vel_order=vel_order)
     A, B, Mp = mats["A"], mats["B"], mats["Mp"]
@@ -217,12 +222,24 @@ def compute_discrete_inf_sup_constant(
     Mp = 0.5 * (Mp + Mp.T)
     eigvals, eigvecs = eigh(S, Mp)
     eigvals = np.maximum(eigvals, 0.0)
-    # Index 0 is the physical constant-pressure nullspace; index 1 is the smallest non-constant mode
     beta_h = float(np.sqrt(eigvals[1]))
+
+    scale_eig = max(float(np.max(eigvals)), 1.0)
+    null_total = int(np.count_nonzero(eigvals <= 1e-11 * scale_eig))
+    spurious_nullity = max(null_total - 1, 0)
+
+    jj, ii = np.meshgrid(np.arange(nx + 1), np.arange(ny + 1))
+    cb_vec = ((-1.0) ** (ii + jj)).ravel()
+    cb_grad_norm = float(np.linalg.norm(B.T @ cb_vec))
+
     return {
         "beta_h": beta_h,
         "eigenvalues": eigvals,
         "spurious_mode": eigvecs[:, 1],
+        "analytical_checkerboard": cb_vec,
+        "checkerboard_bt_norm": cb_grad_norm,
+        "nullspace_dim_total": null_total,
+        "spurious_nullity": spurious_nullity,
         "n_vel_dof": mats["n_vel_dof"],
         "n_p_dof": mats["n_p_dof"],
     }
@@ -242,15 +259,14 @@ def subelement_bilinear_interpolation_error(
     X, Y = np.meshgrid(xi, xi, indexing="ij")
     nodal_vals = tau_exact_fn(X, Y)
 
-    # Evaluate L2 error using fine 4x4 Gauss quadrature per subelement
     q_pts, q_wts = _gauss_legendre_1d(3)
     h = 2.0 / n_sub
     err_sq = 0.0
     ref_sq = 0.0
     for ix in range(n_sub):
         for iy in range(n_sub):
-            x0, x1 = xi[ix], xi[ix + 1]
-            y0, y1 = xi[iy], xi[iy + 1]
+            x0 = xi[ix]
+            y0 = xi[iy]
             v00 = nodal_vals[ix, iy]
             v10 = nodal_vals[ix + 1, iy]
             v01 = nodal_vals[ix, iy + 1]
@@ -291,11 +307,10 @@ marchal_crochet_subelement_projection = subelement_bilinear_interpolation_error
 def exact_hyperbolic_stress_1d(
     x: np.ndarray, de: float, source_amp: float = 1.0
 ) -> np.ndarray:
-    """Exact solution of De * u * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) on [0,1].
-
-    With u = 1 and inflow BC tau(0) = 0:
-      tau(x) = source_amp * [ (1 - e^{-x/De}) + (sin(2*pi*x) - 2*pi*De*cos(2*pi*x) + 2*pi*De*e^{-x/De}) / (1 + (2*pi*De)^2) ]
-    """
+    """Exact solution of De * u * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) on [0,1]."""
+    if de <= 0.0:
+        x_arr = np.asarray(x, dtype=float)
+        return source_amp * (1.0 + np.sin(2.0 * np.pi * x_arr))
     x = np.asarray(x, dtype=float)
     k = 2.0 * np.pi
     exp_term = np.exp(-x / de)
@@ -306,20 +321,22 @@ def exact_hyperbolic_stress_1d(
     return source_amp * (const_part + sin_part)
 
 
-def solve_hyperbolic_stress_1d(
+def _solve_hyperbolic_stress_1d_elements(
     n_elem: int,
     de: float,
     scheme: str = "supg",
     source_amp: float = 1.0,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Solve De * dtau/dx + tau = f(x), tau(0) = 0 on [0, 1] via Galerkin, SU, SUPG, or DG.
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Internal solver returning sampled (x, tau) AND per-element linear endpoint pairs (n_elem, 2)."""
+    if n_elem < 1:
+        raise ValueError("n_elem must be >= 1.")
+    if de <= 0.0:
+        raise ValueError("Deborah number de must be > 0.")
+    if scheme not in ("galerkin", "su", "supg", "dg"):
+        raise ValueError(
+            f"Unknown hyperbolic stress scheme {scheme!r}. Expected 'galerkin', 'su', 'supg', or 'dg'."
+        )
 
-    Schemes:
-    - 'galerkin': standard P1 Bubnov-Galerkin (oscillatory at high De)
-    - 'su'      : Streamline Upwind (adds artificial diffusion only, inconsistent -> O(h))
-    - 'supg'    : Streamline Upwind Petrov-Galerkin (consistent residual weighting -> O(h^2))
-    - 'dg'      : Lesaint-Raviart P1 Discontinuous Galerkin with upwind flux (consistent -> O(h^2))
-    """
     h = 1.0 / n_elem
     q_pts, q_wts = _gauss_legendre_1d(3)
 
@@ -327,9 +344,9 @@ def solve_hyperbolic_stress_1d(
         return source_amp * (1.0 + np.sin(2.0 * np.pi * x_val))
 
     if scheme == "dg":
-        # Element-by-element marching from inflow x=0 (block 2x2 per element!)
-        x_out = []
-        tau_out = []
+        x_out = np.empty(n_elem, dtype=float)
+        tau_out = np.empty(n_elem, dtype=float)
+        elem_pairs = np.empty((n_elem, 2), dtype=float)
         tau_inflow = 0.0
         for e in range(n_elem):
             x0 = e * h
@@ -339,22 +356,17 @@ def solve_hyperbolic_stress_1d(
                 phi, dphi = _shape_1d(qp, 1)
                 x_val = x0 + 0.5 * (qp + 1.0) * h
                 w = 0.5 * h * qw
-                # Integrate by parts on De * dtau/dx * v:
-                #   [De * tau * v]_{x0}^{x1} - int De * tau * dv/dx dx + int tau * v dx
-                # Upwind flux: at x1 use tau_e(x1), at x0 use tau_inflow.
                 ke += w * (-de * np.outer(dphi * (2.0 / h), phi) + np.outer(phi, phi))
                 fe += w * f_src(x_val) * phi
-            # Outflow boundary term +De * tau(x1) * v(x1)
             ke[1, 1] += de
-            # Inflow boundary term moves to RHS: +De * tau_inflow * v(x0)
             fe[0] += de * tau_inflow
             sol = np.linalg.solve(ke, fe)
+            elem_pairs[e, :] = sol
             tau_inflow = float(sol[1])
-            x_out.append(x0 + 0.5 * h)
-            tau_out.append(0.5 * (sol[0] + sol[1]))
-        return np.array(x_out), np.array(tau_out)
+            x_out[e] = x0 + 0.5 * h
+            tau_out[e] = 0.5 * (sol[0] + sol[1])
+        return x_out, tau_out, elem_pairs
 
-    # Continuous P1 schemes: galerkin, su, supg
     n_nodes = n_elem + 1
     A = np.zeros((n_nodes, n_nodes), dtype=float)
     rhs = np.zeros(n_nodes, dtype=float)
@@ -370,15 +382,12 @@ def solve_hyperbolic_stress_1d(
             x_val = x0 + 0.5 * (qp + 1.0) * h
             w = 0.5 * h * qw
 
-            # Base Galerkin: int (De * dtau/dx + tau) * phi dx
             ke += w * (de * np.outer(phi, dphi_dx) + np.outer(phi, phi))
             fe += w * f_src(x_val) * phi
 
             if scheme == "su":
-                # Inconsistent artificial streamline diffusion: only stabilizes convection term
                 ke += w * tau_stab * de * np.outer(dphi_dx, dphi_dx)
             elif scheme == "supg":
-                # Consistent Petrov-Galerkin test function: v = phi + tau_stab * dphi/dx
                 ke += w * tau_stab * (
                     de * np.outer(dphi_dx, dphi_dx) + np.outer(dphi_dx, phi)
                 )
@@ -387,13 +396,59 @@ def solve_hyperbolic_stress_1d(
         A[e : e + 2, e : e + 2] += ke
         rhs[e : e + 2] += fe
 
-    # Inflow BC: tau(0) = 0
     A[0, :] = 0.0
     A[0, 0] = 1.0
     rhs[0] = 0.0
     x = np.linspace(0.0, 1.0, n_nodes)
     tau = np.linalg.solve(A, rhs)
+    elem_pairs = np.column_stack([tau[:-1], tau[1:]])
+    return x, tau, elem_pairs
+
+
+def solve_hyperbolic_stress_1d(
+    n_elem: int,
+    de: float,
+    scheme: str = "supg",
+    source_amp: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Solve De * dtau/dx + tau = f(x), tau(0) = 0 on [0, 1] via Galerkin, SU, SUPG, or DG.
+
+    Returns nodal coordinates and values for continuous P1 schemes ('galerkin', 'su', 'supg'),
+    and cell-center coordinates and cell-average values for discontinuous P1 ('dg').
+    Raises ValueError on unrecognized scheme names.
+    """
+    x, tau, _ = _solve_hyperbolic_stress_1d_elements(
+        n_elem, de=de, scheme=scheme, source_amp=source_amp
+    )
     return x, tau
+
+
+def hyperbolic_stress_continuous_l2_error(
+    n_elem: int,
+    de: float,
+    scheme: str = "supg",
+    source_amp: float = 1.0,
+) -> float:
+    """Evaluate the common continuous field norm ||tau_h - tau_exact||_{L2(0, 1)} by overintegration.
+
+    Reconstructs the piecewise-linear numerical solution tau_h(x) inside every element (both
+    continuous P1 and discontinuous P1 Lesaint-Raviart DG) and integrates the squared error
+    with identical 5-point Gauss-Legendre quadrature across all schemes.
+    """
+    _, _, elem_pairs = _solve_hyperbolic_stress_1d_elements(
+        n_elem, de=de, scheme=scheme, source_amp=source_amp
+    )
+    h = 1.0 / n_elem
+    q_pts, q_wts = _gauss_legendre_1d(5)
+    s_loc = 0.5 * (q_pts + 1.0)
+    w_loc = 0.5 * h * q_wts
+    err_sq = 0.0
+    for e in range(n_elem):
+        x_q = e * h + s_loc * h
+        tau_h_q = (1.0 - s_loc) * elem_pairs[e, 0] + s_loc * elem_pairs[e, 1]
+        tau_ex_q = exact_hyperbolic_stress_1d(x_q, de=de, source_amp=source_amp)
+        err_sq += float(np.sum(w_loc * (tau_h_q - tau_ex_q) ** 2))
+    return float(np.sqrt(err_sq))
 
 
 def eeme_vs_devss_condition_numbers(
@@ -404,11 +459,7 @@ def eeme_vs_devss_condition_numbers(
     Note: This helper constructs 1D finite-difference proxy matrices (a diffusive
     Laplacian L plus a skew-symmetric centered advection matrix C with prescribed
     weights), NOT the assembled 2D mixed DEVSS or EEME finite-element operators.
-    Because a 1D centered difference matrix C on n_int = n_elem - 1 interior nodes
-    is singular for odd n_int (even n_elem) and nonsingular for even n_int (odd n_elem),
-    both odd and even mesh parities should be inspected when studying discrete null modes;
-    here we average or report the proxy condition number consistently and return both
-    even-mesh and odd-mesh naive conditioning for diagnostic comparison.
+    Reports both requested-mesh and adjacent-parity naive conditioning for comparison.
     """
     de_values = np.asarray(de_values, dtype=float)
 
@@ -418,7 +469,6 @@ def eeme_vs_devss_condition_numbers(
         L = (1.0 / h**2) * (
             2.0 * np.eye(n_int) - np.eye(n_int, k=1) - np.eye(n_int, k=-1)
         )
-        # Upwind-Perturbed / Non-Normal Advective-Gradient Coupling Proxy (parity-robust!)
         C_cent = (1.0 / (2.0 * h)) * (np.eye(n_int, k=1) - np.eye(n_int, k=-1))
         c_n, c_d, c_e = [], [], []
         for de in de_values:

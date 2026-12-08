@@ -22,7 +22,7 @@ def build_checks_overview(out_path: Path) -> None:
     opcr.set_plot_style()
     fig, axes = plt.subplots(1, 3, figsize=(13.4, 3.85))
 
-    # Panel (a): Ch 4 — 1D Hyperbolic Stress Transport h-convergence (O(h) SU vs O(h^2) SUPG & DG)
+    # Panel (a): Ch 4 — 1D Hyperbolic Stress Transport h-convergence in common continuous L2(0,1) norm
     ax = axes[0]
     opcr.panel_label(ax, "a")
     n_list = [10, 20, 40, 80]
@@ -30,9 +30,7 @@ def build_checks_overview(out_path: Path) -> None:
     errs = {s: [] for s in ("su", "supg", "dg")}
     for n in n_list:
         for s in errs:
-            x, th = opcr.solve_hyperbolic_stress_1d(n, de=2.0, scheme=s)
-            tex = opcr.exact_hyperbolic_stress_1d(x, de=2.0)
-            errs[s].append(float(np.linalg.norm(th - tex) / np.sqrt(len(x))))
+            errs[s].append(float(opcr.hyperbolic_stress_continuous_l2_error(n, de=2.0, scheme=s)))
     ax.loglog(h_vals, errs["su"], "s--", color=opcr.OKABE_ITO["orange"], lw=1.8, ms=4.6, label="Inconsistent SU ($O(h)$)")
     ax.loglog(h_vals, errs["supg"], "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.3, ms=5.2, label="Consistent SUPG ($O(h^2)$)")
     ax.loglog(h_vals, errs["dg"], "^-", color=opcr.OKABE_ITO["green"], lw=2.0, ms=5.0, label="Lesaint–Raviart DG ($O(h^2)$)")
@@ -41,11 +39,11 @@ def build_checks_overview(out_path: Path) -> None:
     ax.set_xticks([0.0125, 0.025, 0.05, 0.1])
     opcr.plain_log_ticks(ax.xaxis)
     ax.set_xlabel("Element size $h / L$ (-)")
-    ax.set_ylabel("Discrete $L_2$ stress error (-)")
+    ax.set_ylabel(r"Continuous $L_2(0,1)$ stress error (-)")
     ax.set_title("Hyperbolic stress FEM/DG (Ch. 4)")
     ax.legend(loc="lower right", fontsize=7.2)
 
-    # Panel (b): Ch 5 & Ch 10 — Exponential Spectral p-Convergence (LUST) & Enriched SUPG-EE p-Adaptivity
+    # Panel (b): Ch 5 & Ch 10 — Exponential Spectral p-Convergence (1D spectral SUPG/LUST) & Enriched SUPG-EE p-Adaptivity
     ax = axes[1]
     opcr.panel_label(ax, "b")
     orders = np.arange(4, 18, 2)
@@ -72,7 +70,7 @@ def build_checks_overview(out_path: Path) -> None:
     dofs_ad = [h["total_dof"] for h in hist]
     true_ad = [h["global_true_error"] for h in hist]
     est_ad = [h["global_est_error"] for h in hist]
-    ax.semilogy(orders + 1, lust_errs, "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.35, ms=5.2, label="1-elem Petrov–Galerkin LUST")
+    ax.semilogy(orders + 1, lust_errs, "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.35, ms=5.2, label="1-elem spectral SUPG (LUST 1D)")
     ax.semilogy(dofs_ad, true_ad, "^-", color=opcr.OKABE_ITO["green"], lw=1.9, ms=5.0, label="4-elem $p$-adaptive true $L_2$")
     ax.semilogy(dofs_ad, est_ad, "s--", color=opcr.OKABE_ITO["red"], lw=1.7, mfc="white", mew=1.3, ms=4.6, label=r"Enriched SUPG-EE ($\theta_{\mathrm{eff}}\approx 1$)")
     ax.set_xlabel("Total 1D GLL degrees of freedom (-)")

@@ -41,6 +41,7 @@ from .fem_stabilization import (
     eeme_vs_devss_condition_numbers,
     exact_convection_diffusion_1d,
     exact_hyperbolic_stress_1d,
+    hyperbolic_stress_continuous_l2_error,
     marchal_crochet_subelement_projection,
     solve_convection_diffusion_1d,
     solve_hyperbolic_stress_1d,
@@ -71,12 +72,14 @@ from .pde_spectrum import (
     solve_stokes_corner_eigenvalue,
     steady_ucm_change_of_type,
     tikhonov_svd_spectrum,
+    transverse_wave_dispersion_rates,
 )
 from .spectral_elements import (
     gll_hyperbolic_collocation_1d,
     gll_nodes_and_weights,
     glowinski_theta_split_step,
     gmres_restart,
+    gordon_hall_jacobian_2d,
     gordon_hall_map,
     kbkz_gauss_laguerre_shear,
     lagrange_interp_matrix,
@@ -85,10 +88,12 @@ from .spectral_elements import (
     method_of_deformation_fields_kbkz,
     saramito_theta_ucm_startup,
     sem_stokes_pn_pn2_inf_sup,
+    solve_split_linear_ode_theta,
+    spectral_petrov_galerkin_1d,
     uzawa_schur_pcg,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 _PLOTTING_NAMES = {
     "OKABE_ITO",
@@ -143,6 +148,7 @@ __all__ = [
     "SUPG_EE_TABLE_10_1",
     "SUPG_EE_TABLE_10_2",
     "modified_stress_tensor",
+    "transverse_wave_dispersion_rates",
     "check_hadamard_stability",
     "gerritsma_phillips_characteristics",
     "steady_ucm_change_of_type",
@@ -163,17 +169,21 @@ __all__ = [
     "marchal_crochet_subelement_projection",
     "exact_hyperbolic_stress_1d",
     "solve_hyperbolic_stress_1d",
+    "hyperbolic_stress_continuous_l2_error",
     "eeme_vs_devss_condition_numbers",
     "gll_nodes_and_weights",
     "legendre_diff_matrix",
     "lagrange_interp_matrix",
     "gordon_hall_map",
+    "gordon_hall_jacobian_2d",
     "sem_stokes_pn_pn2_inf_sup",
     "gll_hyperbolic_collocation_1d",
+    "spectral_petrov_galerkin_1d",
     "lust_hyperbolic_1d",
     "uzawa_schur_pcg",
     "gmres_restart",
     "glowinski_theta_split_step",
+    "solve_split_linear_ode_theta",
     "saramito_theta_ucm_startup",
     "kbkz_gauss_laguerre_shear",
     "method_of_deformation_fields_kbkz",

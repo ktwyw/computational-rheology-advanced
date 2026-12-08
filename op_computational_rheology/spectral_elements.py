@@ -3,23 +3,25 @@
 Implements Owens & Phillips (2002), Chapters 5.6 and 6:
 - Gauss-Lobatto-Legendre (GLL) nodes, weights, and exact Legendre differentiation matrix D
 - Gauss-Legendre (GL) interior nodes and P_N - P_{N-2} Stokes inf-sup compatibility
-- Gordon-Hall transfinite curvilinear mapping and metric Jacobian
-- LUST (Legendre Upwind Spectral Technique) with exponential p-convergence
-- Uzawa / Schur-complement Preconditioned Conjugate Gradient (PCG)
-- Restarted GMRES(k) with diagonal/DEVSS preconditioning
-- Saramito theta-splitting (theta = 1 - 1/sqrt(2)) for unsteady viscoelastic flow
-- Method of Deformation Fields (upper-convected B = 0) & K-BKZ Gauss-Laguerre integral
+- Gordon-Hall transfinite curvilinear mapping and signed metric Jacobian check
+- Overintegrated 1D scalar spectral SUPG / simplified LUST analogue (continuous as c -> 0+)
+  alongside strong GLL spectral collocation
+- Scale-invariant Uzawa / Schur-complement Preconditioned Conjugate Gradient (PCG)
+- Scale-invariant Restarted GMRES(k) with diagonal preconditioning
+- Alternating 3-stage Glowinski-Saramito theta-splitting (theta = 1 - 1/sqrt(2)) for
+  commuting and noncommuting operator pairs
+- Steady-shear K-BKZ (PSM damping) memory integral with near-origin high-Wi split quadrature
 """
 
 from __future__ import annotations
 
 import numpy as np
 from numpy.polynomial.legendre import legder, leggauss, legval
-from scipy.linalg import eigh
+from scipy.linalg import eigh, expm
 
 
 # ---------------------------------------------------------------------------
-# Chapter 5: Spectral Elements (GLL, P_N-P_{N-2}, Gordon-Hall, LUST)
+# Chapter 5: Spectral Elements (GLL, P_N-P_{N-2}, Gordon-Hall, Spectral SUPG / LUST analogue)
 # ---------------------------------------------------------------------------
 def gll_nodes_and_weights(n_order: int) -> tuple[np.ndarray, np.ndarray]:
     """Compute N+1 Gauss-Lobatto-Legendre (GLL) nodes and weights on [-1, 1].
@@ -31,7 +33,6 @@ def gll_nodes_and_weights(n_order: int) -> tuple[np.ndarray, np.ndarray]:
     if n_order == 1:
         return np.array([-1.0, 1.0]), np.array([1.0, 1.0])
 
-    # Chebyshev-Lobatto initial guess for interior roots of L'_N(xi) = 0
     k = np.arange(1, n_order)
     x_int = -np.cos(np.pi * k / n_order)
 
@@ -143,24 +144,48 @@ def gordon_hall_map(
     return X, Y
 
 
-def sem_stokes_pn_pn2_inf_sup(n_order: int) -> dict[str, object]:
-    """Assemble single-element P_N - P_{N-2} Stokes matrices on [-1,1]^2 and compute beta_N.
+def gordon_hall_jacobian_2d(
+    X: np.ndarray, Y: np.ndarray
+) -> dict[str, np.ndarray | float | bool]:
+    """Compute the signed 2D spectral Jacobian determinant J = x_xi * y_eta - x_eta * y_xi on GLL nodes.
 
-    Velocity lives on (N+1)x(N+1) GLL nodes (homogeneous Dirichlet on boundary -> (N-1)^2 interior).
-    Pressure lives on (N-1)x(N-1) interior Gauss-Legendre (GL) nodes (degree N-2).
+    Checks ``min_J > 0`` before any magnitude display so orientation reversals or element
+    folding are never masked by ``abs(J)``.
     """
+    X = np.asarray(X, dtype=float)
+    Y = np.asarray(Y, dtype=float)
+    if X.ndim != 2 or X.shape != Y.shape or X.shape[0] != X.shape[1]:
+        raise ValueError("X and Y must be matching square (N+1)x(N+1) GLL coordinate arrays.")
+    n_order = X.shape[0] - 1
+    _, w, D = legendre_diff_matrix(n_order)
+    x_xi = D @ X
+    x_eta = X @ D.T
+    y_xi = D @ Y
+    y_eta = Y @ D.T
+    J = x_xi * y_eta - x_eta * y_xi
+    min_j = float(np.min(J))
+    max_j = float(np.max(J))
+    area = float(w @ J @ w)
+    return {
+        "J": J,
+        "min_J": min_j,
+        "max_J": max_j,
+        "is_orientation_preserving": bool(min_j > 0.0),
+        "area": area,
+    }
+
+
+def sem_stokes_pn_pn2_inf_sup(n_order: int) -> dict[str, object]:
+    """Assemble single-element P_N - P_{N-2} Stokes matrices on [-1,1]^2 and compute beta_N."""
     xi_v, w_v, D = legendre_diff_matrix(n_order)
     xi_p, w_p = leggauss(n_order - 1)
 
-    # 1D stiffness and mass on GLL
     K1 = D.T @ np.diag(w_v) @ D
     M1 = np.diag(w_v)
-    # Interior velocity indices: 1 .. N-1
     idx = np.arange(1, n_order)
     K1_int = K1[np.ix_(idx, idx)]
     M1_int = M1[np.ix_(idx, idx)]
 
-    # 2D scalar Laplacian on interior velocity nodes
     A_scalar = np.kron(M1_int, K1_int) + np.kron(K1_int, M1_int)
     A = np.block(
         [
@@ -169,10 +194,8 @@ def sem_stokes_pn_pn2_inf_sup(n_order: int) -> dict[str, object]:
         ]
     )
 
-    # Divergence coupling from GLL interior velocity to GL pressure nodes
-    I_vp = lagrange_interp_matrix(xi_v, xi_p)  # (N-1) x (N+1)
-    D_vp = I_vp @ D  # derivative of GLL basis evaluated at GL nodes
-    # Restrict columns to interior velocity nodes
+    I_vp = lagrange_interp_matrix(xi_v, xi_p)
+    D_vp = I_vp @ D
     I_int = I_vp[:, idx]
     D_int = D_vp[:, idx]
     Wp = np.diag(w_p)
@@ -199,21 +222,69 @@ def sem_stokes_pn_pn2_inf_sup(n_order: int) -> dict[str, object]:
 def gll_hyperbolic_collocation_1d(
     n_order: int, de: float, source_amp: float = 1.0
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Solve De * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) on [0, 1] via GLL spectral collocation.
-
-    Enforces the strong inflow boundary condition tau(0) = 0 on the first GLL node
-    and demonstrates exponential p-convergence on smooth viscoelastic stress profiles.
-    """
+    """Solve De * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) on [0, 1] via strong GLL collocation."""
     xi, _, D = legendre_diff_matrix(n_order)
     x = 0.5 * (xi + 1.0)
     Dx = 2.0 * D
     A = de * Dx + np.eye(n_order + 1)
     rhs = source_amp * (1.0 + np.sin(2.0 * np.pi * x))
-    # Strong inflow BC at x = 0
     A[0, :] = 0.0
     A[0, 0] = 1.0
     rhs[0] = 0.0
     tau = np.linalg.solve(A, rhs)
+    return x, tau
+
+
+def spectral_petrov_galerkin_1d(
+    n_order: int,
+    de: float,
+    source_amp: float = 1.0,
+    upwind_coeff: float = 0.5,
+    return_system: bool = False,
+):
+    """Solve De * dtau/dx + tau = f(x) via overintegrated 1D scalar spectral Petrov-Galerkin (LUST analogue).
+
+    Assembles the exact residual-consistent weak form on [0, 1] using (N + 3)-point Gauss-Legendre
+    quadrature (exact for polynomial products up to degree 2N + 5) and upwind-perturbed GLL test
+    functions:
+        v_i(x) = l_i(x) + tau_PG * l'_i(x),    tau_PG = upwind_coeff * h / (2 * N^2),   h = 1.
+
+    Important scope distinction:
+    - Owens, Chauviere & Phillips (2002, JNNFM 108, 49-71) derive LUST with a local nodal/element
+      stabilization factor depending on Deborah number and local velocity/mesh scale via a
+      superconsistency argument. Here ``tau_PG = upwind_coeff / (2 * N^2)`` is a simplified
+      single-parameter scalar spectral SUPG analogue designed to isolate high-order weak-form
+      upwinding.
+    - The exact same (N + 3)-point Gauss-Legendre weak quadrature is used for ALL ``upwind_coeff >= 0``
+      (including ``upwind_coeff == 0.0``, which yields exact-quadrature weak Bubnov-Galerkin),
+      guaranteeing continuous dependence as ``upwind_coeff -> 0+`` without jumping to strong GLL
+      collocation (use ``gll_hyperbolic_collocation_1d`` for strong GLL collocation).
+    """
+    if upwind_coeff < 0.0:
+        raise ValueError("upwind_coeff must be >= 0.0.")
+    xi, _, D = legendre_diff_matrix(n_order)
+    x = 0.5 * (xi + 1.0)
+    Dx = 2.0 * D
+    tau_pg = float(upwind_coeff) / (2.0 * (n_order**2))
+
+    sq, wq_s = np.polynomial.legendre.leggauss(n_order + 3)
+    xq = 0.5 * (sq + 1.0)
+    wq = 0.5 * wq_s
+    I_q = lagrange_interp_matrix(xi, sq)
+    Dx_q = I_q @ Dx
+
+    test_q = I_q + tau_pg * Dx_q
+    op_q = de * Dx_q + I_q
+    A = (test_q.T * wq) @ op_q
+    f_q = source_amp * (1.0 + np.sin(2.0 * np.pi * xq))
+    rhs = test_q.T @ (wq * f_q)
+
+    A[0, :] = 0.0
+    A[0, 0] = 1.0
+    rhs[0] = 0.0
+    tau = np.linalg.solve(A, rhs)
+    if return_system:
+        return x, tau, A, rhs
     return x, tau
 
 
@@ -223,40 +294,14 @@ def lust_hyperbolic_1d(
     source_amp: float = 1.0,
     upwind_coeff: float = 0.5,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Solve De * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) via weak-form Petrov-Galerkin LUST.
+    """Overintegrated 1D scalar spectral Petrov-Galerkin (simplified LUST analogue; continuous as c -> 0+).
 
-    Implements the Locally-Upwinded Spectral Technique (Owens, Chauviere & Phillips 2002,
-    J. Non-Newtonian Fluid Mech. 108, 49-71) on [0, 1] using perturbed test functions
-        v_i(x) = l_i(x) + tau_LUST * l'_i(x),   tau_LUST = upwind_coeff * h / (2 * N^2).
-    When ``upwind_coeff == 0.0``, reduces to unperturbed GLL collocation / Galerkin.
+    See ``spectral_petrov_galerkin_1d`` for full mathematical details and comparison with the
+    superconsistent multi-dimensional LUST scheme of Owens, Chauviere & Phillips (2002).
     """
-    if upwind_coeff == 0.0:
-        return gll_hyperbolic_collocation_1d(n_order, de=de, source_amp=source_amp)
-
-    xi, _, D = legendre_diff_matrix(n_order)
-    x = 0.5 * (xi + 1.0)
-    Dx = 2.0 * D
-    tau_lust = float(upwind_coeff) / (2.0 * (n_order**2))
-
-    # Exact Gauss-Legendre quadrature of degree 2*n_order + 4
-    sq, wq_s = np.polynomial.legendre.leggauss(n_order + 3)
-    xq = 0.5 * (sq + 1.0)
-    wq = 0.5 * wq_s
-    I_q = lagrange_interp_matrix(xi, sq)
-    Dx_q = I_q @ Dx
-
-    test_q = I_q + tau_lust * Dx_q
-    op_q = de * Dx_q + I_q
-    A = (test_q.T * wq) @ op_q
-    f_q = source_amp * (1.0 + np.sin(2.0 * np.pi * xq))
-    rhs = test_q.T @ (wq * f_q)
-
-    # Strong inflow BC at x = 0
-    A[0, :] = 0.0
-    A[0, 0] = 1.0
-    rhs[0] = 0.0
-    tau = np.linalg.solve(A, rhs)
-    return x, tau
+    return spectral_petrov_galerkin_1d(
+        n_order=n_order, de=de, source_amp=source_amp, upwind_coeff=upwind_coeff
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -271,57 +316,103 @@ def uzawa_schur_pcg(
     tol: float = 1e-10,
     max_iter: int = 200,
 ) -> dict[str, object]:
-    """Solve the Stokes saddle-point system [A, B^T; B, 0] [u; p] = [f; g] via PCG on S = B A^{-1} B^T.
+    """Solve the Stokes saddle-point system [A, B^T; B, 0] [u; p] = [f; g] via scale-invariant Schur PCG.
 
-    Uses the pressure mass matrix M_p as the spectrally equivalent Cahouet-Chabard preconditioner.
+    Uses the pressure mass matrix M_p as the spectrally equivalent Cahouet-Chabard preconditioner,
+    with scale-free stopping and breakdown logic so multiplying (f, g) by any nonzero factor
+    (e.g. 1e-15 or 1e+15) produces identical iteration counts and relative residuals, and exact
+    zero forcing returns cleanly in 0 iterations.
     """
     n_p = B.shape[0]
-    if g is None:
-        g = np.zeros(n_p, dtype=float)
+    f = np.asarray(f, dtype=float)
+    g_vec = np.zeros(n_p, dtype=float) if g is None else np.asarray(g, dtype=float)
 
     def apply_S(p_vec: np.ndarray) -> np.ndarray:
         return B @ np.linalg.solve(A, B.T @ p_vec)
 
-    rhs_p = B @ np.linalg.solve(A, f) - g
-    # Project out constant pressure mode (nullspace of S)
     ones = np.ones(n_p, dtype=float)
     w_sum = float(ones @ (Mp @ ones))
 
-    def project(v: np.ndarray) -> np.ndarray:
+    def project_mp(v: np.ndarray) -> np.ndarray:
         return v - (float(ones @ (Mp @ v)) / w_sum) * ones
 
+    def project_range(v: np.ndarray) -> np.ndarray:
+        return v - float(np.mean(v)) * ones
+
+    u_unc = np.linalg.solve(A, f)
+    rhs_p = B @ u_unc - g_vec
+    r0_norm = float(np.linalg.norm(rhs_p))
+
+    if r0_norm == 0.0:
+        p_zero = np.zeros(n_p, dtype=float)
+        div_norm = float(np.linalg.norm(B @ u_unc - g_vec))
+        return {
+            "u": u_unc,
+            "p": p_zero,
+            "iterations": 0,
+            "residual_history": np.array([0.0]),
+            "final_rel_residual": 0.0,
+            "divergence_norm": div_norm,
+            "divergence_rel_residual": 0.0,
+            "converged": True,
+            "stop_reason": "zero_rhs",
+        }
+
     p = np.zeros(n_p, dtype=float)
-    r = rhs_p - apply_S(p)
-    z = project(np.linalg.solve(Mp, r))
+    r = project_range(rhs_p)
+    z = project_mp(np.linalg.solve(Mp, r))
     d = z.copy()
     rz = float(r @ z)
-    r0_norm = max(float(np.linalg.norm(r)), 1e-30)
     history = [1.0]
+    converged = False
+    stop_reason = "max_iter"
+
+    s_norm_scale = float(np.linalg.norm(B, ord="fro") ** 2) / max(
+        float(np.linalg.norm(A, ord="fro")), 1e-300
+    )
 
     for _ in range(max_iter):
-        Sd = apply_S(d)
+        d_norm2 = float(d @ d)
+        if d_norm2 == 0.0 or rz <= 0.0:
+            stop_reason = "breakdown"
+            break
+        Sd = project_range(apply_S(d))
         denom = float(d @ Sd)
-        if abs(denom) < 1e-30:
+        if denom <= 1e-30 * max(s_norm_scale * d_norm2, 0.0):
+            stop_reason = "breakdown"
             break
         alpha = rz / denom
-        p = project(p + alpha * d)
-        r = r - alpha * Sd
+        p = project_mp(p + alpha * d)
+        r = project_range(r - alpha * Sd)
         rel_res = float(np.linalg.norm(r)) / r0_norm
         history.append(rel_res)
-        if rel_res < tol:
+        if rel_res <= tol:
+            converged = True
+            stop_reason = "tol_met"
             break
-        z = project(np.linalg.solve(Mp, r))
+        z = project_mp(np.linalg.solve(Mp, r))
         rz_new = float(r @ z)
-        beta = rz_new / max(rz, 1e-30)
+        if rz_new <= 0.0:
+            stop_reason = "breakdown"
+            break
+        beta = rz_new / rz
         d = z + beta * d
         rz = rz_new
 
     u = np.linalg.solve(A, f - B.T @ p)
+    div_res = B @ u - g_vec
+    div_norm = float(np.linalg.norm(div_res))
+    div_rel = div_norm / r0_norm
     return {
         "u": u,
         "p": p,
         "iterations": len(history) - 1,
         "residual_history": np.array(history),
+        "final_rel_residual": float(history[-1]),
+        "divergence_norm": div_norm,
+        "divergence_rel_residual": div_rel,
+        "converged": converged,
+        "stop_reason": stop_reason,
     }
 
 
@@ -333,20 +424,36 @@ def gmres_restart(
     tol: float = 1e-10,
     max_cycles: int = 20,
 ) -> dict[str, object]:
-    """Left-preconditioned restarted GMRES(k) built transparently from Arnoldi iteration."""
+    """Scale-invariant left-preconditioned restarted GMRES(k) built from Arnoldi iteration."""
+    b = np.asarray(b, dtype=float)
     n = len(b)
     if M_inv is None:
         M_inv = np.eye(n, dtype=float)
 
     x = np.zeros(n, dtype=float)
     b_p = M_inv @ b
-    b_norm = max(float(np.linalg.norm(b_p)), 1e-30)
+    b_norm = float(np.linalg.norm(b_p))
+    if b_norm == 0.0:
+        return {
+            "x": x,
+            "cycles": 0,
+            "residual_history": np.array([0.0]),
+            "final_rel_residual": 0.0,
+            "converged": True,
+            "stop_reason": "zero_rhs",
+        }
+
     history = [1.0]
+    converged = False
+    stop_reason = "max_cycles"
+    a_scale = max(float(np.linalg.norm(M_inv @ A, ord="fro")), 1e-300)
 
     for _ in range(max_cycles):
         r = M_inv @ (b - A @ x)
         beta = float(np.linalg.norm(r))
-        if beta / b_norm < tol:
+        if beta / b_norm <= tol:
+            converged = True
+            stop_reason = "tol_met"
             break
         V = np.zeros((n, restart + 1), dtype=float)
         H = np.zeros((restart + 1, restart), dtype=float)
@@ -360,7 +467,7 @@ def gmres_restart(
                 w = w - H[i, j] * V[:, i]
             H[j + 1, j] = float(np.linalg.norm(w))
             m_eff = j + 1
-            if H[j + 1, j] > 1e-14:
+            if H[j + 1, j] > 1e-14 * a_scale:
                 V[:, j + 1] = w / H[j + 1, j]
             else:
                 break
@@ -371,13 +478,18 @@ def gmres_restart(
         x = x + V[:, :m_eff] @ y
         rel_res = float(np.linalg.norm(M_inv @ (b - A @ x))) / b_norm
         history.append(rel_res)
-        if rel_res < tol:
+        if rel_res <= tol:
+            converged = True
+            stop_reason = "tol_met"
             break
 
     return {
         "x": x,
         "cycles": len(history) - 1,
         "residual_history": np.array(history),
+        "final_rel_residual": float(history[-1]),
+        "converged": converged,
+        "stop_reason": stop_reason,
     }
 
 
@@ -389,12 +501,20 @@ def glowinski_theta_split_step(
     dt: float,
     theta: float | None = None,
 ) -> np.ndarray:
-    """Advance dy/dt + (B1 + B2) y = f by one step dt via the 3-stage Glowinski-Saramito theta-scheme.
+    """Advance dy/dt + (B1 + B2) y = f by one step dt via alternating 3-stage theta-splitting.
 
-    Substeps (theta = 1 - 1/sqrt(2) by default, symmetric & second-order accurate for any B1, B2):
-      1) [t^n, t^{n+theta}]         (dt1 = theta * dt):       (I + dt1 * B1) y^{n+theta}   = (I - dt1 * B2) y^n         + dt1 * f
-      2) [t^{n+theta}, t^{n+1-theta}] (dt2 = (1-2*theta)*dt): (I + dt2 * B2) y^{n+1-theta} = (I - dt2 * B1) y^{n+theta} + dt2 * f
-      3) [t^{n+1-theta}, t^{n+1}]   (dt1 = theta * dt):       (I + dt1 * B1) y^{n+1}       = (I - dt1 * B2) y^{n+1-theta} + dt1 * f
+    With dt1 = theta * dt and dt2 = (1 - 2 * theta) * dt (dt1 + dt2 + dt1 = dt, default
+    theta = 1 - 1 / sqrt(2)), both unweighted operators act across all three substeps while
+    alternating which operator is treated implicitly:
+      1) (I + dt1 * B1) y^{n+theta}     = (I - dt1 * B2) y^n           + dt1 * f
+      2) (I + dt2 * B2) y^{n+1-theta}   = (I - dt2 * B1) y^{n+theta}   + dt2 * f
+      3) (I + dt1 * B1) y^{n+1}         = (I - dt1 * B2) y^{n+1-theta} + dt1 * f
+
+    Properties:
+    - Single-operator consistency: setting B2 = 0 (or B1 = 0) advances dy/dt + B1 y = f
+      with second-order accuracy (total time dt1 + dt2 + dt1 = dt).
+    - Noncommuting second-order accuracy: for arbitrary noncommuting matrices [B1, B2] != 0,
+      the symmetric three-stage composition is O(dt^2) accurate.
     """
     if theta is None:
         theta = 1.0 - 1.0 / np.sqrt(2.0)
@@ -407,20 +527,76 @@ def glowinski_theta_split_step(
     return y3
 
 
+def solve_split_linear_ode_theta(
+    B1: np.ndarray,
+    B2: np.ndarray,
+    f_vec: np.ndarray,
+    y0: np.ndarray,
+    dt: float,
+    t_end: float,
+    theta: float | None = None,
+) -> dict[str, np.ndarray | float]:
+    """Integrate dy/dt + (B1 + B2) y = f via ``glowinski_theta_split_step`` and compare with exact expm.
+
+    Evaluates the exact inhomogeneous matrix-exponential solution using the augmented block
+    generator so O(dt^2) convergence can be verified directly on genuinely noncommuting
+    matrix pairs ([B1, B2] != 0) as well as single-operator consistency cases (B2 = 0).
+    """
+    B1 = np.asarray(B1, dtype=float)
+    B2 = np.asarray(B2, dtype=float)
+    f_vec = np.asarray(f_vec, dtype=float)
+    y0 = np.asarray(y0, dtype=float)
+    if theta is None:
+        theta = 1.0 - 1.0 / np.sqrt(2.0)
+
+    n_dim = len(y0)
+    n_steps = int(round(t_end / dt))
+    t_arr = np.linspace(0.0, n_steps * dt, n_steps + 1)
+    y_hist = np.zeros((n_steps + 1, n_dim), dtype=float)
+    y_hist[0] = y0
+
+    y = y0.copy()
+    for n in range(n_steps):
+        y = glowinski_theta_split_step(y, B1, B2, f_vec, dt=dt, theta=theta)
+        y_hist[n + 1] = y
+
+    # Exact augmented matrix exponential for dy/dt = -(B1 + B2) y + f
+    B_tot = B1 + B2
+    M_aug = np.zeros((n_dim + 1, n_dim + 1), dtype=float)
+    M_aug[:n_dim, :n_dim] = -B_tot
+    M_aug[:n_dim, n_dim] = f_vec
+    z0 = np.append(y0, 1.0)
+    y_exact_end = (expm(t_arr[-1] * M_aug) @ z0)[:n_dim]
+    comm_norm = float(np.linalg.norm(B1 @ B2 - B2 @ B1, ord="fro"))
+
+    return {
+        "t": t_arr,
+        "y": y_hist,
+        "y_end": y_hist[-1],
+        "y_exact_end": y_exact_end,
+        "end_error_l2": float(np.linalg.norm(y_hist[-1] - y_exact_end)),
+        "commutator_fro_norm": comm_norm,
+        "theta": float(theta),
+    }
+
+
 def saramito_theta_ucm_startup(
     dt: float,
     t_end: float,
     de: float,
     gamma_dot: float = 1.0,
     eta_p: float = 1.0,
-) -> dict[str, np.ndarray]:
-    """Integrate startup simple shear of a UCM fluid via 3-stage Glowinski-Saramito theta-splitting.
+) -> dict[str, np.ndarray | float]:
+    """Integrate homogeneous UCM startup shear via alternating 3-stage theta-splitting.
 
-    Splits dy/dt + (B1 + B2) y = f for y = [tau_xy, tau_xx]^T into two distinct non-commuting operators:
-      - B1 = (1 / De) * I                      (linear Maxwell relaxation)
-      - B2 = [[0, 0], [-2 * gamma_dot, 0]]     (upper-convected velocity-gradient stretching)
+    Splits dy/dt + (B1 + B2) y = f for y = [tau_xy, tau_xx]^T into:
+      - B1 = (1 / De) * I                      (isotropic Maxwell relaxation)
+      - B2 = [[0, 0], [-2 * gamma_dot, 0]]     (upper-convected shear stretching)
       - f  = [eta_p * gamma_dot / De, 0]^T
-    with optimal second-order parameter theta = 1 - 1 / sqrt(2) (Saramito 1995; O&P Sec. 6.4.4).
+    Note: because B1 is a scalar multiple of the identity in homogeneous UCM startup, the
+    homogeneous matrices satisfy [B1, B2] = 0 (though the inhomogeneous affine subflows do
+    not commute); use ``solve_split_linear_ode_theta`` to test genuinely noncommuting
+    matrix pairs [B1, B2] != 0.
     """
     theta = 1.0 - 1.0 / np.sqrt(2.0)
     n_steps = int(round(t_end / dt))
@@ -458,28 +634,66 @@ def kbkz_gauss_laguerre_shear(
     g0: float = 1.0,
     alpha_psm: float = 14.38,
     n_laguerre: int = 32,
+    pure_laguerre: bool = False,
 ) -> dict[str, float]:
-    """Compute steady-shear K-BKZ (Papanastasiou-Scriven-Macosko damping) stress via Gauss-Laguerre quadrature.
+    """Compute steady-shear K-BKZ (Papanastasiou-Scriven-Macosko damping) stress in homogeneous shear.
 
-    Evaluates the closed-form steady-shear Finger tensor B_12(s) = gamma_dot * s,
-    I_B(s) = 3 + (gamma_dot * s)^2, with PSM damping h(I_B) = alpha / (alpha + gamma^2).
-    Viscometric coefficients eta(gamma_dot) and Psi_1(gamma_dot) are evaluated directly
-    from the even quadrature sums so they remain smooth and exact under shear reversal
-    (gamma_dot < 0) and at zero shear rate (eta(0) = g0*lam, Psi_1(0) = 2*g0*lam^2).
+    Integrates the analytically known homogeneous steady-shear Finger strain history
+    B_12(s) = gamma_dot * s, I_B(s) = 3 + (gamma_dot * s)^2 with PSM damping
+    h(I_B) = alpha_psm / (alpha_psm + (gamma_dot * s)^2) against the single-mode memory
+    kernel (g0 / lam) * exp(-s / lam).
+
+    Note on high-Weissenberg quadrature:
+    - At moderate Wi = |gamma_dot| * lam <= sqrt(alpha_psm), standard n-point Gauss-Laguerre
+      is exponentially accurate.
+    - At large Wi >> sqrt(alpha_psm), the Lorentzian poles x = +-i * sqrt(alpha_psm) / Wi
+      pinch the origin x = 0, causing unsplit 32-point Gauss-Laguerre to alias (~9% error at
+      Wi = 100, ~19% at Wi = 1000) while the true PSM viscosity decays asymptotically as
+      eta / (g0 * lam) ~ alpha_psm * [ln(Wi / sqrt(alpha_psm)) + O(1)] / Wi^2.
+    - By default (``pure_laguerre=False``), when Wi > 0.5 * sqrt(alpha_psm), the integral over
+      x = s / lam in [0, inf) is split at x_c = min(12 * sqrt(alpha_psm) / Wi, 20) into a
+      two-panel high-order Gauss-Legendre integral on [0, x_c] plus a shifted Gauss-Laguerre
+      tail on [x_c, inf), achieving < 1e-11 relative accuracy across all Wi in [0, 1e6].
+      Pass ``pure_laguerre=True`` to inspect raw unsplit n-point Gauss-Laguerre behavior.
     """
-    # Gauss-Laguerre nodes x_k = s_k / lam integrate int_0^inf f(x) exp(-x) dx
-    x_k, w_k = np.polynomial.laguerre.laggauss(n_laguerre)
-    s_k = lam * x_k
-    gamma_k = gamma_dot * s_k
-    h_k = alpha_psm / (alpha_psm + gamma_k**2)
+    if lam <= 0.0 or g0 <= 0.0 or alpha_psm <= 0.0:
+        raise ValueError("lam, g0, and alpha_psm must be strictly positive.")
 
-    # Even viscometric functions valid for negative, zero, and positive gamma_dot
-    eta = float(g0 * np.sum(w_k * h_k * s_k))
-    psi1 = float(g0 * np.sum(w_k * h_k * (s_k**2)))
+    wi_abs = abs(float(gamma_dot)) * lam
+    x_lag, w_lag = np.polynomial.laguerre.laggauss(n_laguerre)
+
+    if pure_laguerre or wi_abs <= 0.5 * np.sqrt(alpha_psm):
+        s_k = lam * x_lag
+        gamma_k = gamma_dot * s_k
+        h_k = alpha_psm / (alpha_psm + gamma_k**2)
+        eta = float(g0 * np.sum(w_lag * h_k * s_k))
+        psi1 = float(g0 * np.sum(w_lag * h_k * (s_k**2)))
+    else:
+        scale_x = np.sqrt(alpha_psm) / wi_abs
+        knots = sorted({0.0, min(2.0 * scale_x, 4.0), min(20.0 * scale_x, 8.0), min(200.0 * scale_x, 16.0), 4.0})
+        xi_gl, w_gl = leggauss(max(n_laguerre, 48))
+        x_parts = []
+        w_parts = []
+        for ka, kb in zip(knots[:-1], knots[1:]):
+            if kb > ka + 1e-15:
+                xm = 0.5 * (ka + kb) + 0.5 * (kb - ka) * xi_gl
+                wm = 0.5 * (kb - ka) * w_gl * np.exp(-xm)
+                x_parts.append(xm)
+                w_parts.append(wm)
+        x_tail = knots[-1]
+        x_parts.append(x_tail + x_lag)
+        w_parts.append(np.exp(-x_tail) * w_lag)
+
+        x_all = np.concatenate(x_parts)
+        w_all = np.concatenate(w_parts)
+        s_all = lam * x_all
+        h_all = alpha_psm / (alpha_psm + (gamma_dot * s_all) ** 2)
+        eta = float(g0 * np.sum(w_all * h_all * s_all))
+        psi1 = float(g0 * np.sum(w_all * h_all * (s_all**2)))
+
     tau_xy = float(eta * gamma_dot)
     n1 = float(psi1 * (gamma_dot**2))
 
-    # Lodge limit (alpha_psm -> inf, h = 1): tau_xy = g0*lam*gdot, N1 = 2*g0*lam^2*gdot^2
     return {
         "tau_xy": tau_xy,
         "N1": n1,

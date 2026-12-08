@@ -43,6 +43,7 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
         full_text = "\n".join(_cell_source(c) for c in cells)
         assert "assert " in full_text, f"{nb_path.name} has no quantitative assert check"
         assert "assert True" not in full_text, f"{nb_path.name} contains a vacuous assert True"
+        assert "@v0.3.0" in full_text, f"{nb_path.name} does not pin @v0.3.0 in its Colab install URL"
         assert re.search(r"(?<!\\)!(?!=)", full_text) is None, (
             f"{nb_path.name} contains exclamation-mark prose"
         )

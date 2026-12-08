@@ -24,17 +24,17 @@ PART1_CHAPTERS = [
 
 ## 1. Context, Motivation & Learning Objectives
 
-Why can a standard finite-element or finite-volume Navier–Stokes solver compute laminar Newtonian flow at $Re = 100$ reliably, yet diverge at $Re = 0.01$ once polymer elasticity ($We \sim O(1)$) becomes active? Graduate students entering computational rheology often assume the **High Weissenberg Number Problem (HWNP)** is solely a matter of nonlinear iteration stiffness. Owens & Phillips (Chapter 3) show that the underlying structure is PDE-theoretic: **viscoelastic flow equations form a mixed elliptic–hyperbolic quasilinear PDE system** whose principal symbol—and even evolutionary well-posedness—depends on the unknown extra-stress tensor itself.
+Why can a standard finite-element or finite-volume Navier–Stokes solver compute laminar Newtonian flow at $Re = 100$ reliably, yet diverge at $Re = 0.01$ once polymer elasticity ($We \sim O(1)$) becomes active? Graduate students entering computational rheology often assume the **High Weissenberg Number Problem (HWNP)** is solely a matter of nonlinear iteration stiffness. Owens & Phillips (Chapter 3) show that the underlying structure is PDE-theoretic: **viscoelastic flow equations form a mixed elliptic–hyperbolic quasilinear PDE system** whose principal symbol—and in solvent-free models, evolutionary well-posedness—depends on the unknown extra-stress tensor itself.
 
 Specifically, three mathematical mechanisms govern the viscoelastic solvers developed in later chapters:
-1. **Loss of Evolution (Hadamard Instability):** If numerical discretization errors push an eigenvalue of the shifted stress tensor $\boldsymbol{\tau}_A$ below zero, the time-dependent initial-value problem loses hyperbolicity in the sense of Hadamard, and short-wavelength grid modes grow at unbounded rates as the mesh is refined.
-2. **Steady Inertial Change of Type:** Even when $\boldsymbol{\tau}_A$ remains symmetric positive definite (SPD), a steady inertial Upper-Convected Maxwell (UCM) fluid propagates transverse shear waves at finite speed. When the frame-invariant viscoelastic Mach number $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ exceeds unity, the steady vorticity equation switches from **elliptic** (smooth upstream/downstream influence) to **hyperbolic** (standing elastic Mach characteristics).
+1. **Conformation SPD Admissibility & Solvent-Free Hadamard Loss of Evolution:** Physical admissibility of the polymer conformation tensor requires the shifted stress tensor $\boldsymbol{\tau}_A$ to remain symmetric positive definite (SPD). In a solvent-free Upper-Convected Maxwell (UCM, $\eta_s = 0$) fluid, losing $\boldsymbol{\tau}_A \succ \mathbf{0}$ causes immediate **Hadamard loss of evolution** (unbounded short-wavelength growth rates as $k \to \infty$), whereas adding Newtonian solvent viscosity ($\eta_s > 0$, Oldroyd-B) regularizes the high-wavenumber parabolic symbol while the negative eigenvalue remains physically inadmissible.
+2. **Steady Inertial Change of Type:** Even when $\boldsymbol{\tau}_A$ remains SPD, a steady 2D inertial UCM fluid propagates transverse shear waves at finite speed. When the 2D viscoelastic Mach number $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ (invariant under orthogonal rotation of spatial axes) exceeds unity, the steady vorticity equation switches from **elliptic** (smooth upstream/downstream influence) to **hyperbolic** (standing elastic Mach characteristics).
 3. **Geometric Corner Singularities:** Near a sharp $270^\circ$ re-entrant die corner ($4:1$ contraction lip), stresses diverge algebraically as $r^{\lambda}$ as $r \to 0$, with the asymptotic UCM core singularity ($r^{-2/3}$) substantially steeper than the Newtonian Stokes singularity ($r^{-0.4555}$).
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
-- **Conceptual & Mathematical:** Derive the shifted stress tensor $\boldsymbol{\tau}_A = \boldsymbol{\tau} + (\eta_p/\lambda_1)\mathbf{I}$, distinguish **Hadamard loss of evolution** (time-dependent ill-posedness) from **steady change of type** (spatial ellipticity $\to$ hyperbolicity via $\det\boldsymbol{\tau}_B = (\det\boldsymbol{\tau}_A)(1 - M^2)$), and analyze inflow boundary compatibility using Gerritsma & Phillips's characteristic invariants $(W_1, W_2)$.
-- **Algorithmic:** Implement a root-finder for the transcendental **Dean–Montagnon / Moffatt Stokes corner eigenvalue equation** and evaluate the frame-invariant steady UCM vorticity symbol $\det(\boldsymbol{\tau}_B)$ and real characteristic slopes across arbitrary flow orientations.
+- **Conceptual & Mathematical:** Derive the shifted stress tensor $\boldsymbol{\tau}_A = \boldsymbol{\tau} + (\eta_p/\lambda_1)\mathbf{I}$, distinguish **conformation SPD admissibility** and **solvent-free Hadamard loss of evolution** ($\eta_s = 0$ vs. $\eta_s > 0$ dispersion) from **steady change of type** ($\det\boldsymbol{\tau}_B = (\det\boldsymbol{\tau}_A)(1 - M^2)$), and analyze inflow boundary compatibility using Gerritsma & Phillips's Sylvester quantities $(W_1, W_2)$.
+- **Algorithmic:** Implement a root-finder for the transcendental **Dean–Montagnon / Moffatt Stokes corner eigenvalue equation**, evaluate frozen transverse wave growth rates across $\eta_s = 0$ and $\eta_s > 0$, and compute the axis-rotation-invariant steady UCM vorticity symbol $\det(\boldsymbol{\tau}_B)$ and real characteristic slopes.
 - **Verification:** Verify computed corner exponents against **Owens & Phillips Table 3.1** (p. 68) and Hinch (1993) / Renardy (1995) asymptotics to machine precision ($< 10^{-12}$).""",
             ),
             (
@@ -52,8 +52,8 @@ Following **Owens & Phillips's convention** (footnote on p. 22: $(\nabla\mathbf{
 
 $$\overset{\nabla}{\boldsymbol{\tau}} \equiv \frac{\partial \boldsymbol{\tau}}{\partial t} + \mathbf{u}\cdot\nabla\boldsymbol{\tau} - (\nabla\mathbf{u})^T\boldsymbol{\tau} - \boldsymbol{\tau}(\nabla\mathbf{u}).$$
 
-### 2.2 Why $\boldsymbol{\tau}_A = \boldsymbol{\tau} + (\eta_p/\lambda_1)\mathbf{I}$ Must Stay Symmetric Positive Definite (SPD)
-In the UCM/Oldroyd-B constitutive equation, the velocity gradient $\nabla\mathbf{u}$ multiplies both the polymeric extra-stress $\boldsymbol{\tau}$ (on the left) and the isotropic modulus $\eta_p\mathbf{I}$ (on the right via $2\eta_p\mathbf{D}$). Defining the **shifted extra-stress tensor**
+### 2.2 SPD Conformation Admissibility vs. High-Frequency Dispersion ($\eta_s = 0$ vs. $\eta_s > 0$)
+Defining the **shifted extra-stress tensor**
 
 $$\boldsymbol{\tau}_A \equiv \boldsymbol{\tau} + \frac{\eta_p}{\lambda_1}\mathbf{I} = \frac{\eta_p}{\lambda_1}\mathbf{A},$$
 
@@ -61,68 +61,62 @@ where $\mathbf{A} = \langle \mathbf{Q}\mathbf{Q} \rangle / Q_{\text{eq}}^2$ is t
 
 $$\frac{\partial \boldsymbol{\tau}_A}{\partial t} + \mathbf{u}\cdot\nabla\boldsymbol{\tau}_A - (\nabla\mathbf{u})^T\boldsymbol{\tau}_A - \boldsymbol{\tau}_A(\nabla\mathbf{u}) = \frac{1}{\lambda_1}\left(\frac{\eta_p}{\lambda_1}\mathbf{I} - \boldsymbol{\tau}_A\right).$$
 
-- **Physical meaning:** Because $\mathbf{A} = \langle \mathbf{Q}\mathbf{Q} \rangle / Q_{\text{eq}}^2$ is a covariance matrix of dumbbell end-to-end vectors, $\mathbf{w}^T\mathbf{A}\mathbf{w} = \langle (\mathbf{w}\cdot\mathbf{Q})^2 \rangle / Q_{\text{eq}}^2 > 0$ for every non-zero vector $\mathbf{w} \in \mathbb{R}^d$. Exact smooth solutions starting from an SPD initial condition preserve $\boldsymbol{\tau}_A \succ 0$ for all time (Hulsen, 1990).
-- **Mathematical consequence (Dupret & Marchal, 1986; Joseph & Saut, 1986):** In an unsteady UCM fluid ($\eta_s = 0$), the 1D plane elastic shear-wave speed in unit direction $\mathbf{n}$ is $c_n = \sqrt{(\mathbf{n}^T\boldsymbol{\tau}_A\mathbf{n}) / \rho}$. If numerical errors ever drive $\mathbf{n}^T\boldsymbol{\tau}_A\mathbf{n} < 0$, the wave speed becomes purely imaginary, converting the local wave operator $\partial_{tt} u - c_n^2 \partial_{nn} u = 0$ into an elliptic backward-Cauchy operator $\partial_{tt} u + |c_n|^2 \partial_{nn} u = 0$. Short-wavelength modes $e^{ikx + \sigma t}$ then amplify at rate $\sigma = |c_n|\,k \to +\infty$ as $h \to 0$ (**Hadamard instability**).
+- **Physical admissibility (both UCM and Oldroyd-B):** Because $\mathbf{A} = \langle \mathbf{Q}\mathbf{Q} \rangle / Q_{\text{eq}}^2$ is a second-moment covariance matrix, $\mathbf{w}^T\mathbf{A}\mathbf{w} > 0$ for every non-zero $\mathbf{w} \in \mathbb{R}^d$. Exact smooth solutions starting from an SPD initial condition preserve $\boldsymbol{\tau}_A \succ \mathbf{0}$ for all time (Hulsen, 1990).
+- **High-wavenumber PDE consequence (Dupret & Marchal, 1986; Joseph & Saut, 1986):** Linearizing a frozen transverse shear mode $\exp(s t + i k\,\mathbf{n}\cdot\mathbf{x})$ with normal shifted-stress component $A_{nn} = \mathbf{n}^T\boldsymbol{\tau}_A\mathbf{n}$ gives the dispersion relation:
+
+$$(\rho s + \eta_s k^2)\left(s + \frac{1}{\lambda_1}\right) + A_{nn} k^2 = 0.$$
+
+  - **Solvent-free UCM ($\eta_s = 0$):** When $A_{nn} < 0$, the roots satisfy $s \sim \pm\sqrt{|A_{nn}|/\rho}\,k \to +\infty$ as $k \to \infty$ (**Hadamard loss of evolution**—the initial-value problem becomes ill-posed).
+  - **Solvent-regularized Oldroyd-B ($\eta_s > 0$):** Parabolic solvent diffusion dominates as $k \to \infty$, so the slow root approaches $s \to -(1/\lambda_1 + A_{nn}/\eta_s)$ (bounded independently of $k$; e.g., $s \to -0.5$ when $\lambda_1 = \eta_s = 1$ and $A_{nn} = -0.5$). Thus `check_hadamard_stability` distinguishes `is_physically_admissible_spd` from high-wavenumber symbol growth.
 
 ### 2.3 Steady Inertial Change of Type in 2D UCM Flow (Joseph, Renardy & Saut, 1985)
-Set $\partial/\partial t = 0$ and $\eta_s = 0$ (steady 2D UCM flow). Taking the curl of the momentum equation eliminates pressure $p$, while differentiating the constitutive equation along streamlines expresses $\nabla\cdot\boldsymbol{\tau}$ in terms of second derivatives of vorticity $\omega = \partial_x v - \partial_y u$. As derived in **Owens & Phillips Section 3.3 (pp. 58–62)**, the principal second-order part of the steady vorticity PDE is governed by the symmetric $2\times 2$ tensor
+Set $\partial/\partial t = 0$ and $\eta_s = 0$ (steady 2D UCM flow). Eliminating pressure by taking the curl of momentum (**Owens & Phillips Section 3.3, pp. 58–62**), the principal second-order part of the steady vorticity PDE is governed by the symmetric $2\times 2$ tensor
 
 $$\boldsymbol{\tau}_B \equiv \rho\,\mathbf{u}\mathbf{u}^T - \boldsymbol{\tau}_A = \begin{pmatrix} \rho u^2 - \tau_{A,xx} & \rho u v - \tau_{A,xy} \\ \rho u v - \tau_{A,xy} & \rho v^2 - \tau_{A,yy} \end{pmatrix}, \qquad \tau_{B,xx}\frac{\partial^2 \omega}{\partial x^2} + 2\tau_{B,xy}\frac{\partial^2 \omega}{\partial x \partial y} + \tau_{B,yy}\frac{\partial^2 \omega}{\partial y^2} + \text{l.o.t.} = 0.$$
 
-The second-order operator $A \omega_{xx} + 2B \omega_{xy} + C \omega_{yy} = 0$ has discriminant $B^2 - AC = \tau_{B,xy}^2 - \tau_{B,xx}\tau_{B,yy} = -\det(\boldsymbol{\tau}_B)$. Whenever $\boldsymbol{\tau}_A \succ 0$, applying the matrix determinant lemma to $\boldsymbol{\tau}_B = -\boldsymbol{\tau}_A(\mathbf{I} - \rho\boldsymbol{\tau}_A^{-1}\mathbf{u}\mathbf{u}^T)$ in 2D yields an exact frame-invariant factorization for **arbitrary velocity and stress tensors** (including non-zero shear stress $\tau_{xy} \neq 0$):
+Whenever $\boldsymbol{\tau}_A \succ \mathbf{0}$ in 2D, the matrix determinant lemma yields an exact factorization **invariant under orthogonal rotation of the 2D spatial coordinate axes** for arbitrary velocity and shear pre-stress:
 
 $$\det(\boldsymbol{\tau}_B) = \det(\boldsymbol{\tau}_A)\,\left(1 - M^2\right), \qquad M \equiv \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}} = \frac{|\mathbf{u}|}{c_s(\hat{\mathbf{u}})}, \qquad c_s(\hat{\mathbf{u}}) \equiv \frac{1}{\sqrt{\rho\,\hat{\mathbf{u}}^T\boldsymbol{\tau}_A^{-1}\hat{\mathbf{u}}}}.$$
 
-Notice two special cases:
-- When $\boldsymbol{\tau}_A$ is **principal along $\mathbf{u} = (U, 0)$** ($\tau_{xy} = 0$), $(\boldsymbol{\tau}_A^{-1})_{xx} = 1/\tau_{A,xx}$, so $c_s = \sqrt{\tau_{A,xx}/\rho}$ and $M = U / \sqrt{\tau_{A,xx}/\rho}$. If the base state is unstressed ($\tau_{xx} = 0 \implies \tau_{A,xx} = \eta_p/\lambda_1$), $M^2 = \rho U^2 \lambda_1 / \eta_p = Re \cdot We$, giving $M = \sqrt{Re \cdot We}$.
-- When **shear pre-stress is present** ($\tau_{xy} \neq 0$) along $\mathbf{u} = (U, 0)$, $(\boldsymbol{\tau}_A^{-1})_{xx} = \tau_{A,yy} / \det\boldsymbol{\tau}_A$, so the effective sonic threshold speed is $c_s = \sqrt{\det\boldsymbol{\tau}_A / (\rho\,\tau_{A,yy})} = \sqrt{(\tau_{A,xx} - \tau_{xy}^2/\tau_{A,yy})/\rho}$, ensuring $M < 1 \iff \det(\boldsymbol{\tau}_B) > 0$ identically.
-
-Classification across $M$:
-- **$M < 1$ ($\det\boldsymbol{\tau}_B > 0$ — Subcritical / Elliptic):** Vorticity disturbances influence the domain upstream and downstream smoothly.
+- **$M < 1$ ($\det\boldsymbol{\tau}_B > 0$ — Subcritical / Elliptic):** Smooth upstream and downstream vorticity influence.
 - **$M = 1$ ($\det\boldsymbol{\tau}_B = 0$ — Sonic / Parabolic):** Critical transition locus.
-- **$M > 1$ ($\det\boldsymbol{\tau}_B < 0$ — Supercritical / Hyperbolic):** Two real vorticity characteristic families emerge, solving $\tau_{B,xx}\,dy^2 - 2\tau_{B,xy}\,dx\,dy + \tau_{B,yy}\,dx^2 = 0$ (reducing for $\mathbf{u}=(U,0)$ and isotropic $\boldsymbol{\tau}_A$ to $dy/dx = \pm 1/\sqrt{M^2 - 1}$, analogous to Prandtl–Glauert Mach lines).
+- **$M > 1$ ($\det\boldsymbol{\tau}_B < 0$ — Supercritical / Hyperbolic):** Two real vorticity characteristic families solving $\tau_{B,xx}\,dy^2 - 2\tau_{B,xy}\,dx\,dy + \tau_{B,yy}\,dx^2 = 0$.
 
-### 2.4 Gerritsma–Phillips Characteristic Invariants & Qualified Inflow Boundary Conditions
-Even in creeping flow ($Re = 0$, $M = 0$), the constitutive subsystem remains hyperbolic with doubly degenerate streamline characteristics. **Gerritsma & Phillips (1997, 2001, 2008)** (Owens & Phillips Sec. 3.4, pp. 62–66) analyzed compatibility conditions for the UCM system using a unit vector $\boldsymbol{\xi}$ transverse to the boundary, highlighting the positive-definiteness invariants
+### 2.4 Gerritsma–Phillips Characteristic Quantities & Qualified Inflow Compatibility
+In 2D UCM flow, **Gerritsma & Phillips (2001, 2008)** (Owens & Phillips Sec. 3.4, pp. 62–66) analyze characteristic compatibility using a unit vector $\boldsymbol{\xi}$ transverse to the boundary and the Sylvester quantities
 
 $$W_1 = \det(\boldsymbol{\tau}_A), \qquad W_2 = \boldsymbol{\xi}^T\boldsymbol{\tau}_A\boldsymbol{\xi}.$$
 
-How many inflow boundary conditions should be prescribed at an inlet ($\mathbf{u}\cdot\mathbf{n} < 0$)? The answer depends carefully on the PDE regime:
-- **Oldroyd-B ($\beta > 0$, creeping or inertial):** The Newtonian solvent viscosity $\eta_s\nabla^2\mathbf{u}$ keeps the velocity operator elliptic (requiring $\mathbf{u}$ on $\partial\Omega$), while all 3 independent 2D polymeric stress components $(\tau_{xx}, \tau_{xy}, \tau_{yy})$ convect inward along incoming streamlines and are prescribed at inflow.
-- **UCM ($\beta = 0$):** Without $\eta_s\nabla^2\mathbf{u}$, velocity and stress gradients couple directly in the principal symbol. In unsteady wave propagation (Gerritsma & Phillips, 2001, 2008) and steady subcritical ($M < 1$) inflow where $\mathbf{u}$ is already prescribed on the boundary, one characteristic wave family propagates *upstream* out of the domain while streamline invariants convect *inward*; prescribing all velocity and all three stress components independently without satisfying the outgoing compatibility relation can therefore over-determine the boundary and induce an artificial inflow layer (Renardy, 1985; Owens & Phillips Sec. 3.4).
+At an inlet ($\mathbf{u}\cdot\mathbf{n} < 0$), Oldroyd-B ($\beta > 0$) retains elliptic velocity diffusion and convects all three 2D extra-stress components along incoming streamlines. In solvent-free UCM ($\beta = 0$), velocity and stress gradients couple in the principal symbol: incoming elastic shear waves and outgoing characteristic compatibility govern how many independent stress combinations can be prescribed alongside velocity without creating an artificial boundary layer (Renardy, 1985; Gerritsma & Phillips, 2001, 2008).
 
 ### 2.5 Re-Entrant $270^\circ$ Corner Singularities (Owens & Phillips Sec. 3.5 & Table 3.1)
-Near a sharp re-entrant corner of interior fluid angle $\theta_0 = 3\pi/2$ ($270^\circ$), a separable Stokes streamfunction $\psi(r, \theta) \sim r^{\alpha + 1} f(\theta)$ gives velocity $|\mathbf{u}| \sim r^\alpha$, strain rate $|\mathbf{D}| \sim r^{\alpha - 1}$, and Newtonian stress $|\boldsymbol{\tau}| \sim r^{\alpha - 1}$. Enforcing no-slip on $\theta = \pm \theta_0/2$ yields the **Dean & Montagnon (1949) / Moffatt (1964) eigenvalue equation** for symmetric modes:
+Near a sharp re-entrant corner of interior fluid angle $\theta_0 = 3\pi/2$ ($270^\circ$), a separable Stokes streamfunction $\psi(r, \theta) \sim r^{\alpha + 1} f(\theta)$ gives $|\mathbf{u}| \sim r^\alpha$ and Newtonian stress $|\boldsymbol{\tau}| \sim r^{\alpha - 1}$, where symmetric modes satisfy the **Dean & Montagnon (1949) / Moffatt (1964) eigenvalue equation**:
 
 $$\sin(\alpha \theta_0) + \alpha \sin(\theta_0) = 0 \quad \xrightarrow{\theta_0 = 3\pi/2} \quad \sin\!\left(\frac{3\pi\alpha}{2}\right) - \alpha = 0.$$
 
-- **Newtonian Stokes flow (Table 3.1, p. 68):** The smallest root giving finite velocity ($\alpha > 1/2$) is $\alpha_1 = 0.5444837368\dots$, yielding $\boldsymbol{\tau} \sim r^{-0.4555}$ (square-integrable in 2D since $\int_0^R (r^{-0.4555})^2 r\,dr < \infty$).
-- **Viscoelastic UCM flow (Hinch, 1993; Renardy, 1995 — O&P p. 70):** Near the corner, upper-convected stretching dominates relaxation, so $\boldsymbol{\tau}_A$ stretches affinely along streamlines ($\psi \sim r^{14/9}$ in the core matched to an upstream viscometric wall layer), producing $\boldsymbol{\tau} \sim r^{-2/3}$. While $\boldsymbol{\tau} \in L^2$ still holds ($\int_0^R r^{-4/3} r\,dr < \infty$), its gradient $\nabla\boldsymbol{\tau} \sim r^{-5/3}$ is not square-integrable, degrading standard $H^1$ finite-element convergence near sharp corners.
+- **Newtonian Stokes flow (Table 3.1, p. 68):** $\alpha_1 = 0.5444837368\dots \implies \boldsymbol{\tau} \sim r^{-0.4555}$.
+- **Viscoelastic UCM core asymptote (Hinch, 1993; Renardy, 1995 — O&P p. 70):** Upper-convected affine stretching along streamlines ($\psi \sim r^{14/9}$) produces $\boldsymbol{\tau} \sim r^{-2/3}$.
 
 | Symbol | Physical Meaning | Definition / Units |
 | :--- | :--- | :--- |
 | $\boldsymbol{\tau}_A$ | Shifted conformation-proportional stress tensor | $\boldsymbol{\tau} + (\eta_p/\lambda_1)\mathbf{I}$ $[\text{Pa}]$ |
 | $\boldsymbol{\tau}_B$ | Steady 2D inertial UCM vorticity-operator tensor | $\rho\mathbf{u}\mathbf{u}^T - \boldsymbol{\tau}_A$ $[\text{Pa}]$ |
-| $c_s(\hat{\mathbf{u}}), M$ | Directional sonic speed & frame-invariant Mach number | $c_s = (\rho\,\hat{\mathbf{u}}^T\boldsymbol{\tau}_A^{-1}\hat{\mathbf{u}})^{-1/2}$, $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ $[-]$ |
-| $W_1, W_2$ | Gerritsma–Phillips SPD/characteristic invariants | $\det(\boldsymbol{\tau}_A)$ $[\text{Pa}^2]$, $\boldsymbol{\xi}^T\boldsymbol{\tau}_A\boldsymbol{\xi}$ $[\text{Pa}]$ |
+| $c_s(\hat{\mathbf{u}}), M$ | Directional sonic speed & axis-rotation-invariant Mach number | $c_s = (\rho\,\hat{\mathbf{u}}^T\boldsymbol{\tau}_A^{-1}\hat{\mathbf{u}})^{-1/2}$, $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ $[-]$ |
+| $W_1, W_2$ | Gerritsma–Phillips Sylvester quantities | $\det(\boldsymbol{\tau}_A)$ $[\text{Pa}^2]$, $\boldsymbol{\xi}^T\boldsymbol{\tau}_A\boldsymbol{\xi}$ $[\text{Pa}]$ |
 | $\alpha$ | Re-entrant corner velocity exponent ($\psi \sim r^{\alpha+1}$) | $\boldsymbol{\tau}_{\text{Stokes}} \sim r^{\alpha-1}$ $[-]$ |""",
             ),
             (
                 "md",
-                r"""## 3. Inside the Algorithm: Root-Finding for Corner Eigenvalues & Frame-Invariant Symbol Classification
+                r"""## 3. Inside the Algorithm: Root-Finding, Dispersion Symbols & Rotation-Invariant Classification
 
-Before calling `op_computational_rheology`, we construct the core diagnostics directly:
-
-1. **Bracketing & Bisection for the Stokes Corner Eigenvalue:**
-   - We seek the leading physical root $\alpha \in (0.5, 1.0)$ of $g(\alpha) = \sin(3\pi\alpha/2) - \alpha = 0$. At $\alpha = 0.5$, $g(0.5) = \frac{\sqrt{2}}{2} - 0.5 \approx +0.2071 > 0$, while at $\alpha = 0.9$, $g(0.9) \approx -1.791 < 0$.
-   - Because $g(\alpha)$ is smooth and strictly decreasing on $[0.501, 0.999]$, 60 steps of bisection shrink the bracket by $2^{-60} \approx 8.7 \times 10^{-19}$ (full IEEE-754 float64 precision). In the package (`solve_stokes_corner_eigenvalue`), `scipy.optimize.brentq` generalizes this to arbitrary opening angles $\theta_0 \in (\pi, 2\pi]$.
-2. **Evaluating $\boldsymbol{\tau}_A$, Hadamard SPD Status, and $\det(\boldsymbol{\tau}_B)$:**
-   - Given a local state $(u, v, \tau_{xx}, \tau_{xy}, \tau_{yy})$, we form $\boldsymbol{\tau}_A = \boldsymbol{\tau} + (\eta_p/\lambda_1)\mathbf{I}$ and compute its symmetric eigenvalues via `np.linalg.eigvalsh`.
-   - Next, we evaluate $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ (when $\boldsymbol{\tau}_A \succ 0$) and $\det(\boldsymbol{\tau}_B)$ against a scale-aware tolerance. In the hyperbolic regime ($\det(\boldsymbol{\tau}_B) < 0$), solving the homogeneous quadratic form $\tau_{B,xx}\,dy^2 - 2\tau_{B,xy}\,dx\,dy + \tau_{B,yy}\,dx^2 = 0$ handles oblique or vertical characteristic lines ($\tau_{B,xx} = 0$, slope $\pm\infty$) without overflow.
+Before calling `op_computational_rheology`, we inspect the three core calculations:
+1. **Bracketing & Bisection for the Stokes Corner Eigenvalue:** On $[0.501, 0.999]$, $g(\alpha) = \sin(3\pi\alpha/2) - \alpha$ is smooth and strictly decreasing, so 60 bisection iterations reach IEEE-754 float64 precision (`solve_stokes_corner_eigenvalue` uses `scipy.optimize.brentq`).
+2. **Admissibility vs. Solvent-Regularized Dispersion (`check_hadamard_stability`, `transverse_wave_dispersion_rates`):** Evaluates symmetric eigenvalues of $\boldsymbol{\tau}_A$ for `is_physically_admissible_spd` and solves $(\rho s + \eta_s k^2)(s + 1/\lambda_1) + A_{nn} k^2 = 0$ to contrast unbounded $k \to \infty$ UCM growth ($\eta_s = 0$) against bounded Oldroyd-B damping ($\eta_s > 0$).
+3. **Steady 2D Vorticity Symbol (`steady_ucm_change_of_type`):** Evaluates $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ and $\det(\boldsymbol{\tau}_B)$ with a scale-relative tolerance, handling vertical characteristic lines ($\tau_{B,xx} = 0$, slope $\infty$) cleanly.
 
 > **Numerical Watch-Outs:**
-> - **Isolating the physical corner root:** For *antisymmetric* modes ($\sin(\alpha\theta_0) - \alpha\sin\theta_0 = 0$), $\alpha = 1$ is always a trivial root corresponding to rigid-body motion with zero stress singularity. Bracketing inside $(0.501, 0.999)$ isolates the leading singular symmetric mode ($\alpha_1 = 0.544484$).
-> - **2D determinant sign invariance:** Replacing $\boldsymbol{\tau}_B = \rho\mathbf{u}\mathbf{u}^T - \boldsymbol{\tau}_A$ by $-\boldsymbol{\tau}_B = \boldsymbol{\tau}_A - \rho\mathbf{u}\mathbf{u}^T$ leaves $\det(-\boldsymbol{\tau}_B) = (-1)^2\det(\boldsymbol{\tau}_B) = +\det(\boldsymbol{\tau}_B)$ unchanged in 2D, so $\det(\boldsymbol{\tau}_B) > 0$ is elliptic and $\det(\boldsymbol{\tau}_B) < 0$ is hyperbolic under either sign convention.""",
+> - **Isolating the singular corner mode:** Bracketing inside $(0.501, 0.999)$ excludes the trivial rigid-body antisymmetric root $\alpha = 1$.
+> - **Admissibility is stricter than high-$k$ boundedness:** Even when $\eta_s > 0$ prevents $k \to \infty$ Hadamard blow-up in a linearized frozen-coefficient symbol, a negative conformation eigenvalue ($A_{nn} < 0$) still violates polymer physics and corrupts nonlinear time integration.""",
             ),
             (
                 "code",
@@ -138,11 +132,12 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
     )
 
 import op_computational_rheology as opcr
 
+print(f"Loaded op_computational_rheology v{opcr.__version__}")
 opcr.set_plot_style()
 
 # Step 1: Transparent from-scratch bisection for sin(3*pi*alpha/2) - alpha = 0 on [0.501, 0.999]
@@ -163,6 +158,12 @@ print(f"From-scratch bisection alpha_1 = {alpha_scratch:.12f}  (O&P Table 3.1: 0
 print(f"Package brentq solver alpha_1  = {alpha_pkg:.12f}")
 print(f"Newtonian Stokes stress ~ r^({alpha_pkg - 1.0:.6f})  vs.  UCM core stress ~ r^({-2/3:.6f})")
 
+# Step 2: Contrast solvent-free UCM Hadamard growth vs solvent-regularized Oldroyd-B at A_nn = -0.5
+for eta_s_val in (0.0, 1.0):
+    g10 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=eta_s_val, k=10.0)["max_growth_rate"]
+    g100 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=eta_s_val, k=100.0)["max_growth_rate"]
+    print(f"Inadmissible A_nn = -0.5 (eta_s = {eta_s_val:.1f}): max Re(s) at k=10 is {g10:+.4f}, at k=100 is {g100:+.4f}")
+
 assert np.isclose(alpha_scratch, opcr.STOKES_CORNER_ALPHA, atol=1e-12)
 assert np.isclose(alpha_pkg, opcr.STOKES_CORNER_ALPHA, atol=1e-12)""",
             ),
@@ -171,23 +172,17 @@ assert np.isclose(alpha_pkg, opcr.STOKES_CORNER_ALPHA, atol=1e-12)""",
                 r"""## 4. Simulation, Visualization & Benchmark Verification
 
 We now test both transitions quantitatively against closed-form expressions:
-1. **Inertial Change of Type Sweep:** Fix $\rho = 1$, $\eta_p = 1$, $\lambda_1 = 1$, and zero base extra-stress ($\boldsymbol{\tau} = \mathbf{0} \implies \boldsymbol{\tau}_A = \mathbf{I}$, elastic shear-wave speed $c_s = 1\text{ m/s}$). Sweeping horizontal velocity $U \in [0.1, 2.2]$ sweeps $M = U/c_s$ across the sonic line $M = 1$. At $M = 1.5$, the exact characteristic slope is $|dy/dx| = 1/\sqrt{M^2 - 1} = 1/\sqrt{1.25} \approx 0.894427$. We also verify exact $45^\circ$ frame-rotation invariance when $\mathbf{u} = (1, 1)$ ($|\mathbf{u}| = \sqrt{2}$, $M = \sqrt{2}$), where the two Mach lines rotate to horizontal ($0^\circ$, slope $0$) and vertical ($90^\circ$, slope $\infty$).
-2. **Hadamard SPD Check & Schematic Corner Field:** We test a physically admissible sheared conformation ($\tau_{xx} = 1.2, \tau_{xy} = 0.4, \tau_{yy} = 0.1$) against an unphysical compressive state ($\tau_{xx} = -1.4 < -\eta_p/\lambda_1 = -1.0$), and plot the exact Dean–Montagnon Newtonian Stokes corner streamlines alongside an asymptotic $r^{-2/3}$ UCM stress schematic.""",
+1. **Inertial Change of Type Sweep:** Fix $\rho = 1$, $\eta_p = 1$, $\lambda_1 = 1$, and zero base extra-stress ($\boldsymbol{\tau} = \mathbf{0} \implies \boldsymbol{\tau}_A = \mathbf{I}$, elastic shear-wave speed $c_s = 1\text{ m/s}$). Sweeping horizontal velocity $U \in [0.1, 2.2]$ sweeps $M = U/c_s$ across the sonic line $M = 1$. At $M = 1.5$, $|dy/dx| = 1/\sqrt{M^2 - 1} = 1/\sqrt{1.25} \approx 0.894427$, and under a $45^\circ$ rotation of spatial axes ($\mathbf{u} = (1, 1)$, $M = \sqrt{2}$), the Mach lines align with $0^\circ$ and $90^\circ$.
+2. **Admissibility vs. Solvent Regularization & Schematic Corner Field:** We check both `is_physically_admissible_spd` and `is_ucm_evolutionary`, and plot the exact Dean–Montagnon Newtonian Stokes corner streamlines alongside an explicitly labelled asymptotic $r^{-2/3}$ UCM stress schematic.""",
             ),
             (
                 "code",
-                r"""# Sweep viscoelastic Mach number M across subcritical (M < 1) and supercritical (M > 1) regimes
-M_grid = np.linspace(0.1, 2.2, 200)
-det_B = []
-for m_val in M_grid:
-    info = opcr.steady_ucm_change_of_type(
-        u=float(m_val), v=0.0, tau_xx=0.0, tau_xy=0.0, tau_yy=0.0, rho=1.0, eta_p=1.0, lam=1.0
-    )
-    det_B.append(info["det_tau_B"])
+                r"""M_grid = np.linspace(0.1, 2.2, 200)
+det_B = np.array([
+    opcr.steady_ucm_change_of_type(float(m_val), 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)["det_tau_B"]
+    for m_val in M_grid
+])
 
-det_B = np.array(det_B)
-
-# Quantitative verification at subcritical M = 0.5, supercritical M = 1.5, and 45-degree rotated u = (1, 1)
 sub = opcr.steady_ucm_change_of_type(0.5, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
 sup = opcr.steady_ucm_change_of_type(1.5, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
 rot = opcr.steady_ucm_change_of_type(1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
@@ -200,20 +195,20 @@ assert np.isclose(abs(sup["characteristic_slopes"][1]), exact_slope_15, atol=1e-
 assert np.isclose(rot["viscoelastic_mach"], np.sqrt(2.0), atol=1e-12)
 assert rot["characteristic_angles_deg"] == (0.0, 90.0)
 
-# Verify Hadamard SPD criterion and Gerritsma-Phillips invariants (W_1, W_2)
 tau_valid = np.array([[1.2, 0.4], [0.4, 0.1]])
-tau_bad = np.array([[-1.4, 0.0], [0.0, 0.1]])
-assert opcr.check_hadamard_stability(tau_valid, 1.0, 1.0)["is_evolutionary"]
-assert not opcr.check_hadamard_stability(tau_bad, 1.0, 1.0)["is_evolutionary"]
+tau_bad = np.array([[-1.5, 0.0], [0.0, 0.1]])
+chk_ucm = opcr.check_hadamard_stability(tau_bad, 1.0, 1.0, eta_s=0.0)
+chk_ob = opcr.check_hadamard_stability(tau_bad, 1.0, 1.0, eta_s=1.0)
+assert opcr.check_hadamard_stability(tau_valid, 1.0, 1.0)["is_physically_admissible_spd"]
+assert (not chk_ucm["is_physically_admissible_spd"]) and (not chk_ucm["is_ucm_evolutionary"])
+assert (not chk_ob["is_physically_admissible_spd"]) and chk_ob["max_transverse_growth_rate"] < 0.0
 w1, w2 = opcr.gerritsma_phillips_characteristics(tau_valid, 1.0, 1.0, np.array([0.0, 1.0]))
 assert np.isclose(w1, np.linalg.det(tau_valid + np.eye(2)), atol=1e-12)
 
-# Exact 270-degree Stokes corner streamfunction + asymptotic UCM r^(-2/3) stress schematic
 cf = opcr.reentrant_corner_flow_field(n_grid=160, extent=1.0)
 
 fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.1), gridspec_kw={"width_ratios": [1.0, 1.24, 1.0]})
 
-# Panel (a): Change of type determinant across viscoelastic Mach number M
 ax = axes[0]
 opcr.panel_label(ax, "a")
 ax.axhline(0.0, color=opcr.GREY_LIGHT, lw=0.9)
@@ -227,7 +222,6 @@ ax.set_ylabel(r"Symbol determinant $\det(\boldsymbol{\tau}_B)$ ($\mathrm{Pa}^2$)
 ax.set_title("Steady UCM change of type")
 ax.legend(loc="lower left", fontsize=7.8)
 
-# Panel (b): Exact Stokes corner streamlines & asymptotic UCM stress schematic
 ax = axes[1]
 opcr.panel_label(ax, "b")
 opcr.style_flow_axes(ax)
@@ -248,7 +242,6 @@ ax.set_ylabel("Coordinate $y / H$ (-)")
 ax.set_title(r"$270^\circ$ Stokes streamlines & UCM schematic")
 opcr.add_field_colorbar(ax, pcm, label=r"Schematic $\log_{10}|\boldsymbol{\tau}_{\mathrm{UCM}}|$ (-)")
 
-# Panel (c): Re-entrant 270-degree corner stress singularity scaling + slope triangles
 ax = axes[2]
 opcr.panel_label(ax, "c")
 r = np.geomspace(1e-3, 1.0, 120)
@@ -267,32 +260,32 @@ plt.show()""",
             (
                 "md",
                 r"""### How to Read Figure 1
-- **Panel (a) — Steady Inertial Change of Type:** The curve $\det(\boldsymbol{\tau}_B) = 1 - M^2$ separates two distinct regimes. In creeping polymer processing ($Re \sim 10^{-4}, We \sim 10 \implies M = \sqrt{Re\,We} \sim 0.03 \ll 1$), the flow remains deep inside the cyan elliptic region. In high-speed dilute polymer flows or inertial microfluidics ($M > 1$), the vorticity equation crosses $M = 1$ into the orange hyperbolic zone, where central discretizations without upwinding cannot capture standing elastic Mach lines.
-- **Panel (b) — Exact Stokes Corner Streamlines & Asymptotic UCM Schematic:** The white contours plot the exact analytical Dean–Montagnon Newtonian Stokes eigenfunction ($\psi = r^{\alpha_1+1} f(\theta)$ satisfying no-slip on both walls of the $270^\circ$ wedge), while the background heatmap overlays a schematic illustration of the Hinch–Renardy $r^{-2/3}$ asymptotic UCM stress scaling (not a full 2D coupled UCM PDE solve).
-- **Panel (c) — Asymptotic Corner Stress Divergence:** On doubly logarithmic axes, the slope triangles compare Stokes ($-0.456$) with the UCM core asymptote ($-2/3$). At $r/H = 10^{-3}$, Newtonian stress scales by $(10^{-3})^{-0.4555} \approx 23\times$, whereas the UCM core asymptote scales by $(10^{-3})^{-2/3} = 100\times$.""",
+- **Panel (a) — Steady Inertial Change of Type:** The curve $\det(\boldsymbol{\tau}_B) = 1 - M^2$ separates the subcritical elliptic regime ($M < 1$, typical of creeping polymer processing where $Re \ll 1$) from the supercritical hyperbolic regime ($M > 1$, where standing elastic Mach characteristics emerge in solvent-free UCM flow).
+- **Panel (b) — Exact Stokes Corner Streamlines & Asymptotic UCM Schematic:** White contours plot the exact analytical Dean–Montagnon Newtonian Stokes eigenfunction ($\psi = r^{\alpha_1+1} f(\theta)$ satisfying no-slip on both walls of the $270^\circ$ wedge), while the background heatmap overlays a schematic illustration of the Hinch–Renardy $r^{-2/3}$ asymptotic UCM stress scaling (not a coupled 2D viscoelastic PDE solve).
+- **Panel (c) — Asymptotic Corner Stress Divergence:** Slope triangles compare the Newtonian Stokes singularity ($-0.456$) against the UCM core asymptote ($-2/3$).""",
             ),
             (
                 "md",
                 r"""## 5. Conceptual Exploration & Self-Check Questions
 
-- **Why $\beta > 0$ (Oldroyd-B) prevents steady vorticity change of type:** Adding any Newtonian solvent viscosity $\eta_s > 0$ introduces a third-order vorticity diffusion term $\eta_s \nabla^2\omega$ (fourth-order streamfunction biharmonic $\eta_s\nabla^4\psi$). Because PDE type is determined strictly by the **highest-order derivatives**, the viscous operator keeps the velocity–vorticity subsystem formally elliptic at all $M$, although for $\beta \ll 1$ singular-perturbation internal layers of thickness $O(\sqrt{\beta})$ still resemble regularized elastic Mach fronts.
-- **Connection to Log-Conformation (Fattal & Kupferman, 2004):** Parameterizing $\boldsymbol{\Psi} = \ln\mathbf{A}$ ensures $\mathbf{A} = \exp(\boldsymbol{\Psi}) \succ 0$ for every real symmetric polynomial interpolant $\boldsymbol{\Psi}_h$, preserving the Hadamard evolutionary condition algebraically.
+- **Why $\beta > 0$ (Oldroyd-B) alters both steady change of type and high-$k$ frozen dispersion:** Adding Newtonian solvent viscosity $\eta_s > 0$ introduces a higher-order viscous diffusion operator $\eta_s \nabla^2\mathbf{u}$, keeping the velocity–vorticity subsystem formally elliptic in steady flow and bounding the linearized high-$k$ growth rate in $(\rho s + \eta_s k^2)(s + 1/\lambda_1) + A_{nn} k^2 = 0$, while $\boldsymbol{\tau}_A \succ \mathbf{0}$ remains essential for physical conformation positivity.
+- **Connection to Log-Conformation (Fattal & Kupferman, 2004):** Parameterizing $\boldsymbol{\Psi} = \ln\mathbf{A}$ enforces $\mathbf{A} = \exp(\boldsymbol{\Psi}) \succ \mathbf{0}$ algebraically for every real symmetric polynomial interpolant.
 
-> **Self-Check Question 1:** Can Hadamard instability occur in creeping flow ($Re = 0$, so $M = 0$ identically)?
+> **Self-Check Question 1:** Does a negative eigenvalue of $\boldsymbol{\tau}_A$ produce unbounded $k \to \infty$ growth rates in both UCM ($\eta_s = 0$) and Oldroyd-B ($\eta_s > 0$)?
 >
-> **Answer:** Yes. Steady change of type requires inertia ($M > 1$), whereas **Hadamard loss of evolution** occurs whenever numerical approximation errors violate $\boldsymbol{\tau}_A \succ 0$ (for example, polynomial undershoot inside a steep stress boundary layer at $Re = 0$).
+> **Answer:** No. Losing $\boldsymbol{\tau}_A \succ \mathbf{0}$ violates physical conformation positivity in both models, so `is_physically_admissible_spd` is `False` for both. However, unbounded short-wave growth $\operatorname{Re}(s) \propto k \to +\infty$ (**Hadamard loss of evolution**) is specific to the solvent-free UCM symbol ($\eta_s = 0$); when $\eta_s > 0$, parabolic solvent diffusion bounds $\operatorname{Re}(s)$ as $k \to \infty$ (Joseph & Saut, 1986).
 
-> **Self-Check Question 2:** In simple shear flow along $x$, $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2 > 0$ and $\tau_{xy} = \eta_p\dot{\gamma} \neq 0$. How does shear pre-stress alter the sonic threshold speed $c_s$ and viscoelastic Mach number $M$?
+> **Self-Check Question 2:** In simple shear flow along $x$, $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2 > 0$ and $\tau_{xy} = \eta_p\dot{\gamma} \neq 0$. How does shear pre-stress alter the sonic speed $c_s$ and viscoelastic Mach number $M$?
 >
-> **Answer:** From $\det(\boldsymbol{\tau}_B) = (\det\boldsymbol{\tau}_A)(1 - \rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u})$, for $\mathbf{u} = (U, 0)$ we have $(\boldsymbol{\tau}_A^{-1})_{xx} = \tau_{A,yy}/\det\boldsymbol{\tau}_A$. With $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2$, $\tau_{xy} = \eta_p\dot{\gamma}$, and $\tau_{yy} = 0$, $\det\boldsymbol{\tau}_A = (\eta_p/\lambda_1)^2(1 + 2\lambda_1^2\dot{\gamma}^2 - \lambda_1^2\dot{\gamma}^2) = (\eta_p/\lambda_1)^2(1 + \lambda_1^2\dot{\gamma}^2)$, so $c_s = \sqrt{(\eta_p/\lambda_1)(1 + \lambda_1^2\dot{\gamma}^2)/\rho}$ increases with shear rate, lowering $M = U/c_s$ and stabilizing ellipticity.""",
+> **Answer:** From $\det(\boldsymbol{\tau}_B) = (\det\boldsymbol{\tau}_A)(1 - \rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u})$, for $\mathbf{u} = (U, 0)$ we have $(\boldsymbol{\tau}_A^{-1})_{xx} = \tau_{A,yy}/\det\boldsymbol{\tau}_A$. With $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2$, $\tau_{xy} = \eta_p\dot{\gamma}$, and $\tau_{yy} = 0$, $\det\boldsymbol{\tau}_A = (\eta_p/\lambda_1)^2(1 + \lambda_1^2\dot{\gamma}^2)$, so $c_s = \sqrt{(\eta_p/\lambda_1)(1 + \lambda_1^2\dot{\gamma}^2)/\rho}$ increases with shear rate, lowering $M = U/c_s$ and stabilizing ellipticity.""",
             ),
             (
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Shear Pre-Stress Stabilization & Frame-Rotation Invariance:** Evaluate `opcr.steady_ucm_change_of_type` for $\mathbf{u} = (1.2, 0)$ ($\rho = \eta_p = \lambda_1 = 1$) first in an unstressed state ($\boldsymbol{\tau} = \mathbf{0}$) and then with steady simple-shear pre-stress $\tau_{xx} = 2\eta_p\lambda_1\dot{\gamma}^2 = 2$, $\tau_{xy} = \eta_p\dot{\gamma} = 1$, $\tau_{yy} = 0$ ($\dot{\gamma} = 1\text{ s}^{-1}$). Verify the exact identity $\det(\boldsymbol{\tau}_B) = \det(\boldsymbol{\tau}_A)(1 - M^2)$, confirm that shear tension raises $c_s$ from $1\text{ m/s}$ to $\sqrt{2}\text{ m/s}$ and switches the PDE from hyperbolic to elliptic, and verify that rotating both $\mathbf{u}$ and $\boldsymbol{\tau}$ by an arbitrary angle $\phi = 37^\circ$ leaves $M$ and $\det(\boldsymbol{\tau}_B)$ invariant to machine precision.
-2. **Corner Singularity Sweep Across Opening Angles:** Evaluate `opcr.solve_stokes_corner_eigenvalue(opening_angle)` across $\theta_0 \in [1.05\pi, 1.98\pi]$ ($189^\circ$ to $356.4^\circ$). Confirm quantitatively that the stress singularity disappears ($\alpha \to 1$, $\alpha - 1 \to 0$) as the wall flattens ($\theta_0 \to \pi$) and approaches the inverse-square-root crack/cusp limit ($\alpha \to 1/2$, $\boldsymbol{\tau} \sim r^{-1/2}$) as $\theta_0 \to 2\pi$.
-3. **Exact Hadamard Stability Boundary in Stress Space:** Consider a 2D polymeric stress state with $\tau_{xx} = 1.0\text{ Pa}$, $\tau_{yy} = -0.5\text{ Pa}$, and modulus $\eta_p/\lambda_1 = 1.0\text{ Pa}$. Derive analytically from $W_1 = \det(\boldsymbol{\tau}_A) > 0$ the exact maximum shear stress $|\tau_{xy}|_{\max}$ before Hadamard breakdown occurs, and verify your threshold numerically at $|\tau_{xy}| = 0.99$ vs. $1.01\text{ Pa}$.
+1. **Shear Pre-Stress Stabilization & Spatial Axis-Rotation Invariance:** Evaluate `opcr.steady_ucm_change_of_type` for $\mathbf{u} = (1.2, 0)$ ($\rho = \eta_p = \lambda_1 = 1$) first in an unstressed state ($\boldsymbol{\tau} = \mathbf{0}$) and then with steady simple-shear pre-stress $\tau_{xx} = 2$, $\tau_{xy} = 1$, $\tau_{yy} = 0$. Verify $\det(\boldsymbol{\tau}_B) = \det(\boldsymbol{\tau}_A)(1 - M^2)$ and confirm that rotating the 2D coordinate axes by $\phi = 37^\circ$ leaves $M$ and $\det(\boldsymbol{\tau}_B)$ invariant to machine precision.
+2. **Corner Singularity Sweep Across Opening Angles:** Evaluate `opcr.solve_stokes_corner_eigenvalue(opening_angle)` across $\theta_0 \in [1.05\pi, 1.98\pi]$ and confirm that $\alpha \to 1$ as $\theta_0 \to \pi$ and $\alpha \to 1/2$ as $\theta_0 \to 2\pi$.
+3. **Admissibility Boundary & Solvent-Regularized Dispersion:** For $\tau_{xx} = 1.0\text{ Pa}$, $\tau_{yy} = -0.5\text{ Pa}$, and $\eta_p/\lambda_1 = 1.0\text{ Pa}$, derive from $W_1 = \det(\boldsymbol{\tau}_A) > 0$ the exact admissibility threshold $|\tau_{xy}|_{\max} = 1.0\text{ Pa}$, and compare `transverse_wave_dispersion_rates` at $A_{nn} = -0.5, k \in \{10, 100\}$ for $\eta_s = 0$ vs. $\eta_s = 1$.
 
 ---
 **Worked Solutions:** [Chapter 1 Solutions](../../solutions/part1_pde_spectrum/01_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 2 — Ill-Posed Fredholm Inversion, Davies–Anderssen Localization & Fluid S1](02_spectrum_inversion_davies_anderssen.ipynb)""",
@@ -305,16 +298,12 @@ plt.show()""",
 
 **Parent Chapter:** [Chapter 1 — Quasilinear Viscoelastic PDEs, Inertial Change of Type & Characteristic Variables](../../notebooks/part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb)
 
-Below are the mathematical derivations and self-verifying Python solutions for Exercises 1–3.
-
 ---
 
-## Exercise 1 — Shear Pre-Stress Stabilization & Frame-Rotation Invariance
+## Exercise 1 — Shear Pre-Stress Stabilization & Spatial Axis-Rotation Invariance
 
 ### Mathematical Strategy
-For $\rho = 1$, $\eta_p = 1$, $\lambda_1 = 1$, and $\mathbf{u} = (1.2, 0)$:
-- **Unstressed state ($\boldsymbol{\tau} = \mathbf{0}$):** $\boldsymbol{\tau}_A = \mathbf{I}$, so $c_s = 1.0\text{ m/s}$, $M = 1.2 > 1$, and $\det(\boldsymbol{\tau}_B) = 1 - 1.44 = -0.44 < 0$ (**hyperbolic**).
-- **Sheared state ($\dot{\gamma} = 1\text{ s}^{-1} \implies \tau_{xx} = 2, \tau_{xy} = 1, \tau_{yy} = 0$):** Here $\boldsymbol{\tau}_A = \begin{pmatrix} 3 & 1 \\ 1 & 1 \end{pmatrix}$ has $\det(\boldsymbol{\tau}_A) = 2$ and $(\boldsymbol{\tau}_A^{-1})_{xx} = 1/2$. Notice that off-diagonal shear coupling $\tau_{xy} = 1$ makes the coupled sonic speed $c_s = 1/\sqrt{\rho(\boldsymbol{\tau}_A^{-1})_{xx}} = \sqrt{2} \approx 1.4142\text{ m/s}$ (distinct from the diagonal entry $\sqrt{\tau_{A,xx}/\rho} = \sqrt{3}$), giving $M = 1.2 / \sqrt{2} \approx 0.8485 < 1$ and $\det(\boldsymbol{\tau}_B) = \det(\boldsymbol{\tau}_A)(1 - M^2) = 2(1 - 0.72) = +0.56 > 0$ (**elliptic**). Under an orthogonal rotation $\mathbf{Q}(\phi)$, $\mathbf{u}' = \mathbf{Q}\mathbf{u}$ and $\boldsymbol{\tau}' = \mathbf{Q}\boldsymbol{\tau}\mathbf{Q}^T$ preserve $\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}$ and $\det(\boldsymbol{\tau}_B)$ identically.""",
+For $\rho = \eta_p = \lambda_1 = 1$ and $\mathbf{u} = (1.2, 0)$: unstressed $\boldsymbol{\tau} = \mathbf{0}$ gives $M = 1.2 > 1$ ($\det\boldsymbol{\tau}_B = -0.44$, hyperbolic), whereas simple-shear pre-stress ($\tau_{xx} = 2, \tau_{xy} = 1, \tau_{yy} = 0$) raises $c_s = \sqrt{2}\text{ m/s}$, lowering $M = 1.2/\sqrt{2} \approx 0.8485 < 1$ ($\det\boldsymbol{\tau}_B = +0.56$, elliptic). Orthogonal axis rotation $\mathbf{Q}(\phi)$ preserves $\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}$ and $\det(\boldsymbol{\tau}_B)$ identically.""",
             ),
             (
                 "code",
@@ -329,15 +318,15 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
     )
 
 import op_computational_rheology as opcr
 
+print(f"Loaded op_computational_rheology v{opcr.__version__}")
 info0 = opcr.steady_ucm_change_of_type(1.2, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
 info1 = opcr.steady_ucm_change_of_type(1.2, 0.0, 2.0, 1.0, 0.0, 1.0, 1.0, 1.0)
 
-# Orthogonal rotation by phi = 37 degrees
 phi = np.deg2rad(37.0)
 Q = np.array([[np.cos(phi), -np.sin(phi)], [np.sin(phi), np.cos(phi)]])
 u_rot = Q @ np.array([1.2, 0.0])
@@ -362,9 +351,7 @@ assert info0["pde_type"] == "hyperbolic" and info1["pde_type"] == "elliptic" """
                 r"""## Exercise 2 — Corner Singularity Sweep Across Opening Angles
 
 ### Mathematical Strategy
-For any non-convex fluid wedge $\theta_0 \in (\pi, 2\pi]$, $\sin(\alpha\theta_0) + \alpha\sin(\theta_0) = 0$:
-- As $\theta_0 \to \pi^+$ (flat wall), $\sin\theta_0 \to 0^-$, so $\sin(\alpha\pi) \to 0 \implies \alpha \to 1$ (zero stress singularity: $\alpha - 1 = 0$).
-- At $\theta_0 = 2\pi$ ($360^\circ$ thin plate / cusp), $\sin(2\pi\alpha) = 0 \implies \alpha = 1/2$, recovering the $\boldsymbol{\tau} \sim r^{-1/2}$ Stokes slit-tip singularity.""",
+For $\theta_0 \in (\pi, 2\pi]$, $\sin(\alpha\theta_0) + \alpha\sin(\theta_0) = 0$ decreases smoothly from $\alpha \to 1$ at a flat wall ($\theta_0 \to \pi^+$) to $\alpha = 1/2$ at a $360^\circ$ thin septum ($\theta_0 = 2\pi$).""",
             ),
             (
                 "code",
@@ -379,28 +366,29 @@ assert np.all(np.diff(alphas) < 0.0)""",
             ),
             (
                 "md",
-                r"""## Exercise 3 — Exact Hadamard Stability Boundary in Stress Space
+                r"""## Exercise 3 — Admissibility Boundary & Solvent-Regularized Dispersion
 
 ### Mathematical Strategy
-By Sylvester's criterion (and Gerritsma & Phillips's invariants), a $2\times 2$ real symmetric matrix $\boldsymbol{\tau}_A$ is SPD if and only if $\tau_{A,xx} > 0$, $\tau_{A,yy} > 0$, and $W_1 = \det(\boldsymbol{\tau}_A) = \tau_{A,xx}\tau_{A,yy} - \tau_{xy}^2 > 0$. Here $\tau_{A,xx} = 1.0 + 1.0 = 2.0\text{ Pa}$ and $\tau_{A,yy} = -0.5 + 1.0 = 0.5\text{ Pa}$, giving the exact hyperbolic stability threshold:
-
-$$|\tau_{xy}| < \sqrt{\tau_{A,xx}\,\tau_{A,yy}} = \sqrt{2.0 \times 0.5} = 1.0000\text{ Pa}.$$""",
+With $\tau_{A,xx} = 2.0\text{ Pa}$ and $\tau_{A,yy} = 0.5\text{ Pa}$, $W_1 = \det(\boldsymbol{\tau}_A) > 0 \iff |\tau_{xy}| < \sqrt{2.0 \times 0.5} = 1.0\text{ Pa}$. At $A_{nn} = -0.5$ ($\rho = \lambda_1 = 1$), $(\rho s + \eta_s k^2)(s + 1) - 0.5 k^2 = 0$ yields unbounded growth $\operatorname{Re}(s) \propto k$ at $\eta_s = 0$ ($6.589$ at $k=10$, $70.212$ at $k=100$) versus bounded negative rates at $\eta_s = 1$ ($-0.4975$ and $-0.5000$).""",
             ),
             (
                 "code",
-                r"""tau_A_xx = 1.0 + 1.0
-tau_A_yy = -0.5 + 1.0
-tau_xy_crit = np.sqrt(tau_A_xx * tau_A_yy)
-
+                r"""tau_xy_crit = np.sqrt((1.0 + 1.0) * (-0.5 + 1.0))
 below = opcr.check_hadamard_stability(np.array([[1.0, 0.99], [0.99, -0.5]]), 1.0, 1.0)
 above = opcr.check_hadamard_stability(np.array([[1.0, 1.01], [1.01, -0.5]]), 1.0, 1.0)
 
+r_ucm_10 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=0.0, k=10.0)["max_growth_rate"]
+r_ucm_100 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=0.0, k=100.0)["max_growth_rate"]
+r_ob_10 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=1.0, k=10.0)["max_growth_rate"]
+r_ob_100 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=1.0, k=100.0)["max_growth_rate"]
+
 print(f"Exact critical |tau_xy|_max = {tau_xy_crit:.4f} Pa")
-print(f"At |tau_xy|=0.99: min_eig = {below['min_eigenvalue']:+.4f} -> evolutionary = {below['is_evolutionary']}")
-print(f"At |tau_xy|=1.01: min_eig = {above['min_eigenvalue']:+.4f} -> evolutionary = {above['is_evolutionary']}")
+print(f"UCM (eta_s=0) growth at k=10, 100     : {r_ucm_10:+.3f}, {r_ucm_100:+.3f}")
+print(f"Oldroyd-B (eta_s=1) rate at k=10, 100 : {r_ob_10:+.4f}, {r_ob_100:+.4f}")
 
 assert np.isclose(tau_xy_crit, 1.0, atol=1e-12)
-assert below["is_evolutionary"] and (not above["is_evolutionary"])""",
+assert below["is_physically_admissible_spd"] and (not above["is_physically_admissible_spd"])
+assert r_ucm_100 > 9.0 * r_ucm_10 and r_ob_100 < -0.49""",
             ),
         ],
     },
@@ -419,78 +407,60 @@ assert below["is_evolutionary"] and (not above["is_evolutionary"])""",
 
 **Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 4, Sections 4.2–4.5 & Table 4.1**)  
 **Prerequisites:** Linear viscoelasticity ($G'(\omega), G''(\omega)$, Maxwell model), singular value decomposition (SVD), nonlinear least squares, and [Chapter 1](01_pde_change_of_type_characteristics.ipynb)  
-**Estimated Study Time:** 60–75 minutes
+**Estimated Study Time:** 65–80 minutes
 
 ---
 
 ## 1. Context, Motivation & Learning Objectives
 
-Before simulating a polymer melt or Boger solution in a complex geometry, a computational rheologist must extract discrete constitutive modes $(\lambda_k, g_k)$—or the continuous relaxation spectrum $H(\lambda)$—from small-amplitude oscillatory shear (SAOS) rheometry data $G'(\omega_i), G''(\omega_i)$. Discretizing the linear viscoelastic integral on 50 relaxation times and calling unregularized `np.linalg.lstsq` produces wild alternating oscillations of $\pm 10^6\text{ Pa}$ in $H(\lambda)$, even when experimental noise is below $0.5\%$.
+Before simulating a polymer melt or Boger solution in a complex geometry, a computational rheologist must extract discrete constitutive modes $(\lambda_k, g_k)$—or a continuous relaxation spectrum $H(\lambda)$—from small-amplitude oscillatory shear (SAOS) data $G'(\omega_i), G''(\omega_i)$. Discretizing the linear viscoelastic integral on 65 relaxation times and calling unregularized least squares produces wild alternating oscillations of $\pm 10^6\text{ Pa}$ in $H(\lambda)$, even under $1\%$ noise.
 
-Owens & Phillips (Chapter 4) analyze why: recovering $H(\lambda)$ from $G'(\omega)$ and $G''(\omega)$ is a **Fredholm integral equation of the first kind** with an analytic smoothing kernel. Such operators exhibit **exponentially decaying singular values**, making direct inversion **Hadamard ill-posed** (violating continuous dependence on data). Reliable spectrum recovery combines two mathematical results:
-1. **Tikhonov Regularization + Generalized Cross-Validation (GCV):** Penalizing discrete second derivatives $\|\mathbf{L}_2\mathbf{h}\|_2^2$ attenuates noise-dominated singular modes automatically without requiring an external estimate of the measurement variance.
-2. **Davies & Anderssen (1997) Sampling Localization Theorem:** Even under optimal regularization, data measured over a finite frequency window $[\omega_{\min}, \omega_{\max}]$ cannot localize relaxation times all the way out to $1/\omega_{\max}$ and $1/\omega_{\min}$; kernel spread trims $\pi / (2\ln 10) \approx 0.682$ decades off each end of the naive reciprocal range.
+Owens & Phillips (Chapter 4) show why: recovering $H(\lambda)$ from $G'(\omega), G''(\omega)$ is a **Fredholm integral equation of the first kind** with an analytic smoothing kernel whose singular values decay exponentially. Even more importantly for scientific practice, **a plausible-looking regularized curve on a single noise seed is not an identified material property**:
+1. **Full-Pipeline GCV Sensitivity & Nonnegativity ($H(\lambda) \ge 0$):** Unconstrained 2nd-order smoothness Tikhonov regularization permits unphysical negative spectrum lobes ($H(\lambda_j) < 0$), and re-selecting the Generalized Cross-Validation (GCV) minimum across independent $1\%$-noise realizations reveals substantial realization-to-realization variability (including occasional under-smoothed GCV boundary selections). Enforcing physical nonnegativity ($H \ge 0$ via active-set NNLS) and reporting multi-seed quantiles are essential diagnostics.
+2. **Davies & Anderssen (1997) Sampling Localization Theorem:** Data measured over $[\omega_{\min}, \omega_{\max}]$ localize relaxation times reliably only inside $e^{\pi/2}\omega_{\max}^{-1} < \lambda < e^{-\pi/2}\omega_{\min}^{-1}$, trimming $\pi/(2\ln 10) \approx 0.682$ decades off each end of $[1/\omega_{\max}, 1/\omega_{\min}]$.
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
-- **Conceptual & Mathematical:** Explain why first-kind Fredholm operators have exponentially decaying singular values, apply the **Davies–Anderssen localization bounds** $e^{\pi/2}\omega_{\max}^{-1} < \lambda < e^{-\pi/2}\omega_{\min}^{-1}$, and formulate 2nd-order Tikhonov regularization with influence-matrix filter factors and GCV selection.
-- **Algorithmic:** Discretize the continuous Maxwell kernels in logarithmic relaxation time $s = \ln\lambda$, inspect generalized 2nd-order Tikhonov filter factors, invert the **Honerkamp & Weese (1993)** bimodal test spectrum under 1% synthetic Gaussian noise, and fit discrete multi-mode Maxwell spectra via log-space Levenberg–Marquardt regression.
-- **Verification:** Recover the 5-mode **Fluid S1** parameter set from synthetic moduli generated from **Owens & Phillips Table 4.1** (p. 91; Syed Mustapha & Phillips, 2000; $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$) and verify time–temperature master-curve collapse on **Makrolon polycarbonate** (p. 81).""",
+- **Conceptual & Mathematical:** Explain exponential SVD decay of first-kind Fredholm Maxwell kernels, apply the **Davies–Anderssen localization interval**, distinguish unconstrained smoothness Tikhonov from **nonnegative-constrained Tikhonov ($H \ge 0$)**, and contrast continuous-spectrum sensitivity against fixed-order discrete Maxwell regression.
+- **Algorithmic:** Assemble composite trapezoidal Fredholm matrices on uniform or nonuniform log-time grids (avoiding "inverse crime" by generating synthetic data on an independent fine forward grid), evaluate full-pipeline GCV across a predeclared 100-seed sweep (flagging boundary GCV minima and negative nodes), and compare unconstrained vs. nonnegative inversions.
+- **Verification:** Verify the influence-matrix trace $\operatorname{tr}\mathbf{A}(\alpha)$ against an independent unit-basis calculation, recover the 5-mode **Fluid S1** parameters forward-generated from **Owens & Phillips Table 4.1** (p. 91; Syed Mustapha & Phillips, 2000; $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$), and verify Makrolon time–temperature superposition (p. 81).""",
             ),
             (
                 "md",
                 r"""## 2. Physical Principles & Step-by-Step Derivations
 
 ### 2.1 Continuous vs. Discrete Maxwell Relaxation Spectra
-In linear viscoelasticity, a generalized Maxwell material is characterized either by a **continuous relaxation spectrum** $H(\lambda) \ge 0$ (in logarithmic time $d\ln\lambda = d\lambda/\lambda$) or by $M$ **discrete Maxwell modes** $\{(\lambda_k, g_k)\}_{k=1}^M$ plus an optional Newtonian solvent viscosity $\eta_s$:
+A generalized Maxwell material is represented either by a **nonnegative continuous relaxation spectrum** $H(\lambda) \ge 0$ or by $M$ **discrete Maxwell modes** $\{(\lambda_k, g_k)\}_{k=1}^M$ ($\lambda_k > 0, g_k > 0$) plus optional solvent viscosity $\eta_s$:
 
 $$G'(\omega) = \int_{-\infty}^{\infty} H(\lambda)\,\frac{\omega^2\lambda^2}{1 + \omega^2\lambda^2}\,d(\ln\lambda) \;\approx\; \sum_{k=1}^{M} g_k \frac{\omega^2\lambda_k^2}{1 + \omega^2\lambda_k^2},$$
 
 $$G''(\omega) = \int_{-\infty}^{\infty} H(\lambda)\,\frac{\omega\lambda}{1 + \omega^2\lambda^2}\,d(\ln\lambda) + \eta_s\omega \;\approx\; \sum_{k=1}^{M} g_k \frac{\omega\lambda_k}{1 + \omega^2\lambda_k^2} + \eta_s\omega.$$
 
-Setting $s = \ln\lambda$ and $t = -\ln\omega$, we have $\omega\lambda = e^{s - t}$, so both kernels become **translation-invariant convolution kernels** on $(-\infty, \infty)$:
-
-$$K'(s - t) = \frac{1}{1 + e^{-2(s-t)}} = \frac{1}{2}\left[1 + \tanh(s - t)\right], \qquad K''(s - t) = \frac{e^{s-t}}{1 + e^{2(s-t)}} = \frac{1}{2}\operatorname{sech}(s - t).$$
-
-### 2.2 Exponential Ill-Posedness & Davies–Anderssen Localization
-Transforming with respect to $u = s - t$, the Fourier transform of $\frac{1}{2}\operatorname{sech}(u)$ is $\frac{\pi}{2}\operatorname{sech}(\pi\xi / 2) \sim \pi e^{-\pi|\xi|/2}$ as $|\xi| \to \infty$:
-- **SVD consequence:** Because the forward operator damps wavenumber $\xi$ in $H(s)$ by $e^{-\pi|\xi|/2}$, the inverse operator amplifies measurement noise at wavenumber $\xi$ by $e^{+\pi|\xi|/2}$. Consequently, the singular values $\sigma_j$ of the discretized $2N_\omega \times N_\lambda$ matrix $\mathbf{K}$ decay exponentially toward machine epsilon ($\kappa(\mathbf{K}) = \sigma_1/\sigma_{\min} \sim 10^{16}$).
-- **Davies & Anderssen (1997) Localization Window (O&P p. 86 & p. 92):** Although the loss-modulus kernel $K''(u) = \frac{1}{2}\operatorname{sech}(u)$ has its steepest slope (inflection points where $d^2 K''/du^2 = 0$) at $u = \pm\operatorname{arccosh}(\sqrt{2}) \approx \pm 0.8814$, **Davies & Anderssen (1997)** proved via sampling-localization analysis of the combined $G', G''$ kernels that oscillatory data measured on $\omega \in [\omega_{\min}, \omega_{\max}]$ localize $H(\lambda)$ reliably only over the narrower half-width $\pi/2 \approx 1.5708$ in $\ln\lambda$:
+In logarithmic variables $s = \ln\lambda$ and $t = -\ln\omega$, $K''(s - t) = \frac{1}{2}\operatorname{sech}(s - t)$ has Fourier transform $\frac{\pi}{2}\operatorname{sech}(\pi\xi/2) \sim \pi e^{-\pi|\xi|/2}$, causing the singular values $\sigma_j$ of $\mathbf{K}$ to decay exponentially. By **Davies & Anderssen (1997)** (O&P pp. 86, 92), dynamic moduli measured on $[\omega_{\min}, \omega_{\max}]$ localize $H(\lambda)$ reliably only inside
 
 $$\frac{e^{\pi/2}}{\omega_{\max}} < \lambda < \frac{e^{-\pi/2}}{\omega_{\min}}, \qquad e^{\pi/2} \approx 4.8105, \quad e^{-\pi/2} \approx 0.2079.$$
 
-Outside this interval, reconstructed values of $H(\lambda)$ are governed predominantly by boundary extrapolation and the smoothing penalty rather than the measured moduli.
+### 2.2 Unconstrained vs. Nonnegative Tikhonov Regularization & Bimodal Test Spectra
+On a reconstruction grid $s_1 < s_2 < \dots < s_n$ ($s_j = \ln\lambda_j$), **2nd-order Tikhonov regularization** minimizes
 
-### 2.3 Second-Order Tikhonov Regularization, Influence Filter Factors & GCV
-Discretizing $s_j = \ln\lambda_j$ on a uniform grid of spacing $\Delta s$ with trapezoidal weights yields $\mathbf{K}\mathbf{h} = \mathbf{d}$, where $\mathbf{d} = [G'(\omega_1),\dots,G'(\omega_m),\,G''(\omega_1),\dots,G''(\omega_m)]^T \in \mathbb{R}^{2m}$. To damp spurious oscillations while preserving smooth bimodal peaks (such as **Honerkamp & Weese's (1993)** test spectrum on O&P p. 89 with peaks at $\lambda_x = 0.05\text{ s}$ and $\lambda_y = 5.0\text{ s}$), we minimize the **2nd-order Tikhonov functional**:
+$$J_\alpha(\mathbf{h}) = \|\mathbf{K}\mathbf{h} - \mathbf{d}\|_2^2 + \alpha\,\|\mathbf{L}_2\mathbf{h}\|_2^2,$$
 
-$$J_\alpha(\mathbf{h}) = \|\mathbf{K}\mathbf{h} - \mathbf{d}\|_2^2 + \alpha\,\|\mathbf{L}_2\mathbf{h}\|_2^2 \quad \Longrightarrow \quad \mathbf{h}_\alpha = \left(\mathbf{K}^T\mathbf{K} + \alpha\,\mathbf{L}_2^T\mathbf{L}_2\right)^{-1}\mathbf{K}^T\mathbf{d},$$
+ either **unconstrained** ($\mathbf{h}_\alpha = (\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T\mathbf{d}$, with influence matrix $\mathbf{A}(\alpha) = \mathbf{K}(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T$ and GCV score $\|\mathbf{K}\mathbf{h}_\alpha - \mathbf{d}\|_2^2 / [2m - \operatorname{tr}\mathbf{A}(\alpha)]^2$) or subject to the **physical admissibility constraint $\mathbf{h} \ge \mathbf{0}$** (`nonnegative=True`, solved via active-set NNLS on the stacked system $[\mathbf{K}; \sqrt{\alpha}\mathbf{L}_2]$).
 
-where $(\mathbf{L}_2\mathbf{h})_i = h_i - 2h_{i+1} + h_{i+2}$ penalizes discrete curvature. Notice how the spectral filtering differs from zeroth-order ($\mathbf{L} = \mathbf{I}$) Tikhonov:
-- For $\mathbf{L} = \mathbf{I}$, the SVD filter factors are simply $f_j^{(0)} = \sigma_j^2 / (\sigma_j^2 + \alpha)$.
-- For **2nd-order regularization** ($\mathbf{L} = \mathbf{L}_2$), the symmetric **hat (influence) matrix** $\mathbf{A}(\alpha) = \mathbf{K}(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T$ has generalized eigenvalues $f_j(\alpha) \in [0, 1]$ (with $f_1 = f_2 = 1$ for the two unpenalized linear nullspace modes of $\mathbf{L}_2$) whose sum equals the effective degrees of freedom $\operatorname{tr}\,\mathbf{A}(\alpha) = \sum_j f_j(\alpha)$.
+**Note on the bimodal test spectrum:** Owens & Phillips Eq. (4.40) on p. 89 (citing **Honerkamp & Weese, 1989**, *Macromolecules* 22, 4372–4377) prints an equal-height double Gaussian with unit log-widths (`variant="book_eq_4_40"`). Below we test an **asymmetric authored variant** (`variant="authored"`, default in `honerkamp_weese_bimodal_spectrum`) sharing the same peak centers $\lambda_x = 0.05\text{ s}$ and $\lambda_y = 5.0\text{ s}$ with unequal amplitudes ($1.0$ and $0.75$) and log-widths ($0.65$ and $0.75$) to assess asymmetric peak recovery, while supporting both variants in the API.
 
-**Wahba's Generalized Cross-Validation (GCV)** selects $\alpha > 0$ without prior noise-variance knowledge by minimizing
-
-$$\operatorname{GCV}(\alpha) = \frac{\|\mathbf{K}\mathbf{h}_\alpha - \mathbf{d}\|_2^2}{\bigl[2m - \operatorname{tr}\,\mathbf{A}(\alpha)\bigr]^2}.$$
-
-### 2.4 Discrete Multi-Mode Regression (**Table 4.1**: Fluid S1) & Makrolon TTS
-Macroscopic CFD solvers require a compact set of $M$ discrete differential modes $(\lambda_k, g_k)$ with strictly positive parameters ($\lambda_k > 0, g_k > 0$) and balanced relative accuracy across several decades of modulus magnitude. Following **Syed Mustapha & Phillips (2000)** (**Owens & Phillips Table 4.1, p. 91**, for **Fluid S1**: $2.5\text{ wt\%}$ polyisobutylene in $19:20$ decalin/polybutene), we parameterize $\theta_k = \ln\lambda_k$ and $\phi_k = \ln g_k$ and minimize the relative residual:
-
-$$r_{\text{rel}}(\boldsymbol{\theta}, \boldsymbol{\phi}) = \sum_{i=1}^{m} \left[\left(\frac{G'_{\text{model}}(\omega_i) - G'_i}{G'_i}\right)^2 + \left(\frac{G''_{\text{model}}(\omega_i) - G''_i}{G''_i}\right)^2\right], \qquad \eta_0 = \eta_s + \sum_{k=1}^{M} g_k\lambda_k.$$""",
+### 2.3 Fixed-Order Discrete Multi-Mode Regression (**Table 4.1**: Fluid S1)
+When the mode count $M = 5$ is known, fitting $(\ln\lambda_k, \ln g_k)$ by relative nonlinear least squares (`fit_discrete_maxwell_modes`) enforces $\lambda_k, g_k > 0$ automatically and is vastly better conditioned than continuous deconvolution. We test synthetic recovery on **Fluid S1** (**Owens & Phillips Table 4.1, p. 91**; Syed Mustapha & Phillips, 2000; $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$; note that O&P p. 90 refers to the Table 4.1 uncertainty columns $\sigma_{\lambda_i}, \sigma_{g_i}$ as standard errors whereas the p. 91 caption describes them as variance estimates).""",
             ),
             (
                 "md",
-                r"""## 3. Inside the Algorithm: Kernel Conditioning, GCV Selection & Log-Space Regression
+                r"""## 3. Inside the Algorithm: Independent Forward Grid, Multi-Seed GCV Audit & Admissibility
 
-The computational pipeline below proceeds in three steps:
-1. **Log-Time Quadrature Assembly (`fredholm_design_matrix`):** Quadrature is performed uniformly in $s = \ln\lambda$ (`np.geomspace`), never linear $\lambda$, so every decade of relaxation time receives uniform resolution.
-2. **GCV Sweep & Influence Filter Factors (`tikhonov_svd_spectrum`):** We evaluate $\operatorname{GCV}(\alpha)$ across 30 log-spaced candidates $\alpha \in [10^{-6}, 10^1]$, extract the exact 2nd-order influence-matrix filter factors `sol_opt["filter_factors"]`, and measure reconstruction error inside the Davies–Anderssen window $[\lambda_{\text{DA,min}}, \lambda_{\text{DA,max}}]$.
-3. **Synthetic Multi-Mode Parameter Recovery (`fit_discrete_maxwell_modes`):** Starting from moduli forward-generated from the published 5-mode **Table 4.1** parameters of Fluid S1, log-parameter Levenberg–Marquardt regression tests exact 5-mode identifiability across $\omega \in [0.05, 5000]\text{ rad/s}$.
-
-> **Numerical Watch-Outs:**
-> - **Relative vs. unweighted least squares:** Because $G'(\omega)$ spans $10^{-1}$ to $10^3\text{ Pa}$, unweighted least squares $\|G'_{\text{fit}} - G'_{\text{obs}}\|_2^2$ fits only the high-frequency plateau and ignores the terminal relaxation zone ($\lambda_1 = 5.04\text{ s}$), corrupting the zero-shear viscosity $\eta_0$. Weighting by $1/G'_i$ and $1/G''_i$ balances all decades equally.
-> - **Permutation symmetry:** Permuting mode indices $(k \leftrightarrow \ell)$ leaves $G', G''$ invariant; fitted modes should always be sorted by $\lambda_k$ after convergence.""",
+To teach what an honest inverse-problem audit looks like, we implement four safeguards:
+1. **No "Inverse Crime" (Independent 401-Node Forward Grid):** Synthetic clean data $\mathbf{d}_{\text{clean}}$ are generated on a fine 401-node forward quadrature grid rather than the 65-node inverse reconstruction grid.
+2. **Full-Pipeline 100-Seed Sensitivity Sweep (`seeds = 0..99`):** In every noise realization, $\alpha_{\text{GCV}}$ is re-selected from scratch over $\alpha \in [10^{-6}, 10^1]$. We record the Davies–Anderssen window error quantiles (min, median, 90th percentile, max), count how often $\alpha_{\text{GCV}}$ hits the lower search boundary $10^{-6}$ (e.g., **seed 42**, where GCV under-regularizes dramatically), and count negative nodes inside the localization window.
+3. **Unconstrained vs. Nonnegative Tikhonov (`nonnegative=True`):** Comparing unconstrained $L_2$-Tikhonov against active-set nonnegative Tikhonov eliminates unphysical negative lobes ($H < 0$) and stabilizes reconstruction error.
+4. **Independent Influence-Trace Verification:** We verify `effective_dof` against an explicit column-by-column unit-basis trace $\sum_{i=1}^{2m} \mathbf{e}_i^T \mathbf{K}(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T \mathbf{e}_i$.""",
             ),
             (
                 "code",
@@ -506,55 +476,83 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
     )
 
 import op_computational_rheology as opcr
 
+print(f"Loaded op_computational_rheology v{opcr.__version__}")
 opcr.set_plot_style()
 
-# Step 1: Assemble Fredholm operator K on 5 decades of omega and inspect SVD ill-conditioning
+# Step 1: Fine 401-node forward grid vs 65-node inverse grid (avoiding inverse crime)
 omega = np.geomspace(1e-2, 1e3, 45)
+lam_fwd = np.geomspace(1e-3, 1e2, 401)
 lam_grid = np.geomspace(1e-3, 1e2, 65)
-K, ds = opcr.fredholm_design_matrix(omega, lam_grid)
+K_fwd, _ = opcr.fredholm_design_matrix(omega, lam_fwd)
+K, _ = opcr.fredholm_design_matrix(omega, lam_grid)
 svals = np.linalg.svd(K, compute_uv=False)
 
-lam_lo, lam_hi = opcr.davies_anderssen_window(omega.min(), omega.max())
-print(f"Fredholm matrix shape: {K.shape}, condition number sigma_1 / sigma_min = {svals[0] / svals[-1]:.3e}")
-print(f"Naive reciprocal range [1/w_max, 1/w_min] : [{1/omega.max():.4f}, {1/omega.min():.2f}] s")
-print(f"Davies-Anderssen reliable window          : [{lam_lo:.4f}, {lam_hi:.2f}] s")
+h_true_fwd = opcr.honerkamp_weese_bimodal_spectrum(lam_fwd, variant="authored")
+h_true = opcr.honerkamp_weese_bimodal_spectrum(lam_grid, variant="authored")
+data_clean = K_fwd @ h_true_fwd
 
-# Step 2: Invert 1%-noisy Honerkamp-Weese bimodal spectrum (peaks at 0.05 s and 5.0 s, O&P p. 89)
-rng = np.random.default_rng(7)
-h_true = opcr.honerkamp_weese_bimodal_spectrum(lam_grid)
-data_clean = K @ h_true
-data_noisy = data_clean * (1.0 + 0.01 * rng.standard_normal(data_clean.shape))
-
-alphas = np.geomspace(1e-6, 1e1, 30)
-gcvs = [opcr.tikhonov_svd_spectrum(K, data_noisy, float(a), order=2)["gcv"] for a in alphas]
-alpha_opt = float(alphas[int(np.argmin(gcvs))])
-sol_opt = opcr.tikhonov_svd_spectrum(K, data_noisy, alpha_opt, order=2)
-
+lam_lo, lam_hi = opcr.davies_anderssen_window(float(omega.min()), float(omega.max()))
 mask_da = (lam_grid >= lam_lo) & (lam_grid <= lam_hi)
-rel_err_da = float(np.linalg.norm(sol_opt["H"][mask_da] - h_true[mask_da]) / np.linalg.norm(h_true[mask_da]))
-print(
-    f"GCV optimal alpha = {alpha_opt:.3e} (effective DOFs = {sol_opt['effective_dof']:.2f}) "
-    f"-> 1%-noise relative L2 error inside DA window = {100*rel_err_da:.2f}%"
+alphas = np.geomspace(1e-6, 1e1, 30)
+
+# Step 2: Independent unit-basis trace check on the influence (hat) matrix at seed 7
+d_seed7 = data_clean * (1.0 + 0.01 * np.random.default_rng(7).standard_normal(data_clean.shape))
+cands_7 = [opcr.tikhonov_svd_spectrum(K, d_seed7, float(a), order=2) for a in alphas]
+idx_7 = int(np.argmin([c["gcv"] for c in cands_7]))
+sol_7 = cands_7[idx_7]
+sol_7_nn = opcr.tikhonov_svd_spectrum(K, d_seed7, float(alphas[idx_7]), order=2, nonnegative=True)
+
+L2 = np.zeros((len(lam_grid) - 2, len(lam_grid)))
+for i in range(len(lam_grid) - 2):
+    L2[i, i : i + 3] = [1.0, -2.0, 1.0]
+A_norm = K.T @ K + float(alphas[idx_7]) * (L2.T @ L2)
+trace_indep = sum(
+    float(K[i, :] @ np.linalg.solve(A_norm, K[i, :])) for i in range(K.shape[0])
 )
-assert rel_err_da < 0.15
-assert np.isclose(np.sum(sol_opt["filter_factors"]), sol_opt["effective_dof"], rtol=1e-10)""",
+assert np.isclose(sol_7["effective_dof"], trace_indep, rtol=1e-11)
+
+# Step 3: Full-pipeline 100-seed sensitivity sweep (re-selecting GCV alpha in every seed)
+errs_unc, negs_da, bdry_hits, errs_nn, H_replicates = [], [], 0, [], []
+sol_42 = None
+for seed in range(100):
+    d_n = data_clean * (1.0 + 0.01 * np.random.default_rng(seed).standard_normal(data_clean.shape))
+    cands = [opcr.tikhonov_svd_spectrum(K, d_n, float(a), order=2) for a in alphas]
+    ix = int(np.argmin([c["gcv"] for c in cands]))
+    if ix == 0 or ix == len(alphas) - 1:
+        bdry_hits += 1
+    est = cands[ix]["H"]
+    H_replicates.append(est)
+    if seed == 42:
+        sol_42 = cands[ix]
+    errs_unc.append(float(np.linalg.norm((est - h_true)[mask_da]) / np.linalg.norm(h_true[mask_da])))
+    negs_da.append(int(np.count_nonzero(est[mask_da] < 0.0)))
+    # Nonnegative Tikhonov using interior-guarded GCV parameter
+    cands_nn = [opcr.tikhonov_svd_spectrum(K, d_n, float(a), order=2, nonnegative=True) for a in alphas[6:]]
+    ix_nn = int(np.argmin([c["gcv"] for c in cands_nn]))
+    est_nn = cands_nn[ix_nn]["H"]
+    errs_nn.append(float(np.linalg.norm((est_nn - h_true)[mask_da]) / np.linalg.norm(h_true[mask_da])))
+
+q_unc = np.quantile(errs_unc, [0.0, 0.5, 0.9, 1.0])
+q_nn = np.quantile(errs_nn, [0.0, 0.5, 0.9, 1.0])
+print(f"Seed 7 unconstrained : DA rel L2 = {100*errs_unc[7]:.2f}%, negative nodes in DA window = {negs_da[7]} (min H = {sol_7['min_H']:+.4f})")
+print(f"Seed 7 nonnegative   : DA rel L2 = {100*np.linalg.norm((sol_7_nn['H']-h_true)[mask_da])/np.linalg.norm(h_true[mask_da]):.2f}%, negative nodes = {sol_7_nn['negative_count']}")
+print(f"100-seed full-GCV unconstrained DA error [min, med, p90, max] = {[round(100*v, 2) for v in q_unc]}% "
+      f"(boundary GCV hits = {bdry_hits}/100, runs with H<0 in DA = {np.count_nonzero(negs_da)}/100)")
+print(f"100-seed guarded nonnegative NNLS DA error [min, med, p90, max] = {[round(100*v, 2) for v in q_nn]}% (0 negative nodes)")
+assert sol_7_nn["negative_count"] == 0 and q_nn[1] < q_unc[1]""",
             ),
             (
                 "md",
-                r"""## 4. Simulation, Visualization & Synthetic Parameter Recovery (Owens & Phillips Table 4.1)
+                r"""## 4. Simulation, Visualization & Contrast with Known-Order Discrete Recovery (Table 4.1)
 
-We now generate synthetic dynamic moduli $(G'(\omega_i), G''(\omega_i))$ forward from the 5-mode **Fluid S1** spectrum reported in **Owens & Phillips Table 4.1 (p. 91)** (Syed Mustapha & Phillips, 2000) and verify that our multi-mode log-regression solver recovers the underlying spectrum and zero-shear viscosity $\eta_0 = \sum_{k=1}^5 \lambda_k g_k = 22.9952\text{ Pa}\cdot\text{s}$ across $\omega \in [0.05, 5000]\text{ rad/s}$:
-- Mode 1: $\lambda_1 = 5.044203\text{ s}$, $g_1 = 1.565409\text{ Pa}$ ($\eta_1 = 7.896\text{ Pa}\cdot\text{s}$)
-- Mode 2: $\lambda_2 = 0.720174\text{ s}$, $g_2 = 13.796343\text{ Pa}$ ($\eta_2 = 9.936\text{ Pa}\cdot\text{s}$)
-- Mode 3: $\lambda_3 = 0.096664\text{ s}$, $g_3 = 39.650799\text{ Pa}$ ($\eta_3 = 3.833\text{ Pa}\cdot\text{s}$)
-- Mode 4: $\lambda_4 = 0.009799\text{ s}$, $g_4 = 94.152547\text{ Pa}$ ($\eta_4 = 0.923\text{ Pa}\cdot\text{s}$)
-- Mode 5: $\lambda_5 = 0.000432\text{ s}$, $g_5 = 943.854733\text{ Pa}$ ($\eta_5 = 0.408\text{ Pa}\cdot\text{s}$)""",
-            ),
+Notice the scientific contrast between the two inverse problems in this chapter:
+- **Continuous spectrum deconvolution (Panel b):** Without positivity constraints or boundary-GCV safeguards, full-pipeline GCV on $1\%$-noisy data has median error $\approx 12.6\%$ across seeds `0..99`, produces small negative lobes in almost every unconstrained realization, and breaks down on realizations like **seed 42** where GCV hits the lower search boundary $\alpha = 10^{-6}$. Enforcing $H(\lambda) \ge 0$ removes negative mass and cuts high-percentile dispersion dramatically.
+- **Fixed-order 5-mode synthetic recovery (`FLUID_S1_TABLE_4_1`, Panel c):** When the mode count $M = 5$ is known, 5-mode log-space regression recovers the clean zero-shear viscosity $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$ to roundoff (and under $1\%$ noise maintains $\sim 1.5\text{–}1.7\%$ median maximum parameter error across modes)."""),
             (
                 "code",
                 r"""s1 = opcr.FLUID_S1_TABLE_4_1
@@ -566,75 +564,58 @@ fit_s1 = opcr.fit_discrete_maxwell_modes(
     omega_s1, gp_s1, gpp_s1, n_modes=5, eta_s=s1["eta_s_Pa_s"]
 )
 eta0_ref = float(np.sum(s1["eta_Pa_s"]) + s1["eta_s_Pa_s"])
-print(f"Fluid S1 synthetic 5-mode recovery: fit eta_0 = {fit_s1['eta_0_Pa_s']:.4f} Pa s (Table 4.1 = {eta0_ref:.4f} Pa s)")
-print(f"Relative RMS fit error on forward-generated moduli: {fit_s1['rel_rms_error']:.3e}")
-assert fit_s1["rel_rms_error"] < 1e-4
-assert np.isclose(fit_s1["eta_0_Pa_s"], eta0_ref, rtol=1e-3)
+print(f"Fluid S1 clean synthetic 5-mode recovery: fit eta_0 = {fit_s1['eta_0_Pa_s']:.4f} Pa s (Table 4.1 = {eta0_ref:.4f} Pa s)")
+assert fit_s1["rel_rms_error"] < 1e-4 and np.isclose(fit_s1["eta_0_Pa_s"], eta0_ref, rtol=1e-3)
 
-# Build 30-realization Monte Carlo noisy ensemble for 2-sigma uncertainty ribbon
-rng_ens = np.random.default_rng(42)
-h_ens = np.array([
-    opcr.tikhonov_svd_spectrum(
-        K, data_clean * (1.0 + 0.01 * rng_ens.standard_normal(data_clean.shape)), alpha_opt, order=2
-    )["H"]
-    for _ in range(30)
-])
-h_mean = np.mean(h_ens, axis=0)
-h_std = np.std(h_ens, axis=0)
-# Exact generalized 2nd-order Tikhonov filter factors (eigenvalues of influence matrix A(alpha_GCV))
-filt_factors_l2 = sol_opt["filter_factors"][: len(svals)]
+H_rep_arr = np.asarray(H_replicates)
+q16, q84 = np.quantile(H_rep_arr, [0.16, 0.84], axis=0)
+filt_factors_l2 = sol_7["filter_factors"][: len(svals)]
 
-fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.1))
+fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.15))
 
 # Panel (a): Exponential SVD singular-value decay & 2nd-order Tikhonov influence filter factors
 ax = axes[0]
 opcr.panel_label(ax, "a")
 idx_sv = np.arange(1, len(svals) + 1)
 ax.semilogy(idx_sv, svals / svals[0], "o-", color=opcr.INK, ms=3.4, lw=1.5, label=r"Singular values $\sigma_j / \sigma_1$")
-ax.semilogy(idx_sv, np.maximum(filt_factors_l2, 1e-17), "--", color=opcr.OKABE_ITO["red"], lw=1.8, label=r"$L_2$-Tikhonov filter $f_j(\alpha_{\mathrm{GCV}})$")
+ax.semilogy(idx_sv, np.maximum(filt_factors_l2, 1e-17), "--", color=opcr.OKABE_ITO["red"], lw=1.8, label=r"$L_2$-Tikhonov filter $f_j(\alpha_7)$")
 ax.axhline(0.01, color=opcr.OKABE_ITO["orange"], ls=":", lw=1.2, label="1% noise floor")
 ax.set_ylim(1e-17, 3.0)
 ax.set_xlabel("Mode index $j$ (-)")
 ax.set_ylabel("Normalized magnitude (-)")
 ax.set_title("Fredholm SVD & $L_2$ filter factors")
-ax.legend(loc="lower left", fontsize=7.5)
+ax.legend(loc="lower left", fontsize=7.4)
 
-# Panel (b): Honerkamp-Weese bimodal spectrum recovery + 2-sigma ribbon + DA window
+# Panel (b): Seed sensitivity (seed 7 vs boundary-hit seed 42), full-pipeline quantile band & NNLS
 ax = axes[1]
 opcr.panel_label(ax, "b")
-exp10 = int(np.floor(np.log10(alpha_opt)))
-mant10 = alpha_opt / (10.0**exp10)
-ax.axvspan(lam_lo, lam_hi, color=opcr.OKABE_ITO["green"], alpha=0.11, lw=0, label="Davies–Anderssen window")
-ax.fill_between(lam_grid, h_mean - 2.0 * h_std, h_mean + 2.0 * h_std, color=opcr.OKABE_ITO["blue"], alpha=0.22, lw=0, label=r"Tikhonov $\pm 2\sigma$ (1% noise)")
-ax.semilogx(lam_grid, h_true, "-", color=opcr.INK, lw=2.0, label=r"True Honerkamp–Weese $H(\lambda)$")
-ax.semilogx(
-    lam_grid,
-    h_mean,
-    "--",
-    color=opcr.OKABE_ITO["blue"],
-    lw=1.9,
-    label=rf"GCV mean ($\alpha={mant10:.1f}\times 10^{{{exp10}}}$)",
-)
-ax.set_ylim(-0.26, 1.34)
+ax.axhline(0.0, color=opcr.GREY_LIGHT, lw=0.8)
+ax.axvspan(lam_lo, lam_hi, color=opcr.OKABE_ITO["green"], alpha=0.10, lw=0, label="Davies–Anderssen window")
+ax.fill_between(lam_grid, q16, q84, color=opcr.OKABE_ITO["blue"], alpha=0.20, lw=0, label="Full-GCV 16–84% band")
+ax.semilogx(lam_grid, h_true, "-", color=opcr.INK, lw=2.0, label="True authored bimodal $H$")
+ax.semilogx(lam_grid, sol_7["H"], "--", color=opcr.OKABE_ITO["blue"], lw=1.7, label="Seed 7 unconstrained")
+ax.semilogx(lam_grid, sol_7_nn["H"], "-", color=opcr.OKABE_ITO["green"], lw=1.8, label="Seed 7 nonnegative ($H\\geq 0$)")
+ax.semilogx(lam_grid, np.clip(sol_42["H"], -0.45, 1.55), ":", color=opcr.OKABE_ITO["red"], lw=1.3, label="Seed 42 (GCV boundary hit)")
+ax.set_ylim(-0.35, 1.48)
 ax.set_xlabel(r"Relaxation time $\lambda$ (s)")
 ax.set_ylabel(r"Relaxation spectrum $H(\lambda)$ (Pa)")
-ax.set_title("Synthetic noisy Fredholm inversion")
-ax.legend(loc="upper left", fontsize=7.4)
+ax.set_title("Seed sensitivity & $H \\geq 0$ constraint")
+ax.legend(loc="upper left", fontsize=6.8)
 
 # Panel (c): Synthetic moduli forward-generated from Fluid S1 Table 4.1 + 5-mode recovery
 ax = axes[2]
 opcr.panel_label(ax, "c")
 gp_fit, gpp_fit = opcr.maxwell_moduli_discrete(omega_s1, fit_s1["lambda_s"], fit_s1["g_Pa"], eta_s=s1["eta_s_Pa_s"])
 ax.loglog(omega_s1, gp_fit, "-", color=opcr.OKABE_ITO["blue"], lw=1.9, label="5-mode $G'$ regression")
-ax.loglog(omega_s1[::2], gp_s1[::2], "o", ms=4.8, mfc="white", mec=opcr.OKABE_ITO["blue"], mew=1.3, label=r"Synthetic $G'$ (Table 4.1)")
+ax.loglog(omega_s1[::2], gp_s1[::2], "o", ms=4.8, mfc="white", mec=opcr.OKABE_ITO["blue"], mew=1.3, label="Synthetic $G'$ (Table 4.1)")
 ax.loglog(omega_s1, gpp_fit, "--", color=opcr.OKABE_ITO["red"], lw=1.9, label="5-mode $G''$ regression")
-ax.loglog(omega_s1[::2], gpp_s1[::2], "s", ms=4.6, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.3, label=r"Synthetic $G''$ (Table 4.1)")
+ax.loglog(omega_s1[::2], gpp_s1[::2], "s", ms=4.6, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.3, label="Synthetic $G''$ (Table 4.1)")
 opcr.slope_triangle(ax, 0.07, 0.045, 0.45, 2.0, label="$\\omega^2$", color=opcr.OKABE_ITO["blue"])
 opcr.slope_triangle(ax, 0.06, 4.8, 0.42, 1.0, label="$\\omega^1$", color=opcr.OKABE_ITO["red"])
 ax.set_xlabel(r"Angular frequency $\omega$ (rad/s)")
 ax.set_ylabel("Dynamic moduli $G', G''$ (Pa)")
 ax.set_title("Fluid S1 synthetic recovery (Table 4.1)")
-ax.legend(loc="lower right", fontsize=7.3)
+ax.legend(loc="lower right", fontsize=7.2)
 
 fig.tight_layout()
 plt.show()""",
@@ -642,32 +623,32 @@ plt.show()""",
             (
                 "md",
                 r"""### How to Read Figure 2
-- **Panel (a) — Exponential SVD Decay & Generalized $L_2$-Tikhonov Filtering:** The singular values $\sigma_j/\sigma_1$ of the discretized Maxwell operator decay over 16 orders of magnitude by mode $j \approx 35$. The dashed red curve plots the sorted eigenvalues $f_j(\alpha_{\text{GCV}})$ of the 2nd-order Tikhonov influence matrix $\mathbf{A}(\alpha_{\text{GCV}})$ (whose sum equals the $\approx 10.6$ effective degrees of freedom), retaining low-roughness modes above the $1\%$ noise floor and damping oscillatory modes smoothly to machine precision.
-- **Panel (b) — Noisy Inversion, Uncertainty Ribbon & Localization:** Inside the shaded green **Davies–Anderssen window** ($[0.0048, 20.8]\text{ s}$), the GCV-regularized mean curve and its $\pm 2\sigma$ Monte Carlo ribbon recover both the fast peak ($\lambda_x = 0.05\text{ s}$) and slow peak ($\lambda_y = 5.0\text{ s}$) with $\approx 7.3\%$ relative $L_2$ error under $1\%$ data noise. Outside the left localization bound ($\lambda < 5\times 10^{-3}\text{ s}$), the uncertainty ribbon widens where kernel sensitivity drops.
-- **Panel (c) — Synthetic 5-Mode Fluid S1 Recovery:** Open markers show noiseless dynamic moduli forward-generated from the published **Table 4.1** 5-mode parameters of Fluid S1, and the lines show the 5-mode log-space nonlinear regression recovery, capturing both the terminal Maxwell scaling ($G' \propto \omega^2$, $G'' \propto \omega^1$) and the multi-decade power-law relaxation zone.""",
+- **Panel (a) — Exponential SVD Decay & Generalized $L_2$-Tikhonov Filtering:** Singular values $\sigma_j/\sigma_1$ decay across 16 decades by mode $j \approx 35$, while the influence-matrix eigenvalues $f_j(\alpha_7)$ attenuate high-roughness modes below the $1\%$ noise floor.
+- **Panel (b) — Why One Seed Is Never Enough & Why $H \ge 0$ Matters:** While seed 7 unconstrained (dashed blue) gives $7.28\%$ error inside the Davies–Anderssen window, it dips slightly negative ($\min H \approx -0.052\text{ Pa}$), and across 100 full-pipeline GCV realizations the median error is $12.65\%$ with occasional GCV boundary failures such as **seed 42** (dotted red, clipped to panel bounds). Active-set nonnegative Tikhonov (`nonnegative=True`, solid green) eliminates negative lobes completely.
+- **Panel (c) — Fixed-Order Synthetic 5-Mode Fluid S1 Recovery:** Open markers are forward-generated from the published **Table 4.1** 5-mode spectrum, and lines show the 5-mode log-space nonlinear regression fit (demonstrating fixed-order parameter identifiability on this 5-decade grid; experimental mode-count selection with unknown $M$ is a separate inference step).""",
             ),
             (
                 "md",
                 r"""## 5. Conceptual Exploration & Self-Check Questions
 
-- **Over- vs. Under-Regularization (Bias–Variance Trade-off):** Choosing $\alpha \ll \alpha_{\text{GCV}}$ yields a small data residual $\|\mathbf{K}\mathbf{h} - \mathbf{d}\|_2$ while allowing high-frequency singular vectors to oscillate strongly; choosing $\alpha \gg \alpha_{\text{GCV}}$ forces $d^2 H/d(\ln\lambda)^2 \approx 0$ and merges distinct relaxation peaks.
-- **Time–Temperature Superposition (TTS) and Localization Width:** Because a standard rotational rheometer typically spans $10^{-2}$ to $10^2\text{ rad/s}$ (4 decades, yielding $4 - 1.36 = 2.64$ reliable decades of $\lambda$), rheologists measure isotherms across several temperatures $T$ and shift frequencies by $a_T = \eta_0(T)/\eta_0(T_{\text{ref}})$ (as illustrated by **Makrolon polycarbonate**, O&P p. 81) to assemble a wide master curve prior to spectrum inversion.
+- **Why full-pipeline uncertainty differs from fixed-$\alpha$ noise propagation:** Holding $\alpha$ fixed across Monte Carlo replicates measures only linear estimator variance $(\mathbf{K}^T\mathbf{K} + \alpha\mathbf{L}_2^T\mathbf{L}_2)^{-1}\mathbf{K}^T \operatorname{Cov}(\boldsymbol{\epsilon})\dots$, missing the nonlinear variability of data-driven GCV parameter selection itself. Always resample $\alpha_{\text{GCV}}$ inside each replicate and flag search-boundary minima.
+- **Time–Temperature Superposition (TTS):** Shifting isotherms by $a_T = \eta_0(T)/\eta_0(T_{\text{ref}})$ (**Makrolon polycarbonate**, O&P p. 81) widens $[\omega_{\min}, \omega_{\max}]$ so the Davies–Anderssen window spans the terminal and entanglement regimes simultaneously.
 
-> **Self-Check Question 1:** Why can steady shear viscosity $\eta(\dot{\gamma})$ and $N_1(\dot{\gamma})$ alone fail to uniquely determine all 4 parameters $(\eta_p, \eta_s, \lambda_1, b)$ of a FENE-CR Boger fluid (Satrape & Crochet, 1994; O&P Sec. 4.1)?
+> **Self-Check Question 1:** Why does unconstrained 2nd-order smoothness Tikhonov produce small negative values $H(\lambda_j) < 0$ near the flanks of a sharp relaxation peak?
 >
-> **Answer:** In steady simple shear of a FENE-CR fluid, $\eta = \eta_s + \eta_p$ is constant (independent of $\lambda_1$ and $b$), and $N_1(\dot{\gamma})$ depends only on two combinations of $(\eta_p, \lambda_1, b)$, providing only 3 observable combinations for 4 unknowns. Including transient start-up, extensional data, or SAOS $G'(\omega), G''(\omega)$ removes this degeneracy.
+> **Answer:** Minimizing $\|\mathbf{L}_2\mathbf{h}\|_2^2$ acts as a fourth-order low-pass spline filter whose impulse response (Green's function) has damped oscillatory sidelobes; without an explicit $H \ge 0$ constraint (such as active-set NNLS or Honerkamp & Weese's 1993 nonlinear $H = e^u$ parameterization), sidelobe undershoot produces negative values where true $H(\lambda)$ approaches zero.
 
-> **Self-Check Question 2:** If you double the number of grid points $N_\lambda$ on $[\lambda_{\min}, \lambda_{\max}]$ without regularization, does the unregularized least-squares solution improve or deteriorate?
+> **Self-Check Question 2:** What diagnostic warning should a spectrum-inversion routine check immediately after minimizing $\operatorname{GCV}(\alpha)$ over $[\alpha_{\min}, \alpha_{\max}]$?
 >
-> **Answer:** It deteriorates substantially: refining $N_\lambda$ introduces higher-wavenumber discrete singular vectors whose singular values $\sigma_j$ lie closer to zero, amplifying measurement noise unless regularization is applied.""",
+> **Answer:** Check whether $\alpha_{\text{GCV}}$ landed on either endpoint ($\alpha_{\min}$ or $\alpha_{\max}$): hitting $\alpha_{\min}$ indicates GCV curve flattening at high wavenumbers (severe under-smoothing, as in seed 42), requiring a guarded lower bound, discrepancy-principle check, or nonnegativity constraint.""",
             ),
             (
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Makrolon Polycarbonate Time–Temperature Master Curve (Owens & Phillips p. 81):** Using `opcr.makrolon_arrhenius_carreau` and `opcr.MAKROLON_PARAMS` ($A = 1.67\times 10^{-6}\text{ Pa}\cdot\text{s}$, $B = 11174\text{ K}$, $K = 8.55\times 10^{-7}\text{ Pa}^{-1}$, $n = 0.94$), evaluate $\eta(\dot{\gamma}, T)$ at $T = 260, 280, 300^\circ\text{C}$ over $\dot{\gamma} \in [10^{-1}, 10^4]\text{ s}^{-1}$. Verify to $< 10^{-12}$ that plotting reduced viscosity $\eta / \eta_0(T)$ against reduced shear stress scale $\eta_0(T)\dot{\gamma}$ collapses all three isotherms onto $[1 + (K\eta_0\dot{\gamma})^n]^{-1}$.
-2. **Quantifying Unregularized Noise Amplification:** Compare `opcr.tikhonov_svd_spectrum` at $\alpha = 10^{-12}$ (nearly unregularized) vs. $\alpha = 10^{-2}$ on the 1%-noisy Honerkamp–Weese dataset, and confirm that $\|\mathbf{h}_{10^{-12}}\|_2$ exceeds the regularized norm by more than an order of magnitude while `effective_dof` drops from $\approx N_\lambda$ to $\approx 9\text{–}12$.
-3. **Parsimony vs. Accuracy in Discrete Maxwell Fitting:** Fit $M = 3, 4,$ and $5$ discrete Maxwell modes to the forward-generated Fluid S1 dynamic moduli (`FLUID_S1_TABLE_4_1`) across $\omega \in [0.05, 5000]\text{ rad/s}$ and verify that the relative RMS error decreases monotonically as $M$ increases from $3 \to 4 \to 5$.
+1. **Makrolon Polycarbonate Time–Temperature Master Curve (Owens & Phillips p. 81):** Using `opcr.makrolon_arrhenius_carreau` and `opcr.MAKROLON_PARAMS`, verify to $< 10^{-12}$ that plotting $\eta(\dot{\gamma}, T) / \eta_0(T)$ against $\eta_0(T)\dot{\gamma}$ collapses $T = 260, 280, 300^\circ\text{C}$ onto $[1 + (K\eta_0\dot{\gamma})^n]^{-1}$.
+2. **Comparing Owens & Phillips Eq. (4.40) vs. Authored Asymmetric Spectrum & Nonuniform Grids:** Verify `fredholm_design_matrix` on a **nonuniform** log-time grid against a fine 500-node uniform grid on `honerkamp_weese_bimodal_spectrum(..., variant="book_eq_4_40")` (Honerkamp & Weese, 1989), and confirm `nonnegative=True` eliminates negative nodes on noisy inversions.
+3. **Noisy 5-Mode Fluid S1 Identifiability Across 20 Realizations:** Perturb the forward-generated Fluid S1 moduli (`FLUID_S1_TABLE_4_1`) with 20 realizations of $1\%$ multiplicative Gaussian noise and verify that 5-mode log-space regression maintains median worst-mode parameter error below $3\%$.
 
 ---
 **Previous:** [Chapter 1 — Viscoelastic PDEs & Change of Type](01_pde_change_of_type_characteristics.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 2 Solutions](../../solutions/part1_pde_spectrum/02_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 3 — Mixed FEM, LBB Stability & Marchal–Crochet Subelements](../part2_fem_sem_solvers/03_mixed_fem_lbb_marchal_crochet.ipynb)""",
@@ -685,11 +666,7 @@ plt.show()""",
 ## Exercise 1 — Makrolon Polycarbonate Time–Temperature Master Curve
 
 ### Mathematical Strategy
-In Owens & Phillips's Arrhenius–Carreau/Cross melt relation (p. 81), temperature enters solely through the zero-shear viscosity $\eta_0(T) = A\exp(B/T)$:
-
-$$\frac{\eta(\dot{\gamma}, T)}{\eta_0(T)} = \frac{1}{1 + \bigl[K\,\eta_0(T)\dot{\gamma}\bigr]^n}.$$
-
-Plotting $\eta / \eta_0(T)$ against the reduced Newtonian stress scale $\tau_{\text{red}} = \eta_0(T)\dot{\gamma}$ eliminates $T$ algebraically, illustrating thermo-rheological simplicity.""",
+In Owens & Phillips's Arrhenius–Carreau/Cross relation (p. 81), $\eta(\dot{\gamma}, T)/\eta_0(T) = [1 + (K\eta_0(T)\dot{\gamma})^n]^{-1}$ depends on temperature solely through $\eta_0(T) = A\exp(B/T)$.""",
             ),
             (
                 "code",
@@ -704,11 +681,12 @@ if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("op_computational_rheology") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.0"]
     )
 
 import op_computational_rheology as opcr
 
+print(f"Loaded op_computational_rheology v{opcr.__version__}")
 gdot = np.geomspace(1e-1, 1e4, 60)
 p = opcr.MAKROLON_PARAMS
 curves = []
@@ -726,48 +704,60 @@ print("Makrolon zero-shear viscosities eta_0(T) [Pa s]:", [(T, round(e0, 1)) for
             ),
             (
                 "md",
-                r"""## Exercise 2 — Quantifying Unregularized Noise Amplification
+                r"""## Exercise 2 — Owens & Phillips Eq. (4.40) on Nonuniform Grids & Nonnegative Tikhonov
 
 ### Mathematical Strategy
-At $\alpha = 10^{-12}$, generalized singular components with small singular values remain unfiltered ($\operatorname{tr}\,\mathbf{A} \gg 20$), amplifying $1\%$ measurement noise by orders of magnitude, whereas $\alpha = 10^{-2}$ restricts `effective_dof` to the $\sim 10$ smooth modes supported above the noise floor.""",
+Because `fredholm_design_matrix` computes exact composite trapezoidal weights from $\Delta s_j = \ln(\lambda_{j+1}/\lambda_j)$, piecewise-refined nonuniform grids match fine uniform quadrature accurately, while `nonnegative=True` enforces $H(\lambda_j) \ge 0$ strictly.""",
             ),
             (
                 "code",
                 r"""omega = np.geomspace(1e-2, 1e3, 45)
-lam_grid = np.geomspace(1e-3, 1e2, 65)
-K, _ = opcr.fredholm_design_matrix(omega, lam_grid)
-h_true = opcr.honerkamp_weese_bimodal_spectrum(lam_grid)
-rng = np.random.default_rng(7)
-data_noisy = (K @ h_true) * (1.0 + 0.01 * rng.standard_normal(2 * len(omega)))
+lam_fine = np.geomspace(1e-4, 1e3, 601)
+lam_nonunif = np.unique(np.concatenate([
+    np.geomspace(1e-4, 1e-2, 25),
+    np.geomspace(1e-2, 2e1, 55),
+    np.geomspace(2e1, 1e3, 25),
+]))
 
-unreg = opcr.tikhonov_svd_spectrum(K, data_noisy, reg_param=1e-12, order=2)
-reg = opcr.tikhonov_svd_spectrum(K, data_noisy, reg_param=1e-2, order=2)
+K_f, _ = opcr.fredholm_design_matrix(omega, lam_fine)
+K_nu, _ = opcr.fredholm_design_matrix(omega, lam_nonunif)
+d_f = K_f @ opcr.honerkamp_weese_bimodal_spectrum(lam_fine, variant="book_eq_4_40")
+d_nu = K_nu @ opcr.honerkamp_weese_bimodal_spectrum(lam_nonunif, variant="book_eq_4_40")
+quad_rel_diff = float(np.linalg.norm(d_nu - d_f) / np.linalg.norm(d_f))
 
-print(f"Under-regularized ||H||_2 (alpha=1e-12) = {np.linalg.norm(unreg['H']):.2e}, eff_dof = {unreg['effective_dof']:.1f}")
-print(f"Well-regularized  ||H||_2 (alpha=1e-2)  = {np.linalg.norm(reg['H']):.3f}, eff_dof = {reg['effective_dof']:.1f}")
-assert np.linalg.norm(unreg["H"]) > 10.0 * np.linalg.norm(reg["H"])
-assert unreg["effective_dof"] > 2.0 * reg["effective_dof"]""",
+d_noisy = d_f * (1.0 + 0.01 * np.random.default_rng(42).standard_normal(d_f.shape))
+sol_nn = opcr.tikhonov_svd_spectrum(K_nu, d_noisy, reg_param=1e-2, order=2, nonnegative=True)
+print(f"Nonuniform vs 601-node fine quadrature diff on Eq. 4.40: {100*quad_rel_diff:.4f}%")
+print(f"Nonnegative Tikhonov negative_count = {sol_nn['negative_count']}, min(H) = {sol_nn['min_H']:.4e}")
+assert quad_rel_diff < 1e-3 and sol_nn["negative_count"] == 0""",
             ),
             (
                 "md",
-                r"""## Exercise 3 — Parsimony vs. Accuracy in Discrete Maxwell Fitting
+                r"""## Exercise 3 — Noisy 5-Mode Fluid S1 Identifiability Across 20 Realizations
 
 ### Mathematical Strategy
-Because Fluid S1 spans four decades of relaxation times ($4.32\times 10^{-4}\text{ s}$ to $5.044\text{ s}$), 3 modes leave $\sim 2$ decades between adjacent $\lambda_k$ ($\sim 10\text{–}20\%$ RMS ripple), 4 modes reduce the spacing to $\sim 1.3$ decades ($\sim 2\text{–}4\%$ RMS error), and 5 modes recover the exact generating 5-mode spectrum to numerical roundoff.""",
+For the fixed-order 5-mode synthetic problem on $\omega \in [0.05, 5000]\text{ rad/s}$, all five modes of Table 4.1 lie near or inside the sampled frequency band, keeping median worst-mode relative error well below $3\%$ under $1\%$ noise.""",
             ),
             (
                 "code",
                 r"""s1 = opcr.FLUID_S1_TABLE_4_1
 omega_s1 = np.geomspace(0.05, 5000.0, 45)
-gp_s1, gpp_s1 = opcr.maxwell_moduli_discrete(omega_s1, s1["lambda_s"], s1["g_Pa"], eta_s=s1["eta_s_Pa_s"])
+gp0, gpp0 = opcr.maxwell_moduli_discrete(omega_s1, s1["lambda_s"], s1["g_Pa"])
+lam_ref = np.sort(s1["lambda_s"])
+g_ref = s1["g_Pa"][np.argsort(s1["lambda_s"])]
 
-errs = {}
-for m in [3, 4, 5]:
-    res = opcr.fit_discrete_maxwell_modes(omega_s1, gp_s1, gpp_s1, n_modes=m, eta_s=s1["eta_s_Pa_s"])
-    errs[m] = float(res["rel_rms_error"])
-    print(f"{m} Maxwell modes -> relative RMS error = {errs[m]:.3e}, fitted eta_0 = {res['eta_0_Pa_s']:.4f} Pa s")
+max_lam_errs, max_g_errs = [], []
+for seed in range(20):
+    rng = np.random.default_rng(100 + seed)
+    gp_n = gp0 * (1.0 + 0.01 * rng.standard_normal(len(omega_s1)))
+    gpp_n = gpp0 * (1.0 + 0.01 * rng.standard_normal(len(omega_s1)))
+    fit = opcr.fit_discrete_maxwell_modes(omega_s1, gp_n, gpp_n, n_modes=5)
+    max_lam_errs.append(float(np.max(np.abs(fit["lambda_s"] - lam_ref) / lam_ref)))
+    max_g_errs.append(float(np.max(np.abs(fit["g_Pa"] - g_ref) / g_ref)))
 
-assert errs[5] < errs[4] < errs[3]""",
+med_lam, med_g = float(np.median(max_lam_errs)), float(np.median(max_g_errs))
+print(f"20-seed 1%-noise Fluid S1 recovery: median max |d_lambda/lambda| = {100*med_lam:.2f}%, median max |dg/g| = {100*med_g:.2f}%")
+assert med_lam < 0.03 and med_g < 0.03""",
             ),
         ],
     },

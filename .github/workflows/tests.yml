@@ -24,6 +24,23 @@ jobs:
         run: |
           python -c "import op_computational_rheology as op; a = op.solve_stokes_corner_eigenvalue(); assert abs(a - 0.544483736782) < 1e-11; print('Minimal import OK:', op.__version__, a)"
 
+  isolated-test-extra-numpy1:
+    name: Isolated [test] extra with NumPy 1.26 & SciPy 1.12
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install supported NumPy 1.x / SciPy 1.12 and isolated [test] extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy==1.26.4" "scipy==1.12.0" ".[test]"
+      - name: Verify NumPy 1.x version and run full pytest suite
+        run: |
+          python -c "import numpy, scipy; assert numpy.__version__.startswith('1.26'); print('NumPy:', numpy.__version__, 'SciPy:', scipy.__version__)"
+          pytest -q
+
   test-and-execute:
     name: Unit tests & fresh notebook execution (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
