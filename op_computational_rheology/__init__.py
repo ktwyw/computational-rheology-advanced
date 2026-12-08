@@ -1,19 +1,24 @@
 """op_computational_rheology: Advanced Computational Rheology in Python (After Owens & Phillips, 2002)."""
 
+from __future__ import annotations
+
 from .benchmarks_adaptivity import (
     bipolar_to_cartesian,
     confined_cylinder_flow_and_birefringence_2d,
     cylinder_channel_curvilinear_patch,
     cylinder_drag_benchmark_model,
+    cylinder_drag_rational_fit,
     cylinder_wake_stress_profile,
     eccentric_bearing_field_2d,
     faxen_bohlin_wall_correction,
     journal_bearing_sommerfeld_long,
     p_adaptive_sem_loop,
+    piezoviscous_cavitation_viscosity,
     solve_multi_element_sem_stress,
     solve_reynolds_bearing_spectral,
     sphere_negative_wake_field_2d,
     sphere_negative_wake_profile,
+    sphere_tube_ucm_drag_fit,
     sphere_tube_ucm_drag_model,
     supg_ee_residual_indicator_1d,
     white_metzner_cavitation_viscosity,
@@ -39,14 +44,18 @@ from .fem_stabilization import (
     marchal_crochet_subelement_projection,
     solve_convection_diffusion_1d,
     solve_hyperbolic_stress_1d,
+    subelement_bilinear_interpolation_error,
 )
 from .mesoscopic_melts import (
+    common_trace_hysteresis_gap,
     doi_edwards_reflecting_walker_mc,
     doi_edwards_survival_exact,
+    fene_bd_uniaxial_hysteresis,
     fene_ls_uniaxial_hysteresis,
     fene_p_uniaxial_hysteresis,
     lbm_d2q9_viscoelastic_poiseuille,
     marrucci_ccr_steady_shear,
+    waters_king_startup_exact,
 )
 from .pde_spectrum import (
     check_hadamard_stability,
@@ -63,23 +72,13 @@ from .pde_spectrum import (
     steady_ucm_change_of_type,
     tikhonov_svd_spectrum,
 )
-from .plotting import (
-    GREY,
-    GREY_DARK,
-    GREY_LIGHT,
-    INK,
-    OKABE_ITO,
-    add_field_colorbar,
-    panel_label,
-    plain_log_ticks,
-    set_plot_style,
-    slope_triangle,
-    style_flow_axes,
-)
 from .spectral_elements import (
+    gll_hyperbolic_collocation_1d,
     gll_nodes_and_weights,
+    glowinski_theta_split_step,
     gmres_restart,
     gordon_hall_map,
+    kbkz_gauss_laguerre_shear,
     lagrange_interp_matrix,
     legendre_diff_matrix,
     lust_hyperbolic_1d,
@@ -89,7 +88,37 @@ from .spectral_elements import (
     uzawa_schur_pcg,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
+
+_PLOTTING_NAMES = {
+    "OKABE_ITO",
+    "INK",
+    "GREY_DARK",
+    "GREY",
+    "GREY_LIGHT",
+    "set_plot_style",
+    "panel_label",
+    "slope_triangle",
+    "plain_log_ticks",
+    "add_field_colorbar",
+    "style_flow_axes",
+}
+
+
+def __getattr__(name: str):
+    """Lazily load Matplotlib/cycler plotting helpers so the core NumPy+SciPy package imports cleanly."""
+    if name in _PLOTTING_NAMES:
+        try:
+            from . import plotting as _plotting
+        except ModuleNotFoundError as exc:
+            raise ModuleNotFoundError(
+                f"Accessing 'op_computational_rheology.{name}' requires optional plotting dependencies "
+                "(matplotlib). Install with: pip install 'op-computational-rheology[book]'"
+            ) from exc
+        return getattr(_plotting, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 __all__ = [
     "__version__",
     "OKABE_ITO",
@@ -130,6 +159,7 @@ __all__ = [
     "solve_convection_diffusion_1d",
     "assemble_stokes_mixed_2d",
     "compute_discrete_inf_sup_constant",
+    "subelement_bilinear_interpolation_error",
     "marchal_crochet_subelement_projection",
     "exact_hyperbolic_stress_1d",
     "solve_hyperbolic_stress_1d",
@@ -139,31 +169,40 @@ __all__ = [
     "lagrange_interp_matrix",
     "gordon_hall_map",
     "sem_stokes_pn_pn2_inf_sup",
+    "gll_hyperbolic_collocation_1d",
     "lust_hyperbolic_1d",
     "uzawa_schur_pcg",
     "gmres_restart",
+    "glowinski_theta_split_step",
     "saramito_theta_ucm_startup",
+    "kbkz_gauss_laguerre_shear",
     "method_of_deformation_fields_kbkz",
     "cylinder_channel_curvilinear_patch",
     "cylinder_wake_stress_profile",
     "confined_cylinder_flow_and_birefringence_2d",
+    "cylinder_drag_rational_fit",
     "cylinder_drag_benchmark_model",
     "faxen_bohlin_wall_correction",
+    "sphere_tube_ucm_drag_fit",
     "sphere_tube_ucm_drag_model",
     "sphere_negative_wake_profile",
     "sphere_negative_wake_field_2d",
     "bipolar_to_cartesian",
-    "eccentric_bearing_field_2d",
     "journal_bearing_sommerfeld_long",
     "solve_reynolds_bearing_spectral",
+    "piezoviscous_cavitation_viscosity",
     "white_metzner_cavitation_viscosity",
+    "eccentric_bearing_field_2d",
     "supg_ee_residual_indicator_1d",
     "solve_multi_element_sem_stress",
     "p_adaptive_sem_loop",
     "fene_p_uniaxial_hysteresis",
+    "fene_bd_uniaxial_hysteresis",
     "fene_ls_uniaxial_hysteresis",
+    "common_trace_hysteresis_gap",
     "doi_edwards_survival_exact",
     "doi_edwards_reflecting_walker_mc",
     "marrucci_ccr_steady_shear",
+    "waters_king_startup_exact",
     "lbm_d2q9_viscoelastic_poiseuille",
 ]

@@ -50,7 +50,7 @@ def check_hadamard_stability(
 def gerritsma_phillips_characteristics(
     tau: np.ndarray, eta_p: float, lam: float, xi: np.ndarray
 ) -> tuple[float, float]:
-    """Compute Gerritsma-Phillips (1997) characteristic variables W_1 and W_2.
+    """Compute Gerritsma-Phillips (2001, 2008) characteristic invariants W_1 and W_2.
 
     W_1 = det(tau_A)
     W_2 = xi^T tau_A xi  (for unit direction vector xi, e.g., cross-stream normal)
@@ -75,52 +75,98 @@ def steady_ucm_change_of_type(
 ) -> dict[str, object]:
     """Classify the vorticity PDE in steady 2D inertial UCM flow (Joseph et al. 1985).
 
-    The vorticity operator is governed by the tensor tau_B = rho * u u^T - tau_A.
-    Its determinant delta = det(tau_B) determines local PDE type:
-      - delta > 0 : elliptic (subcritical, M < 1)
-      - delta = 0 : parabolic / sonic transition (M = 1)
-      - delta < 0 : hyperbolic (supercritical, M > 1, real vorticity characteristics)
+    The second-order vorticity operator is governed by tau_B = rho * u u^T - tau_A.
+    For symmetric positive-definite tau_A in 2D, the matrix determinant lemma gives:
+        det(tau_B) = det(tau_A) * (1 - rho * u^T tau_A^{-1} u) = det(tau_A) * (1 - M^2),
+    where M = sqrt(rho * u^T tau_A^{-1} u) is the frame-invariant viscoelastic Mach number:
+      - det(tau_B) > 0 (M < 1) : elliptic (subcritical)
+      - det(tau_B) = 0 (M = 1) : parabolic / sonic transition
+      - det(tau_B) < 0 (M > 1) : hyperbolic (supercritical, real vorticity characteristics)
     """
     tau = np.array([[tau_xx, tau_xy], [tau_xy, tau_yy]], dtype=float)
     tau_a = modified_stress_tensor(tau, eta_p, lam)
+    tau_a = 0.5 * (tau_a + tau_a.T)
     vel = np.array([u, v], dtype=float)
     tau_b = rho * np.outer(vel, vel) - tau_a
-    # Note: for u=0, tau_b = -tau_a has det(tau_b) = det(tau_a) > 0 (elliptic).
-    # In 1D flow u=(U,0), tau_b = diag(rho*U^2 - tau_A_xx, -tau_A_yy), so
-    # det(tau_b) = -(rho*U^2 - tau_A_xx) * tau_A_yy.
-    # Subcritical (rho*U^2 < tau_A_xx) => det(tau_b) > 0 (elliptic).
-    # Supercritical (rho*U^2 > tau_A_xx) => det(tau_b) < 0 (hyperbolic).
+
+    det_a = float(np.linalg.det(tau_a))
     det_b = float(np.linalg.det(tau_b))
-    c_shear = float(np.sqrt(max(tau_a[0, 0], 0.0) / rho))
+    eig_a = np.linalg.eigvalsh(tau_a)
     speed = float(np.linalg.norm(vel))
-    mach = speed / c_shear if c_shear > 0.0 else np.inf
-    if det_b > 1e-12:
+
+    if np.min(eig_a) > 0.0:
+        m_sq = max(float(rho * (vel @ np.linalg.solve(tau_a, vel))), 0.0)
+        mach = float(np.sqrt(m_sq))
+        if speed > 0.0 and mach > 0.0:
+            c_dir = speed / mach
+        else:
+            c_dir = float(np.sqrt(np.min(eig_a) / max(rho, 1e-30)))
+    else:
+        # Non-evolutionary (Hadamard-unstable) stress state
+        mach = np.nan
+        c_dir = np.nan
+
+    # Scale-invariant tolerance so unit rescaling (Pa <-> MPa) preserves classification
+    scale_ref = max(abs(det_a), float(np.linalg.norm(tau_b, ord="fro")) ** 2, 1e-30)
+    tol = 1e-12 * scale_ref
+
+    slopes: tuple[float, float] | None
+    angles: tuple[float, float] | None
+
+    if det_b > tol:
         pde_type = "elliptic"
         slopes = None
-    elif det_b < -1e-12:
+        angles = None
+    elif det_b < -tol:
         pde_type = "hyperbolic"
-        # Characteristic slopes dy/dx satisfy tau_B_xx (dy/dx)^2 - 2 tau_B_xy (dy/dx) + tau_B_yy = 0
-        a_c, b_c, c_c = tau_b[0, 0], -2.0 * tau_b[0, 1], tau_b[1, 1]
+        # Homogeneous characteristic form: tau_B_xx dy^2 - 2 tau_B_xy dx dy + tau_B_yy dx^2 = 0
+        a_c, b_c, c_c = float(tau_b[0, 0]), float(-2.0 * tau_b[0, 1]), float(tau_b[1, 1])
         disc = max(b_c**2 - 4.0 * a_c * c_c, 0.0)
-        if abs(a_c) > 1e-14:
-            slopes = (
-                float((-b_c - np.sqrt(disc)) / (2.0 * a_c)),
-                float((-b_c + np.sqrt(disc)) / (2.0 * a_c)),
-            )
+        sq = float(np.sqrt(disc))
+        scale_a = max(float(np.linalg.norm(tau_b, ord="fro")), 1e-30)
+        if abs(a_c) > 1e-13 * scale_a:
+            s1 = (-b_c - sq) / (2.0 * a_c)
+            s2 = (-b_c + sq) / (2.0 * a_c)
+            pair = sorted((float(s1), float(s2)))
+            slopes = (pair[0], pair[1])
+            angles = (float(np.arctan(pair[0])), float(np.arctan(pair[1])))
+        elif abs(b_c) > 1e-13 * scale_a:
+            # One vertical characteristic (dx = 0 -> slope = inf, angle = pi/2)
+            # and one finite characteristic b_c * dy + c_c * dx = 0 -> dy/dx = -c_c / b_c
+            s_fin = float(-c_c / b_c)
+            slopes = (s_fin, np.inf)
+            angles = (float(np.arctan(s_fin)), 0.5 * np.pi)
         else:
             slopes = (np.inf, np.inf)
+            angles = (0.5 * np.pi, 0.5 * np.pi)
     else:
         pde_type = "parabolic"
-        slopes = (0.0, 0.0)
+        a_c, b_c, c_c = float(tau_b[0, 0]), float(-2.0 * tau_b[0, 1]), float(tau_b[1, 1])
+        scale_a = max(float(np.linalg.norm(tau_b, ord="fro")), 1e-30)
+        if abs(a_c) > 1e-13 * scale_a:
+            s0 = float(-b_c / (2.0 * a_c))
+            slopes = (s0, s0)
+            angles = (float(np.arctan(s0)), float(np.arctan(s0)))
+        elif abs(c_c) > 1e-13 * scale_a:
+            slopes = (np.inf, np.inf)
+            angles = (0.5 * np.pi, 0.5 * np.pi)
+        else:
+            slopes = (0.0, 0.0)
+            angles = (0.0, 0.0)
 
     return {
         "tau_A": tau_a,
         "tau_B": tau_b,
         "det_tau_B": det_b,
-        "shear_wave_speed": c_shear,
+        "shear_wave_speed": c_dir,
+        "directional_wave_speed": c_dir,
         "viscoelastic_mach": mach,
         "pde_type": pde_type,
         "characteristic_slopes": slopes,
+        "characteristic_angles": angles,
+        "characteristic_angles_deg": (
+            None if angles is None else (float(np.degrees(angles[0])), float(np.degrees(angles[1])))
+        ),
     }
 
 
@@ -141,12 +187,14 @@ def solve_stokes_corner_eigenvalue(opening_angle: float = 1.5 * np.pi) -> float:
 def reentrant_corner_flow_field(
     n_grid: int = 160, extent: float = 1.0
 ) -> dict[str, np.ndarray]:
-    """Evaluate the exact 270-deg Dean-Montagnon streamfunction and UCM stress singularity on [-L, L]^2.
+    """Evaluate the exact 270-deg Dean-Montagnon Stokes streamfunction and an asymptotic stress schematic.
 
     Places the solid 90-deg die corner in the third quadrant (x < 0 and y < 0),
-    so the fluid occupies the 270-deg wedge phi in [-3*pi/4, +3*pi/4] Bisected by
-    the diagonal phi_sym = +pi/4. Satisfies exact no-slip and no-penetration on
-    the semi-infinite walls (x < 0, y = 0) and (x = 0, y < 0).
+    so the fluid occupies the 270-deg wedge phi in [-3*pi/4, +3*pi/4] bisected by
+    the diagonal phi_sym = +pi/4. The Newtonian streamfunction psi satisfies exact
+    no-slip and no-penetration on the semi-infinite walls (x < 0, y = 0) and (x = 0, y < 0).
+    Note: ``log10_ucm_stress`` is a prescribed asymptotic illustration of Hinch's (1993)
+    r^(-2/3) core scaling with angular modulation, not a coupled 2D viscoelastic PDE solution.
     """
     alpha = solve_stokes_corner_eigenvalue(1.5 * np.pi)
     gamma = 0.75 * np.pi  # half-angle = 135 deg
@@ -289,6 +337,8 @@ def tikhonov_svd_spectrum(
             "reg_norm": reg_norm,
             "gcv": float(gcv),
             "singular_values": s,
+            "filter_factors": gamma_i,
+            "effective_dof": float(np.sum(gamma_i)),
         }
 
     # Second-difference smoothness operator L
@@ -302,8 +352,11 @@ def tikhonov_svd_spectrum(
     h = np.linalg.solve(A, rhs)
     residual = float(np.linalg.norm(K @ h - data))
     reg_norm = float(np.linalg.norm(L @ h))
-    # Influence matrix trace for GCV
-    hat_trace = float(np.trace(K @ np.linalg.solve(A, K.T)))
+    # Exact symmetric influence (hat) matrix eigenvalues = generalized filter factors for (K, L)!
+    hat_mat = K @ np.linalg.solve(A, K.T)
+    hat_mat = 0.5 * (hat_mat + hat_mat.T)
+    hat_eigs = np.clip(np.linalg.eigvalsh(hat_mat)[::-1], 0.0, 1.0)[: min(m, n)]
+    hat_trace = float(np.sum(hat_eigs))
     denom = max(m - hat_trace, 1e-12)
     gcv = (residual**2) / (denom**2)
     s = np.linalg.svd(K, compute_uv=False)
@@ -313,6 +366,8 @@ def tikhonov_svd_spectrum(
         "reg_norm": reg_norm,
         "gcv": float(gcv),
         "singular_values": s,
+        "filter_factors": hat_eigs,
+        "effective_dof": hat_trace,
     }
 
 

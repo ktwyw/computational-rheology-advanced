@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import os
 import re
@@ -27,8 +28,6 @@ ALL_CHAPTERS = PART1_CHAPTERS + PART2_CHAPTERS + PART3_CHAPTERS + PART4_CHAPTERS
 
 def _rawify_tex_strings(code: str) -> str:
     """Ensure Matplotlib label/title strings containing single LaTeX backslashes are raw strings."""
-    # Only rawify non-raw strings that contain at least one single (unescaped) backslash,
-    # never strings that already escaped their backslashes as '\\'.
     code = re.sub(r'(?<![rRfF])f"([^"\n]*\$[^"\n]*(?<!\\)\\(?!\\)[^"\n]*)"', r'rf"\1"', code)
     code = re.sub(r'(?<![rRfF])"([^"\n]*\$[^"\n]*(?<!\\)\\(?!\\)[^"\n]*)"', r'r"\1"', code)
     return code
@@ -50,29 +49,28 @@ def make_notebook(cells: list[tuple[str, str]]) -> nbformat.NotebookNode:
     return nb
 
 
-def execute_and_save(nb: nbformat.NotebookNode, out_path: Path) -> None:
+def execute_and_save(nb: nbformat.NotebookNode, out_path: Path, work_dir: Path | None = None) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     cur_pp = os.environ.get("PYTHONPATH", "")
     if str(ROOT) not in cur_pp.split(os.pathsep):
         os.environ["PYTHONPATH"] = str(ROOT) + (os.pathsep + cur_pp if cur_pp else "")
+    exec_cwd = str(work_dir if work_dir is not None else out_path.parent)
     client = NotebookClient(
         nb,
-        timeout=180,
+        timeout=240,
         kernel_name="python3",
-        resources={"metadata": {"path": str(ROOT)}},
+        resources={"metadata": {"path": exec_cwd}},
     )
     client.execute()
     nbformat.write(nb, out_path)
 
 
-def main() -> None:
-    start_num = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-    end_num = int(sys.argv[2]) if len(sys.argv) > 2 else 12
+def build_range(start_num: int = 1, end_num: int = 12, out_root: Path = ROOT) -> None:
     for ch in ALL_CHAPTERS:
         if not (start_num <= int(ch["num"]) <= end_num):
             continue
-        ch_path = ROOT / "notebooks" / ch["part_dir"] / f"{ch['slug']}.ipynb"
-        sol_path = ROOT / "solutions" / ch["part_dir"] / f"{ch['num']}_solutions.ipynb"
+        ch_path = out_root / "notebooks" / ch["part_dir"] / f"{ch['slug']}.ipynb"
+        sol_path = out_root / "solutions" / ch["part_dir"] / f"{ch['num']}_solutions.ipynb"
 
         print(f"Building & executing Chapter {ch['num']}: {ch_path.name} ...", flush=True)
         nb_ch = make_notebook(ch["cells"])
@@ -82,7 +80,16 @@ def main() -> None:
         nb_sol = make_notebook(ch["solutions"])
         execute_and_save(nb_sol, sol_path)
 
-    print(f"\nSuccessfully built and executed notebooks from Chapter {start_num:02d} to {end_num:02d}!")
+    print(f"\nBuilt and executed notebooks from Chapter {start_num:02d} to {end_num:02d}.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("start_num", nargs="?", type=int, default=1)
+    parser.add_argument("end_num", nargs="?", type=int, default=12)
+    parser.add_argument("--out-root", type=Path, default=ROOT, help="Target root directory for output notebooks.")
+    args = parser.parse_args()
+    build_range(args.start_num, args.end_num, out_root=args.out_root.resolve())
 
 
 if __name__ == "__main__":

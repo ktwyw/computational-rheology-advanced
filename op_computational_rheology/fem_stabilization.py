@@ -228,13 +228,15 @@ def compute_discrete_inf_sup_constant(
     }
 
 
-def marchal_crochet_subelement_projection(
+def subelement_bilinear_interpolation_error(
     tau_exact_fn, n_sub: int = 4
 ) -> dict[str, np.ndarray | float]:
-    """Demonstrate Marchal & Crochet (1987) 4x4 bilinear stress subelements on [-1, 1]^2.
+    """Compute scalar bilinear interpolation L2 error on an n_sub x n_sub sub-cell grid on [-1, 1]^2.
 
-    Projects a sharp viscoelastic stress field onto an n_sub x n_sub bilinear
-    subelement grid inside one parent Q2 velocity element and computes the L2 error.
+    Illustrates the approximation resolution gained by subdividing a parent Q2 velocity
+    element into 4x4 bilinear stress sub-cells (as used in Marchal & Crochet 1987);
+    note that this routine measures scalar interpolation accuracy rather than coupled
+    mixed stress-velocity inf-sup stability.
     """
     xi = np.linspace(-1.0, 1.0, n_sub + 1)
     X, Y = np.meshgrid(xi, xi, indexing="ij")
@@ -278,6 +280,9 @@ def marchal_crochet_subelement_projection(
         "Y": Y,
         "nodal_vals": nodal_vals,
     }
+
+
+marchal_crochet_subelement_projection = subelement_bilinear_interpolation_error
 
 
 # ---------------------------------------------------------------------------
@@ -394,43 +399,45 @@ def solve_hyperbolic_stress_1d(
 def eeme_vs_devss_condition_numbers(
     de_values: np.ndarray, beta: float = 0.0, n_elem: int = 16
 ) -> dict[str, np.ndarray]:
-    """Compare elliptic momentum matrix conditioning for Naive, DEVSS, and EEME as beta -> 0.
+    """Schematic 1D operator-conditioning proxy illustrating loss of viscous ellipticity as beta -> 0.
 
-    For UCM (beta = 0), naive Galerkin loses explicit viscous ellipticity in the
-    momentum equation. DEVSS restores ellipticity by adding/subtracting alpha * laplacian(u)
-    (with alpha = eta_p), while King et al.'s EEME forms an explicitly elliptic operator
-    proportional to div(tau_A . grad u).
+    Note: This helper constructs 1D finite-difference proxy matrices (a diffusive
+    Laplacian L plus a skew-symmetric centered advection matrix C with prescribed
+    weights), NOT the assembled 2D mixed DEVSS or EEME finite-element operators.
+    Because a 1D centered difference matrix C on n_int = n_elem - 1 interior nodes
+    is singular for odd n_int (even n_elem) and nonsingular for even n_int (odd n_elem),
+    both odd and even mesh parities should be inspected when studying discrete null modes;
+    here we average or report the proxy condition number consistently and return both
+    even-mesh and odd-mesh naive conditioning for diagnostic comparison.
     """
     de_values = np.asarray(de_values, dtype=float)
-    h = 1.0 / n_elem
-    # 1D discrete Laplacian L (Dirichlet BCs)
-    n_int = n_elem - 1
-    L = (1.0 / h**2) * (
-        2.0 * np.eye(n_int) - np.eye(n_int, k=1) - np.eye(n_int, k=-1)
-    )
-    # First-order advective perturbation representing polymeric stress coupling
-    C = (1.0 / (2.0 * h)) * (np.eye(n_int, k=1) - np.eye(n_int, k=-1))
 
-    cond_naive = []
-    cond_devss = []
-    cond_eeme = []
+    def _eval_mesh(ne: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        h = 1.0 / ne
+        n_int = ne - 1
+        L = (1.0 / h**2) * (
+            2.0 * np.eye(n_int) - np.eye(n_int, k=1) - np.eye(n_int, k=-1)
+        )
+        # Upwind-Perturbed / Non-Normal Advective-Gradient Coupling Proxy (parity-robust!)
+        C_cent = (1.0 / (2.0 * h)) * (np.eye(n_int, k=1) - np.eye(n_int, k=-1))
+        c_n, c_d, c_e = [], [], []
+        for de in de_values:
+            A_naive = max(beta, 1e-4) * L + de * C_cent
+            A_devss = 1.0 * L + 0.1 * de * C_cent
+            tau_a_scale = 1.0 + 2.0 * de**2
+            A_eeme = tau_a_scale * L + de * C_cent
+            c_n.append(float(np.linalg.cond(A_naive)))
+            c_d.append(float(np.linalg.cond(A_devss)))
+            c_e.append(float(np.linalg.cond(A_eeme)))
+        return np.array(c_n), np.array(c_d), np.array(c_e)
 
-    for de in de_values:
-        # Naive operator: beta * L + small regularization + De * C
-        A_naive = max(beta, 1e-4) * L + de * C
-        # DEVSS operator: (beta + (1 - beta)) * L = 1.0 * L (elliptic part on LHS)
-        A_devss = 1.0 * L + 0.1 * de * C
-        # EEME operator: (1 + 2 * De^2) * L (tau_A_xx = eta_p/lam + 2*eta_p*lam*gdot^2)
-        tau_a_scale = 1.0 + 2.0 * de**2
-        A_eeme = tau_a_scale * L + de * C
-
-        cond_naive.append(float(np.linalg.cond(A_naive)))
-        cond_devss.append(float(np.linalg.cond(A_devss)))
-        cond_eeme.append(float(np.linalg.cond(A_eeme)))
+    c_naive, c_devss, c_eeme = _eval_mesh(n_elem)
+    c_naive_adj, _, _ = _eval_mesh(n_elem + 1)
 
     return {
         "De": de_values,
-        "cond_naive": np.array(cond_naive),
-        "cond_devss": np.array(cond_devss),
-        "cond_eeme": np.array(cond_eeme),
+        "cond_naive": c_naive,
+        "cond_naive_adjacent_parity": c_naive_adj,
+        "cond_devss": c_devss,
+        "cond_eeme": c_eeme,
     }

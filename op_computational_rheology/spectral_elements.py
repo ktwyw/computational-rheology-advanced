@@ -196,18 +196,61 @@ def sem_stokes_pn_pn2_inf_sup(n_order: int) -> dict[str, object]:
     }
 
 
-def lust_hyperbolic_1d(
+def gll_hyperbolic_collocation_1d(
     n_order: int, de: float, source_amp: float = 1.0
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Solve De * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) on [0, 1] via GLL spectral collocation/LUST.
+    """Solve De * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) on [0, 1] via GLL spectral collocation.
 
-    Demonstrates exponential p-convergence on smooth viscoelastic stress profiles.
+    Enforces the strong inflow boundary condition tau(0) = 0 on the first GLL node
+    and demonstrates exponential p-convergence on smooth viscoelastic stress profiles.
     """
     xi, _, D = legendre_diff_matrix(n_order)
     x = 0.5 * (xi + 1.0)
     Dx = 2.0 * D
     A = de * Dx + np.eye(n_order + 1)
     rhs = source_amp * (1.0 + np.sin(2.0 * np.pi * x))
+    # Strong inflow BC at x = 0
+    A[0, :] = 0.0
+    A[0, 0] = 1.0
+    rhs[0] = 0.0
+    tau = np.linalg.solve(A, rhs)
+    return x, tau
+
+
+def lust_hyperbolic_1d(
+    n_order: int,
+    de: float,
+    source_amp: float = 1.0,
+    upwind_coeff: float = 0.5,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Solve De * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) via weak-form Petrov-Galerkin LUST.
+
+    Implements the Locally-Upwinded Spectral Technique (Owens, Chauviere & Phillips 2002,
+    J. Non-Newtonian Fluid Mech. 108, 49-71) on [0, 1] using perturbed test functions
+        v_i(x) = l_i(x) + tau_LUST * l'_i(x),   tau_LUST = upwind_coeff * h / (2 * N^2).
+    When ``upwind_coeff == 0.0``, reduces to unperturbed GLL collocation / Galerkin.
+    """
+    if upwind_coeff == 0.0:
+        return gll_hyperbolic_collocation_1d(n_order, de=de, source_amp=source_amp)
+
+    xi, _, D = legendre_diff_matrix(n_order)
+    x = 0.5 * (xi + 1.0)
+    Dx = 2.0 * D
+    tau_lust = float(upwind_coeff) / (2.0 * (n_order**2))
+
+    # Exact Gauss-Legendre quadrature of degree 2*n_order + 4
+    sq, wq_s = np.polynomial.legendre.leggauss(n_order + 3)
+    xq = 0.5 * (sq + 1.0)
+    wq = 0.5 * wq_s
+    I_q = lagrange_interp_matrix(xi, sq)
+    Dx_q = I_q @ Dx
+
+    test_q = I_q + tau_lust * Dx_q
+    op_q = de * Dx_q + I_q
+    A = (test_q.T * wq) @ op_q
+    f_q = source_amp * (1.0 + np.sin(2.0 * np.pi * xq))
+    rhs = test_q.T @ (wq * f_q)
+
     # Strong inflow BC at x = 0
     A[0, :] = 0.0
     A[0, 0] = 1.0
@@ -338,6 +381,32 @@ def gmres_restart(
     }
 
 
+def glowinski_theta_split_step(
+    y: np.ndarray,
+    B1: np.ndarray,
+    B2: np.ndarray,
+    f_vec: np.ndarray,
+    dt: float,
+    theta: float | None = None,
+) -> np.ndarray:
+    """Advance dy/dt + (B1 + B2) y = f by one step dt via the 3-stage Glowinski-Saramito theta-scheme.
+
+    Substeps (theta = 1 - 1/sqrt(2) by default, symmetric & second-order accurate for any B1, B2):
+      1) [t^n, t^{n+theta}]         (dt1 = theta * dt):       (I + dt1 * B1) y^{n+theta}   = (I - dt1 * B2) y^n         + dt1 * f
+      2) [t^{n+theta}, t^{n+1-theta}] (dt2 = (1-2*theta)*dt): (I + dt2 * B2) y^{n+1-theta} = (I - dt2 * B1) y^{n+theta} + dt2 * f
+      3) [t^{n+1-theta}, t^{n+1}]   (dt1 = theta * dt):       (I + dt1 * B1) y^{n+1}       = (I - dt1 * B2) y^{n+1-theta} + dt1 * f
+    """
+    if theta is None:
+        theta = 1.0 - 1.0 / np.sqrt(2.0)
+    dt1 = theta * dt
+    dt2 = (1.0 - 2.0 * theta) * dt
+    I_mat = np.eye(len(y), dtype=float)
+    y1 = np.linalg.solve(I_mat + dt1 * B1, (I_mat - dt1 * B2) @ y + dt1 * f_vec)
+    y2 = np.linalg.solve(I_mat + dt2 * B2, (I_mat - dt2 * B1) @ y1 + dt2 * f_vec)
+    y3 = np.linalg.solve(I_mat + dt1 * B1, (I_mat - dt1 * B2) @ y2 + dt1 * f_vec)
+    return y3
+
+
 def saramito_theta_ucm_startup(
     dt: float,
     t_end: float,
@@ -345,46 +414,29 @@ def saramito_theta_ucm_startup(
     gamma_dot: float = 1.0,
     eta_p: float = 1.0,
 ) -> dict[str, np.ndarray]:
-    """Integrate startup simple shear of a UCM fluid via Glowinski/Saramito theta-splitting.
+    """Integrate startup simple shear of a UCM fluid via 3-stage Glowinski-Saramito theta-splitting.
 
-    Uses the optimal second-order parameter theta = 1 - 1 / sqrt(2) (Owens & Phillips Sec. 6.4.4).
-    Exact analytical UCM startup in simple shear:
-      tau_xy(t) = eta_p * gdot * (1 - exp(-t / de))
-      tau_xx(t) = 2 * eta_p * de * gdot^2 * (1 - (1 + t / de) * exp(-t / de))
+    Splits dy/dt + (B1 + B2) y = f for y = [tau_xy, tau_xx]^T into two distinct non-commuting operators:
+      - B1 = (1 / De) * I                      (linear Maxwell relaxation)
+      - B2 = [[0, 0], [-2 * gamma_dot, 0]]     (upper-convected velocity-gradient stretching)
+      - f  = [eta_p * gamma_dot / De, 0]^T
+    with optimal second-order parameter theta = 1 - 1 / sqrt(2) (Saramito 1995; O&P Sec. 6.4.4).
     """
     theta = 1.0 - 1.0 / np.sqrt(2.0)
-    alpha = (1.0 - 2.0 * theta) / (1.0 - theta)
-    # 3 substeps: dt1 = theta*dt, dt2 = (1 - 2*theta)*dt, dt3 = theta*dt
-    dt1 = theta * dt
-    dt2 = (1.0 - 2.0 * theta) * dt
-    dt3 = theta * dt
-
     n_steps = int(round(t_end / dt))
     t_arr = np.linspace(0.0, n_steps * dt, n_steps + 1)
     tau_xy = np.zeros(n_steps + 1, dtype=float)
     tau_xx = np.zeros(n_steps + 1, dtype=float)
 
-    # UCM ODE in simple shear: d(tau_xy)/dt = (eta_p*gdot - tau_xy)/de
-    #                          d(tau_xx)/dt = (2*de*gdot*tau_xy - tau_xx)/de
-    # Linear operator L (relaxation + source) and nonlinear/coupling operator N (2*gdot*tau_xy)
-    def step_implicit_L(txy: float, txx: float, h: float, w_im: float, w_ex: float) -> tuple[float, float]:
-        # Split linear relaxation implicitly (w_im) and coupling explicitly (w_ex)
-        rhs_xy = txy + h * (eta_p * gamma_dot / de) - w_ex * h * (txy / de)
-        txy_new = rhs_xy / (1.0 + w_im * h / de)
-        rhs_xx = txx + w_ex * h * (2.0 * gamma_dot * txy - txx / de) + w_im * h * (2.0 * gamma_dot * txy_new)
-        txx_new = rhs_xx / (1.0 + w_im * h / de)
-        return txy_new, txx_new
+    B1 = (1.0 / de) * np.eye(2, dtype=float)
+    B2 = np.array([[0.0, 0.0], [-2.0 * gamma_dot, 0.0]], dtype=float)
+    f_vec = np.array([eta_p * gamma_dot / de, 0.0], dtype=float)
 
+    y = np.zeros(2, dtype=float)
     for n in range(n_steps):
-        xy0, xx0 = tau_xy[n], tau_xx[n]
-        # Substep 1: [t_n, t_{n+theta}]
-        xy1, xx1 = step_implicit_L(xy0, xx0, dt1, alpha, 1.0 - alpha)
-        # Substep 2: [t_{n+theta}, t_{n+1-theta}] (swapped weights)
-        xy2, xx2 = step_implicit_L(xy1, xx1, dt2, 1.0 - alpha, alpha)
-        # Substep 3: [t_{n+1-theta}, t_{n+1}]
-        xy3, xx3 = step_implicit_L(xy2, xx2, dt3, alpha, 1.0 - alpha)
-        tau_xy[n + 1] = xy3
-        tau_xx[n + 1] = xx3
+        y = glowinski_theta_split_step(y, B1, B2, f_vec, dt=dt, theta=theta)
+        tau_xy[n + 1] = float(y[0])
+        tau_xx[n + 1] = float(y[1])
 
     exact_xy = eta_p * gamma_dot * (1.0 - np.exp(-t_arr / de))
     exact_xx = (
@@ -400,20 +452,20 @@ def saramito_theta_ucm_startup(
     }
 
 
-def method_of_deformation_fields_kbkz(
+def kbkz_gauss_laguerre_shear(
     gamma_dot: float,
     lam: float = 1.0,
     g0: float = 1.0,
     alpha_psm: float = 14.38,
     n_laguerre: int = 32,
 ) -> dict[str, float]:
-    """Compute steady K-BKZ (PSM damping) stress via Gauss-Laguerre quadrature of Finger tensor B.
+    """Compute steady-shear K-BKZ (Papanastasiou-Scriven-Macosko damping) stress via Gauss-Laguerre quadrature.
 
-    Under the Method of Deformation Fields (Hulsen et al. 2001, O&P Sec. 6.5.2),
-    the Finger tensor B(t, t-s) satisfies the upper-convected transport equation
-    dB/dt + u.grad B - (grad u)^T B - B (grad u) = 0 with B(t, t) = I.
-    In steady simple shear, B_12 = gamma = gamma_dot * s, I_B = 3 + gamma^2,
-    and the PSM damping function is h(I_B) = alpha / (alpha + I_B - 3) = alpha / (alpha + gamma^2).
+    Evaluates the closed-form steady-shear Finger tensor B_12(s) = gamma_dot * s,
+    I_B(s) = 3 + (gamma_dot * s)^2, with PSM damping h(I_B) = alpha / (alpha + gamma^2).
+    Viscometric coefficients eta(gamma_dot) and Psi_1(gamma_dot) are evaluated directly
+    from the even quadrature sums so they remain smooth and exact under shear reversal
+    (gamma_dot < 0) and at zero shear rate (eta(0) = g0*lam, Psi_1(0) = 2*g0*lam^2).
     """
     # Gauss-Laguerre nodes x_k = s_k / lam integrate int_0^inf f(x) exp(-x) dx
     x_k, w_k = np.polynomial.laguerre.laggauss(n_laguerre)
@@ -421,16 +473,21 @@ def method_of_deformation_fields_kbkz(
     gamma_k = gamma_dot * s_k
     h_k = alpha_psm / (alpha_psm + gamma_k**2)
 
-    # K-BKZ integral: tau = int_0^inf (g0/lam) exp(-s/lam) h(I_B) (B - I) ds
-    #                     = g0 * sum_k w_k * h_k * (B_k - I)
-    tau_xy = float(g0 * np.sum(w_k * h_k * gamma_k))
-    n1 = float(g0 * np.sum(w_k * h_k * gamma_k**2))
+    # Even viscometric functions valid for negative, zero, and positive gamma_dot
+    eta = float(g0 * np.sum(w_k * h_k * s_k))
+    psi1 = float(g0 * np.sum(w_k * h_k * (s_k**2)))
+    tau_xy = float(eta * gamma_dot)
+    n1 = float(psi1 * (gamma_dot**2))
+
     # Lodge limit (alpha_psm -> inf, h = 1): tau_xy = g0*lam*gdot, N1 = 2*g0*lam^2*gdot^2
     return {
         "tau_xy": tau_xy,
         "N1": n1,
-        "eta": tau_xy / max(gamma_dot, 1e-30),
-        "psi1": n1 / max(gamma_dot**2, 1e-30),
+        "eta": eta,
+        "psi1": psi1,
         "lodge_tau_xy": g0 * lam * gamma_dot,
         "lodge_N1": 2.0 * g0 * (lam * gamma_dot) ** 2,
     }
+
+
+method_of_deformation_fields_kbkz = kbkz_gauss_laguerre_shear

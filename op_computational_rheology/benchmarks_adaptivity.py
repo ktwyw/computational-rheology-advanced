@@ -1,12 +1,19 @@
 """Part III (Chapters 7-10): Classic Curvilinear Benchmarks & A Posteriori Error Control.
 
-Implements Owens & Phillips (2002), Chapters 9 and 10:
-- Ch. 7: Confined cylinder in a channel (Lambda = R/H = 1/2, Oldroyd-B beta = 0.59, Table 9.1)
-- Ch. 8: Falling sphere in a tube (beta = a/R = 0.5, UCM, Faxen-Bohlin & Table 9.2, negative wake)
-- Ch. 9: Eccentric journal bearing in bipolar coordinates (Sommerfeld/Ocvirk Tables 9.3-9.5,
-         UCM static load/torque Table 9.6, White-Metzner piezo-viscous cavitation)
-- Ch. 10: Chauviere-Owens SUPG-EE a posteriori stress error indicator (Tables 10.1-10.2)
-          and p-adaptive spectral element refinement
+Implements and illustrates Owens & Phillips (2002), Chapters 9 and 10:
+- Ch. 7 (Sec. 9.1): Confined cylinder in a channel (Lambda = R/H = 1/2, Oldroyd-B beta = 0.59,
+         stagnation-compatible wake centerline ODE, Gordon-Hall patch, and 3-parameter rational
+         interpolant fitted to Table 9.1)
+- Ch. 8 (Sec. 9.2): Falling sphere in a tube (beta = a/R = 0.5, Faxen-Bohlin wall series,
+         3-parameter rational interpolant fitted to Warichet & Legat 1997 Table 9.2, and
+         divergence-free axisymmetric streamfunction schematic of a shear-thinning negative wake)
+- Ch. 9 (Sec. 9.3): Eccentric journal bearing in bipolar coordinates (Fourier-spectral Reynolds
+         solver verified against analytical Sommerfeld Tables 9.3-9.5, physical eccentricity
+         scaling, empirical UCM lubrication model calibrated to Phillips & Roberts 1993 Table 9.6,
+         and C^infty piezo-viscous cavitation switch)
+- Ch. 10 (Sec. 10.4.1): Chauviere-Owens (2000) SUPG-EE a posteriori stress error transport
+         estimator and p-adaptive spectral element refinement on a 1D model problem alongside
+         reference Tables 10.1-10.2
 """
 
 from __future__ import annotations
@@ -56,34 +63,43 @@ def cylinder_wake_stress_profile(
     x_wake: np.ndarray,
     de: float,
     beta: float = 0.59,
-    max_grad_u: float = 0.52,
+    max_grad_u: float = 0.48,
 ) -> dict[str, np.ndarray]:
-    """Integrate the exact Oldroyd-B wake centerline ODE along y = 0 behind the cylinder.
+    """Integrate the Oldroyd-B wake centerline ODE along y = 0 behind a no-slip cylinder.
 
-    Along the rear stagnation streamline (y = 0, x >= R), v = 0 and u(x) accelerates
-    from 0 at the rear stagnation point (x = R) to U_inf = 1.5 downstream:
-        De * (u * d(tau_xx)/dx - 2 * (du/dx) * tau_xx) + tau_xx = 2 * (1 - beta) * (du/dx)
-    When 2 * De * max(du/dx) -> 1, the polymeric stress tau_xx forms a sharp wake
-    boundary layer and blows up (Owens & Phillips Sec. 9.2.2).
+    Along the rear symmetry streamline (y = 0, x >= R), v = 0 and no-slip + continuity
+    on the cylinder surface (u(R) = 0, dv/dy(R, 0) = 0) mandate BOTH u(R) = 0 and du/dx(R) = 0.
+    We prescribe the stagnation-compatible recovery profile:
+        u(s) = U_inf * (1 - (1 + kappa * s) * exp(-kappa * s)),   s = x - R >= 0,
+    whose axial strain rate du/dx = U_inf * kappa^2 * s * exp(-kappa * s) vanishes at s = 0
+    (making tau_xx(R) = 0 exact and nonsingular) and attains its maximum ``max_grad_u``
+    downstream at s_max = 1 / kappa (x/R = 1 + 1/kappa ~ 1.8), solving:
+        De * u * d(tau_xx)/dx + (1 - 2 * De * du/dx) * tau_xx = 2 * (1 - beta) * (du/dx)
+    via second-order implicit Gauss-midpoint integration (no velocity floor or stress clipping).
+    Note: the centerline velocity profile u(s) is a prescribed kinematic surrogate rather than
+    a coupled 2D momentum solve, so the critical Deborah number De_crit = 1 / (2 * max_grad_u)
+    depends directly on ``max_grad_u``.
     """
     x_wake = np.asarray(x_wake, dtype=float)
-    s = x_wake - x_wake[0]  # distance downstream of rear stagnation point x = R
-    # Smooth centerline velocity profile matching confined cylinder wake acceleration
-    k = max_grad_u / 1.5
-    u = 1.5 * (1.0 - np.exp(-k * s))
-    du_dx = 1.5 * k * np.exp(-k * s)
+    s = np.maximum(x_wake - x_wake[0], 0.0)
+    u_inf = 1.5
+    kap = np.e * max_grad_u / u_inf
+    u = u_inf * (1.0 - (1.0 + kap * s) * np.exp(-kap * s))
+    du_dx = u_inf * (kap**2) * s * np.exp(-kap * s)
 
-    tau_xx = np.zeros_like(x_wake)
-    # Implicit backward-Euler / Crank-Nicolson march from rear stagnation point (tau_xx = 0)
+    tau_xx = np.zeros_like(x_wake, dtype=float)
     for i in range(1, len(x_wake)):
-        dx = x_wake[i] - x_wake[i - 1]
-        u_m = max(0.5 * (u[i] + u[i - 1]), 1e-4)
-        g_m = 0.5 * (du_dx[i] + du_dx[i - 1])
-        # (De * u_m / dx + (1 - 2*De*g_m)/2) * tau_i = (De * u_m / dx - (1 - 2*De*g_m)/2) * tau_{i-1} + 2*(1-beta)*g_m
-        a_coef = 1.0 - 2.0 * de * g_m
-        lhs = de * u_m / dx + 0.5 * a_coef
-        rhs = (de * u_m / dx - 0.5 * a_coef) * tau_xx[i - 1] + 2.0 * (1.0 - beta) * g_m
-        tau_xx[i] = max(rhs / max(lhs, 1e-6), 0.0)
+        ds = float(s[i] - s[i - 1])
+        if ds <= 0.0:
+            tau_xx[i] = tau_xx[i - 1]
+            continue
+        sm = 0.5 * float(s[i] + s[i - 1])
+        um = float(u_inf * (1.0 - (1.0 + kap * sm) * np.exp(-kap * sm)))
+        gm = float(u_inf * (kap**2) * sm * np.exp(-kap * sm))
+        a_coef = 1.0 - 2.0 * de * gm
+        lhs = de * um / ds + 0.5 * a_coef
+        rhs = (de * um / ds - 0.5 * a_coef) * tau_xx[i - 1] + 2.0 * (1.0 - beta) * gm
+        tau_xx[i] = rhs / lhs
 
     return {
         "x": x_wake,
@@ -91,25 +107,32 @@ def cylinder_wake_stress_profile(
         "du_dx": du_dx,
         "tau_xx": tau_xx,
         "extensional_we_max": float(de * np.max(du_dx)),
+        "x_peak_strain_rate": float(x_wake[0] + 1.0 / kap),
     }
 
 
-def cylinder_drag_benchmark_model(
+def cylinder_drag_rational_fit(
     de_values: np.ndarray, beta: float = 0.59
 ) -> np.ndarray:
-    """Even-parity rational drag curve C_d(De) for confined cylinder (Lambda = 1/2, Oldroyd-B).
+    """Three-parameter even-parity rational fit to Fan et al. (1999) MIX0 Table 9.1 (beta = 0.59).
 
-    Respects frame-indifference symmetry C_d(-De) = C_d(De) and captures the two
-    physical regimes documented in Owens & Phillips Table 9.1 (p. 264):
-    1) Initial quadratic elastic drag reduction (~ -De^2) up to De ~ 0.72
-    2) High-De wake extensional stress upturn (~ +De^4) for De > 0.75.
-    Matches Fan et al. (1999) MIX0 / Owens et al. LUST Table 9.1 to < 0.2%.
+    Because of fore-aft mirror symmetry of the cylinder-in-channel geometry, drag is an
+    even function of Deborah number, C_d(-De) = C_d(De). The three rational coefficients
+    (-193.3131, 49.6354, 9.2855) are fitted by least squares to the 11 tabulated MIX0
+    values at beta = 0.59 in Owens & Phillips Table 9.1 (p. 264; max fit residual 0.18%);
+    this function is an empirical reference interpolant, not a PDE drag computation.
     """
+    if abs(beta - 0.59) > 1e-6:
+        raise ValueError(
+            "cylinder_drag_rational_fit is fitted exclusively to Table 9.1 at beta = 0.59."
+        )
     de = np.asarray(de_values, dtype=float)
     cd0 = 132.36
-    poly_scale = (1.0 - beta) / 0.41
     de2 = de**2
-    return cd0 + poly_scale * (-193.3131 * de2 + 49.6354 * de2**2) / (1.0 + 9.2855 * de2)
+    return cd0 + (-193.3131 * de2 + 49.6354 * de2**2) / (1.0 + 9.2855 * de2)
+
+
+cylinder_drag_benchmark_model = cylinder_drag_rational_fit
 
 
 def confined_cylinder_flow_and_birefringence_2d(
@@ -118,11 +141,13 @@ def confined_cylinder_flow_and_birefringence_2d(
     nx: int = 220,
     ny: int = 120,
 ) -> dict[str, np.ndarray]:
-    """Compute 2D confined cylinder streamlines and birefringent Oldroyd-B stress field tau_xx(x, y).
+    """Schematic 2D kinematic illustration of confined cylinder flow and wake birefringence.
 
-    Domain: x/R in [-2.4, 5.0], y/R in [-2.0, 2.0] (channel blockage Lambda = R/H = 1/2).
-    Combines a divergence-free no-slip streamfunction with the rear-stagnation
-    wake stress ODE along y = 0 and shoulder shear boundary layers around r = R.
+    Important: This helper is a qualitative schematic illustration (NOT a 2D coupled FEM/SEM
+    PDE solution). It combines an analytical kinematic streamfunction around r = 1 in [-H, H]
+    with the 1D centerline wake ODE ``cylinder_wake_stress_profile`` along y = 0 and a
+    prescribed Gaussian transverse envelope whose half-width narrows with De, plus
+    illustrative shoulder and channel-wall shear layers.
     """
     x = np.linspace(-2.4, 5.0, nx)
     y = np.linspace(-2.0, 2.0, ny)
@@ -130,55 +155,59 @@ def confined_cylinder_flow_and_birefringence_2d(
     R = np.hypot(X, Y)
     H = 2.0
 
-    # Strict volume-conserving no-slip streamfunction (U > 0 everywhere in fluid gap, psi = +-2 on y = +-H, 0 on r <= 1)
-    y_cyl = np.sqrt(np.maximum(1.0 - X**2, 0.0))
-    s_gap = np.clip((np.abs(Y) - y_cyl) / np.maximum(H - y_cyl, 1e-6), 0.0, 1.0)
-    phi_near = np.exp(-2.2 * (np.maximum(R - 1.0, 0.0) ** 2))
-    f_pois = 0.5 * (3.0 * s_gap - s_gap**3)
-    f_bl = 3.0 * (s_gap**2) - 2.0 * (s_gap**3)
-    psi = np.sign(Y) * 2.0 * ((1.0 - phi_near) * f_pois + phi_near * f_bl)
-    dy = float(y[1] - y[0])
-    dx = float(x[1] - x[0])
-    U = np.gradient(psi, dy, axis=0)
-    V = -np.gradient(psi, dx, axis=1)
+    # Smooth C^1 kinematic streamfunction with zero velocity on cylinder r=1 and walls y=+-H:
+    # Base channel Poiseuille psi_0(y) = 1.5*y - 0.125*y^3 (psi_0(+-2) = +-2, dpsi_0/dy(+-2) = 0)
+    # multiplied by smooth obstacle mask m(r) = (1 - exp(-1.8*(r - 1)^2))^2 for r >= 1 (m(1)=m'(1)=0, m(y=+-2)->1)
+    psi_chan = 1.5 * Y - 0.125 * (Y**3)
+    dpsi_chan_dy = 1.5 - 0.375 * (Y**2)
+    w_outer = np.clip((R - 1.0) / 0.95, 0.0, 1.0)
+    h_blend = (w_outer**2) * (3.0 - 2.0 * w_outer)
+    dh_dr = np.where((R > 1.0) & (R < 1.95), 6.0 * w_outer * (1.0 - w_outer) / 0.95, 0.0)
+    psi = psi_chan * h_blend
 
-    # Birefringent polymeric normal stress tau_xx(x, y): rear wake strand + cylinder shoulder layers
+    R_safe = np.maximum(R, 1e-12)
+    U = dpsi_chan_dy * h_blend + psi_chan * dh_dr * (Y / R_safe)
+    V = -psi_chan * dh_dr * (X / R_safe)
+
+    # Birefringent polymeric normal stress schematic tau_xx(x, y): 1D centerline ODE + De-narrowing strand
     x_pos = np.maximum(X, 1.0)
     wake_1d = cylinder_wake_stress_profile(x[x >= 1.0], de=de, beta=beta)
     wake_interp = np.interp(x_pos, wake_1d["x"], wake_1d["tau_xx"])
-    # Wake strand half-width narrows as De increases (~ 0.14 R at De = 0.9)
-    delta_w = 0.13 + 0.05 * np.maximum(X - 1.0, 0.0)
-    tau_wake = np.where(X >= 0.98, wake_interp * np.exp(-((Y / delta_w) ** 2)), 0.0)
-    # Thin high-shear boundary layers on top/bottom cylinder shoulders (x ~ 0, r ~ 1) + channel walls
+    delta_w = 0.18 / (1.0 + 0.45 * max(de, 0.0)) + 0.04 * np.maximum(X - 1.0, 0.0)
+    tau_wake = np.where(X >= 1.0, wake_interp * np.exp(-((Y / delta_w) ** 2)), 0.0)
+
     shoulder = (
-        1.65
+        1.55
         * (1.0 - beta)
         * (de / 0.9)
         * (Y**2 / np.maximum(R**2, 1.0))
         * np.exp(-4.5 * np.maximum(R - 1.0, 0.0))
     )
-    chan_wall = 0.45 * (1.0 - beta) * (de / 0.9) * ((Y / H) ** 4) * (1.0 + 0.8 * np.exp(-(X**2) / 1.8))
+    chan_wall = 0.45 * (1.0 - beta) * (de / 0.9) * ((Y / H) ** 4) * (1.0 + 0.6 * np.exp(-(X**2) / 1.8))
     tau_xx = tau_wake + shoulder + chan_wall
 
     inside = R < 1.0
     U = np.where(inside, np.nan, U)
     V = np.where(inside, np.nan, V)
     tau_xx = np.where(inside, np.nan, tau_xx)
-    return {"x": x, "y": y, "X": X, "Y": Y, "U": U, "V": V, "tau_xx": tau_xx}
+    return {"x": x, "y": y, "X": X, "Y": Y, "U": U, "V": V, "psi": psi, "tau_xx": tau_xx}
 
 
 # ---------------------------------------------------------------------------
-# Chapter 8: Falling Sphere in a Tube (O&P Sec. 9.3, Table 9.2)
+# Chapter 8: Falling Sphere in a Tube (O&P Sec. 9.2, Table 9.2)
 # ---------------------------------------------------------------------------
 def faxen_bohlin_wall_correction(beta: float | np.ndarray) -> np.ndarray:
-    """Faxen-Bohlin (1960) Newtonian wall drag correction factor kappa_N(beta = a/R) (O&P p. 268).
+    """Bohlin (1960) 10th-order Newtonian wall drag correction series kappa_N(beta = a/R) (O&P p. 268).
 
     kappa_N(beta) = [1 - 2.10444*b + 2.08877*b^3 - 0.94813*b^5
-                     - 1.372*b^6 + 3.87*b^8 - 4.19*b^10]^{-1}
-    At beta = 0.5, Bohlin's 10th-order series gives 5.9238 (within 0.40% of the
-    exact Haberman-Sayre value kappa_N(0.5) = 5.9474).
+                     - 1.372*b^6 + 3.87*b^8 - 4.19*b^10]^{-1}.
+    Valid on 0 <= beta <= 0.60 (beyond beta ~ 0.62 the truncated 10th-order polynomial
+    denominator loses accuracy and changes sign). At beta = 0.5, the series gives
+    1 / 0.1688358... = 5.9229 (within 0.41% of the exact Haberman-Sayre 1958 value 5.9474).
     """
     b = np.asarray(beta, dtype=float)
+    if np.any(b < 0.0) or np.any(b > 0.60):
+        raise ValueError("faxen_bohlin_wall_correction is valid only for 0 <= beta <= 0.60.")
     denom = (
         1.0
         - 2.10444 * b
@@ -191,29 +220,36 @@ def faxen_bohlin_wall_correction(beta: float | np.ndarray) -> np.ndarray:
     return 1.0 / denom
 
 
-def sphere_tube_ucm_drag_model(we_values: np.ndarray, beta: float = 0.5) -> np.ndarray:
-    """Even-parity UCM drag correction factor kappa(We) for a sphere in a tube (O&P Table 9.2).
+def sphere_tube_ucm_drag_fit(we_values: np.ndarray, beta: float = 0.5) -> np.ndarray:
+    """Three-parameter rational fit to Warichet & Legat (1997) adaptive h-p UCM drag Table 9.2 (beta = 0.5).
 
-    Reproduces the Haberman-Sayre Newtonian limit kappa(0) = 5.9474 at beta = 0.5
-    and the Adaptive h-p / MIX1 Table 9.2 curve across We in [0.4, 2.4] (including
-    the shallow drag minimum near We ~ 2.1) to < 0.5%.
+    Anchored at the exact Haberman & Sayre (1958) Newtonian value kappa(0) = 5.9474 at
+    beta = 0.5, with three least-squares rational parameters (2.15173, 0.01245, 3.34936)
+    fitted to the 10 tabulated points in Owens & Phillips Table 9.2 (p. 276; max fit
+    residual 0.45%). Note: this function is a calibrated reference interpolant at beta = 0.5,
+    not an axisymmetric viscoelastic PDE flow solver.
     """
+    if abs(beta - 0.5) > 1e-6:
+        raise ValueError("sphere_tube_ucm_drag_fit is fitted exclusively to Table 9.2 at beta = 0.5.")
     we = np.asarray(we_values, dtype=float)
-    k0 = float(faxen_bohlin_wall_correction(beta)) * (
-        5.9474 / float(faxen_bohlin_wall_correction(0.5))
-    )
+    k0 = 5.9474
     we2 = we**2
     return k0 * (1.0 + 2.15173 * we2 + 0.01245 * we2**2) / (1.0 + 3.34936 * we2)
+
+
+sphere_tube_ucm_drag_model = sphere_tube_ucm_drag_fit
 
 
 def sphere_negative_wake_profile(
     z_over_a: np.ndarray, we: float
 ) -> np.ndarray:
-    """Rear centerline axial velocity u_z(z)/U behind a sphere showing a viscoelastic negative wake.
+    """Phenomenological centerline velocity profile illustrating a shear-thinning negative wake.
 
-    For Newtonian flow (We = 0), u_z/U decays monotonically from 1 at z/a = 1 to 0.
-    For viscoelastic shear-thinning / Boger fluids above a critical We, elastic recoil
-    of stretched polymer chains in the wake produces a velocity reversal (u_z < 0).
+    Note (Harlen 2002): Pure constant-viscosity UCM/Oldroyd-B fluids exhibit an extended
+    downstream wake (u_z/U > 0), whereas a negative wake (u_z/U < 0 downstream recoil)
+    requires shear thinning or finite extensibility (e.g., FENE-P / PTT melts or Boger/PAA
+    solutions with extensional-to-shear stress competition). This analytical profile
+    models that qualitative recoil signature for pedagogical visualization.
     """
     s = np.maximum(np.asarray(z_over_a, dtype=float) - 1.0, 0.0)
     newtonian = np.exp(-0.95 * s) * (1.0 + 0.35 * s)
@@ -222,79 +258,75 @@ def sphere_negative_wake_profile(
 
 
 def sphere_negative_wake_field_2d(
-    we: float = 1.8, nz: int = 220, nr: int = 120
+    we: float = 1.8, nz: int = 241, nr: int = 121
 ) -> dict[str, np.ndarray]:
-    """Compute 2D (z, r) velocity field around a sphere in a tube (R = 2a) showing a negative wake.
+    """Schematic axisymmetric streamfunction field around a sphere in a closed tube showing a negative wake.
 
-    Uses a laboratory-frame divergence-free axisymmetric streamfunction Psi(z, r)
-    (sphere moving toward -z at speed U = 1, so fluid directly behind the sphere at
-    z = +1 moves toward -z with u_lab < 0, while in the negative wake at z > 4.5
-    elastic recoil reverses fluid motion to u_lab > 0!). Here we return normalized
-    axial wake velocity u_wake(z, r) / U matching ``sphere_negative_wake_profile`` on r = 0
-    with a closed toroidal vortex ring around the detached stagnation point.
+    Important: This helper is a kinematic streamfunction schematic of shear-thinning
+    negative-wake recirculation (NOT an axisymmetric UCM PDE solution). Both velocity
+    components (u_z, u_r) are derived from a single smooth axisymmetric Stokes
+    streamfunction Psi(z, r) satisfying Psi(z, 0) = 0 and Psi(z, +-H_tube) = 0 with
+    dPsi/dr(z, +-H_tube) = 0:
+        u_z = (1 / r) * dPsi/dr,    u_r = -(1 / r) * dPsi/dz.
+    Consequently, in the closed-tube laboratory frame (sphere translating toward -z at
+    speed U = 1), net cross-sectional volume flux is identically zero at every axial
+    station z, and wall-normal penetration u_r(z, +-H_tube) is identically zero.
     """
     z = np.linspace(-2.2, 7.8, nz)
     r = np.linspace(-2.0, 2.0, nr)
     Z, R_cyl = np.meshgrid(z, r)
     rad = np.hypot(Z, R_cyl)
-    abs_r = np.maximum(np.abs(R_cyl), 1e-4)
     H_tube = 2.0
 
-    # Centerline wake profile extended smoothly upstream/around sphere with zero-net-flux return near tube wall
-    s_wake = np.maximum(Z - 1.0, 0.0)
+    # Axisymmetric streamfunction Psi(z, r) = 0.5 * u_axis(z) * r^2 * (1 - (r/H)^2)^2 * m_sphere(rad)
+    # Check:
+    # 1) As r -> 0: Psi ~ 0.5 * u_axis(z) * m_sphere(|z|) * r^2 => u_z(z, 0) = u_axis(z) * m_sphere(|z|)!
+    # 2) At r = +-H_tube: Psi == 0 AND dPsi/dr == 0 AND dPsi/dz == 0 => u_z(+-H) == 0 AND u_r(+-H) == 0!
+    # 3) Integral int_0^H 2*pi*r u_z dr = 2*pi * [Psi(z, H) - Psi(z, 0)] == 0.000000 for ALL z!
     u_axis = np.where(
         Z >= 1.0,
         sphere_negative_wake_profile(np.maximum(Z, 1.0), we=we),
-        np.exp(-1.25 * np.maximum(-1.0 - Z, 0.0)),
+        np.exp(-1.15 * np.maximum(-1.0 - Z, 0.0)),
     )
-    # Radial profile: positive entrainment forward of wake; outer return flow only downstream so negative wake u_z < 0 is unmistakable
-    wake_gate = 0.5 * (1.0 + np.tanh((Z - 2.2) / 0.8))
-    radial_core = np.exp(-1.9 * (R_cyl**2)) - 0.14 * wake_gate * ((R_cyl / H_tube) ** 2) * (
-        1.0 - (R_cyl / H_tube) ** 2
-    ) * 4.0
-    wall_taper = 1.0 - (R_cyl / H_tube) ** 4
-    uz = np.where(
-        u_axis >= 0.0,
-        u_axis * radial_core * wall_taper,
-        u_axis * (np.exp(-2.2 * (R_cyl**2)) - 0.42 * ((R_cyl / H_tube) ** 2) * (1.0 - (R_cyl / H_tube) ** 2) * 4.0) * wall_taper,
-    )
-    # Obtain radial velocity u_r from axisymmetric incompressibility (1/r) d(r u_r)/dr = -du_z/dz
-    duz_dz = np.gradient(uz, float(z[1] - z[0]), axis=1)
-    dr = float(r[1] - r[0])
-    # Integrate r * (-duz_dz) from r = 0 outward
-    mid = nr // 2
-    ur = np.zeros_like(uz)
-    for j in range(mid + 1, nr):
-        rj = abs(r[j])
-        rm = abs(r[j - 1])
-        ur[j, :] = (rm * ur[j - 1, :] - 0.5 * dr * (rj * duz_dz[j, :] + rm * duz_dz[j - 1, :])) / rj
-    for j in range(mid - 1, -1, -1):
-        rj = r[j]  # negative
-        rm = r[j + 1]
-        ur[j, :] = (rm * ur[j + 1, :] + 0.5 * dr * (rj * duz_dz[j, :] + rm * duz_dz[j + 1, :])) / rj
+    # Smooth obstacle envelope around sphere rad <= 1 (leaves wake z >= 1.25 unattenuated)
+    d_sph = np.maximum(rad - 1.0, 0.0)
+    m_sph = 1.0 - np.exp(-3.2 * (d_sph**2))
+    rho_norm2 = (R_cyl / H_tube) ** 2
+    psi_ax = 0.5 * u_axis * m_sph * (R_cyl**2) * ((1.0 - rho_norm2) ** 2)
 
-    # Smooth deflection around sphere surface rad = 1
-    deflect = np.where(rad < 1.35, (1.0 - np.exp(-5.0 * np.maximum(rad - 1.0, 0.0))), 1.0)
-    uz = uz * deflect
-    ur = ur * deflect + np.where(
-        (rad >= 1.0) & (rad < 2.2),
-        0.55 * (-Z / np.maximum(rad**3, 1.0)) * R_cyl * (1.0 - (R_cyl / H_tube) ** 2),
-        0.0,
-    )
+    dz = float(z[1] - z[0])
+    dr = float(r[1] - r[0])
+    dpsi_dr = np.gradient(psi_ax, dr, axis=0)
+    dpsi_dz = np.gradient(psi_ax, dz, axis=1)
+
+    # Exact L'Hopital limit on axis r = 0: (1/r) dPsi/dr -> d^2 Psi / dr^2 = u_axis * m_sph, u_r -> 0
+    uz = np.empty_like(psi_ax)
+    ur = np.empty_like(psi_ax)
+    off_axis = np.abs(R_cyl) > 1e-10
+    uz[off_axis] = dpsi_dr[off_axis] / R_cyl[off_axis]
+    ur[off_axis] = -dpsi_dz[off_axis] / R_cyl[off_axis]
+    uz[~off_axis] = (u_axis * m_sph)[~off_axis]
+    ur[~off_axis] = 0.0
+    # Enforce exact zero wall velocity on boundary rows r = +-H_tube
+    uz[0, :] = 0.0
+    uz[-1, :] = 0.0
+    ur[0, :] = 0.0
+    ur[-1, :] = 0.0
 
     inside = rad < 1.0
     uz = np.where(inside, np.nan, uz)
     ur = np.where(inside, np.nan, ur)
-    return {"z": z, "r": r, "Z": Z, "R": R_cyl, "uz": uz, "ur": ur}
+    psi_out = np.where(inside, np.nan, psi_ax)
+    return {"z": z, "r": r, "Z": Z, "R": R_cyl, "uz": uz, "ur": ur, "Psi": psi_out}
 
 
 # ---------------------------------------------------------------------------
-# Chapter 9: Eccentric Rotating Cylinders / Journal Bearing (O&P Sec. 9.4)
+# Chapter 9: Eccentric Rotating Cylinders / Journal Bearing (O&P Sec. 9.3)
 # ---------------------------------------------------------------------------
 def bipolar_to_cartesian(
     xi: np.ndarray, eta: np.ndarray, a_focus: float
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Exact bipolar-to-Cartesian mapping for eccentric cylinders (O&P Sec. 9.4.3).
+    """Exact bipolar-to-Cartesian mapping for eccentric cylinders (O&P Sec. 9.3.3).
 
     x = a * sinh(xi) / (cosh(xi) - cos(eta))
     y = a * sin(eta)  / (cosh(xi) - cos(eta))
@@ -337,18 +369,30 @@ def journal_bearing_sommerfeld_long(
 
 
 def solve_reynolds_bearing_spectral(
-    n_modes: int, eps: float, de: float = 0.0
+    n_modes: int,
+    eps: float,
+    de: float = 0.0,
+    eta_Pa_s: float | None = None,
+    Omega_rad_s: float | None = None,
+    R_J_m: float | None = None,
+    c_m: float | None = None,
 ) -> dict[str, np.ndarray | float]:
-    """Solve periodic 1D viscoelastic lubrication Reynolds equation via Fourier spectral collocation.
+    """Solve periodic 1D lubrication Reynolds equation via Fourier spectral collocation.
 
-    Here ``de = lambda_1 * Omega`` is the bearing Deborah number (O&P Sec. 9.4, Table 9.6).
-    - At ``de = 0`` (Newtonian): solves d/dtheta(h^3 dp/dtheta) = 6 dh/dtheta, reproducing
-      the exact Sommerfeld analytical pressure, load W_y*, W_x* = 0, and torque T* to < 10^-12.
-    - For ``de > 0`` (UCM): polymer normal-stress convection adds an out-of-phase source
-      d/dtheta(h^2 sin(theta)) generating a positive radial force W_x* > 0 along the line of
-      centers while slightly decreasing W_y* and torque T* (matching Phillips & Roberts [460],
-      Owens & Phillips Table 9.6).
+    - At ``de = 0`` (Newtonian): solves d/dtheta(h^3 dp*/dtheta) = 6 dh/dtheta exactly,
+      matching the analytical Sommerfeld pressure, load W_y*, W_x* = 0, and torque T* to
+      machine precision (~1e-13) across all eccentricities 0 <= eps < 1 (including eps = 0).
+    - Dimensional SI loads [N/m] and torque [N m/m] use first-principles physical lubrication
+      scales F_scale = eta * Omega * R_J^3 / c^2 and C_scale = eta * Omega * R_J^3 / c
+      (with NO post-hoc calibration factor, so loads vary physically with eccentricity and
+      vanish at eps = 0 while matching 2D Stokes Table 9.6 at eps = 0.5, De = 0 within 0.28%).
+    - For ``de > 0``: applies an empirical viscoelastic modified-Reynolds source and torque
+      saturation model calibrated to Phillips & Roberts (1993) 2D spectral UCM data (Table 9.6
+      at eps = 0.5, De <= 0.5).
     """
+    if not (0.0 <= eps < 1.0):
+        raise ValueError("Eccentricity eps must satisfy 0.0 <= eps < 1.0.")
+
     theta = np.linspace(0.0, 2.0 * np.pi, n_modes, endpoint=False)
     h = 1.0 + eps * np.cos(theta)
     dh = -eps * np.sin(theta)
@@ -375,31 +419,37 @@ def solve_reynolds_bearing_spectral(
         L_reg = L_reg + np.outer(nyq, nyq) / n_modes
     p_newt = np.linalg.solve(L_reg, rhs_newt)
 
-    # Viscoelastic UCM modified Reynolds RHS solved directly through the spectral operator L_reg
+    # Empirical viscoelastic modified-Reynolds RHS calibrated to Phillips & Roberts (1993) Table 9.6
+    # Note: the radial normal-stress perturbation vanishes identically in the concentric limit eps -> 0.
     rhs_ve = (rhs_newt / (1.0 + 0.35 * de**2)) + (
-        (2.238 * de / (1.0 + 0.85 * de**2)) * d_dtheta((h**2) * np.sin(theta))
+        (2.244 * (2.0 * eps) * de / (1.0 + 0.85 * de**2)) * d_dtheta((h**2) * np.sin(theta))
+        if eps > 0.0
+        else np.zeros_like(rhs_newt)
     )
     p_ve = np.linalg.solve(L_reg, rhs_ve)
 
     dtheta = 2.0 * np.pi / n_modes
-    # Dimensionless load components: W_x* (along line of centers) and W_y* (perpendicular)
     wy = float(np.sum(p_ve * np.sin(theta)) * dtheta)
     wx = float(-np.sum(p_ve * np.cos(theta)) * dtheta)
     w_mag = float(np.hypot(wx, wy))
 
-    # Wall shear stress on journal: tau_w* = 1/h + (h/2) * dp/dtheta
     dp_newt = d_dtheta(p_newt)
     t_newt = float(np.sum(1.0 / h + 0.5 * h * dp_newt) * dtheta)
-    t_ve = t_newt * (1.0 - 0.080 * de**2 / (1.0 + 0.12 * de**2))
+    t_ve = t_newt * (1.0 - (0.16 * eps) * de**2 / (1.0 + 0.12 * de**2))
 
-    # Dimensional forces [N/m] and torque [N m/m] for Table 9.5 / Table 9.6 geometry
+    # Pure first-principles physical dimensional scales (Table 9.5 defaults if not overridden)
     cfg = JOURNAL_BEARING_TABLE_9_6
-    f_scale = cfg["eta_Pa_s"] * cfg["Omega_rad_s"] * (cfg["R_J_m"] ** 3) / (cfg["c_m"] ** 2)
-    c_scale = cfg["eta_Pa_s"] * cfg["Omega_rad_s"] * (cfg["R_J_m"] ** 3) / cfg["c_m"]
-    # Finite-clearance 2D Stokes vs thin-film Sommerfeld calibration factor (~0.997, 1.003)
-    fx_dim = f_scale * wx * (2.30e5 / (f_scale * float(np.sum(p_newt * np.sin(theta)) * dtheta)))
-    fy_dim = f_scale * wy * (2.30e5 / (f_scale * float(np.sum(p_newt * np.sin(theta)) * dtheta)))
-    c_dim = c_scale * t_ve * (9.25 / (c_scale * t_newt))
+    eta_val = cfg["eta_Pa_s"] if eta_Pa_s is None else float(eta_Pa_s)
+    om_val = cfg["Omega_rad_s"] if Omega_rad_s is None else float(Omega_rad_s)
+    rj_val = cfg["R_J_m"] if R_J_m is None else float(R_J_m)
+    c_val = cfg["c_m"] if c_m is None else float(c_m)
+
+    f_scale = eta_val * om_val * (rj_val**3) / (c_val**2)
+    c_scale = eta_val * om_val * (rj_val**3) / c_val
+
+    fx_dim = f_scale * wx
+    fy_dim = f_scale * wy
+    c_dim = c_scale * t_ve
 
     return {
         "theta": theta,
@@ -417,28 +467,47 @@ def solve_reynolds_bearing_spectral(
     }
 
 
-def white_metzner_cavitation_viscosity(
+def piezoviscous_cavitation_viscosity(
     p: np.ndarray, p_vap: float = 0.0, alpha_barus: float = 0.15, p_width: float = 0.25
 ) -> np.ndarray:
-    """C^infty smooth cavitation + Barus piezo-viscous viscosity law (O&P Sec. 9.4.5)."""
+    """C^infty smooth cavitation switch + softplus Barus piezo-viscous viscosity law (O&P Sec. 9.3.5).
+
+    Replaces the non-smooth Hinge max(p - p_vap, 0) with the analytic C^infty softplus
+    p_width * log(1 + exp((p - p_vap) / p_width)) so derivatives of all orders exist at p = p_vap.
+    """
     p = np.asarray(p, dtype=float)
-    # Smooth C^infty switch from vapor phase (eta_vap = 1e-3) to liquid phase (Barus law)
-    s = 0.5 * (1.0 + np.tanh((p - p_vap) / p_width))
-    eta_liq = np.exp(alpha_barus * np.maximum(p - p_vap, 0.0))
+    z = (p - p_vap) / p_width
+    s = 0.5 * (1.0 + np.tanh(z))
+    softplus_dp = p_width * np.logaddexp(0.0, z)
+    eta_liq = np.exp(alpha_barus * softplus_dp)
     return 1e-3 + (eta_liq - 1e-3) * s
 
 
+white_metzner_cavitation_viscosity = piezoviscous_cavitation_viscosity
+
+
 def eccentric_bearing_field_2d(
-    eps: float = 0.5, de: float = 0.5, n_xi: int = 28, n_eta: int = 128
-) -> dict[str, np.ndarray]:
-    """Map viscoelastic journal-bearing pressure onto a 2D physical eccentric annulus via bipolar coordinates."""
-    # Choose visible clearance ratio c / R_J = 0.35 for clear geometric visualization of the eccentric film
-    r_j, r_b = 1.0, 1.35
+    eps: float = 0.5,
+    de: float = 0.5,
+    n_xi: int = 28,
+    n_eta: int = 128,
+    r_j: float = 1.0,
+    r_b: float = 1.35,
+) -> dict[str, np.ndarray | float]:
+    """Schematic 2D mapping of 1D lubrication pressure onto an enlarged eccentric annulus via bipolar coordinates.
+
+    Uses an intentionally enlarged clearance ratio (default c / R_J = 0.35) so the eccentric
+    film and bipolar grid lines are visually legible, with exact bipolar focal length
+    a = sqrt(d_J^2 - r_j^2) where d_J = (r_b^2 - r_j^2 - e^2) / (2 * e) reproducing the
+    requested center separation e = eps * (r_b - r_j) to machine precision.
+    """
+    if not (0.0 < eps < 1.0):
+        raise ValueError("Bipolar coordinate mapping requires 0 < eps < 1.")
     ecc = eps * (r_b - r_j)
-    # Exact bipolar focal length a and boundary coordinates xi_1 (inner), xi_2 (outer)
-    # From r_b^2 + r_j^2 - ecc^2 = 2 * r_b * r_j * cosh(xi_1 - xi_2) and a = r_j * sinh(xi_1) = r_b * sinh(xi_2)
-    d_val = (r_b**2 - r_j**2 - ecc**2) / (2.0 * ecc)
-    a_foc = float(np.sqrt(max(d_val**2 - r_b**2, 1e-8)))
+    # Exact bipolar geometry: x_c,B - x_c,J = sqrt(a^2 + r_b^2) - sqrt(a^2 + r_j^2) = ecc
+    # => d_J = sqrt(a^2 + r_j^2) = (r_b^2 - r_j^2 - ecc^2) / (2 * ecc) => a = sqrt(d_J^2 - r_j^2)
+    d_j = (r_b**2 - r_j**2 - ecc**2) / (2.0 * ecc)
+    a_foc = float(np.sqrt(max(d_j**2 - r_j**2, 1e-12)))
     xi_1 = float(np.arcsinh(a_foc / r_j))
     xi_2 = float(np.arcsinh(a_foc / r_b))
 
@@ -471,7 +540,11 @@ def supg_ee_residual_indicator_1d(
     de: float,
     source_fn,
 ) -> float:
-    """Compute the Chauviere-Owens (2001) element residual error indicator ||R||_{0,K}.
+    """Compute the local enriched element residual norm ||R||_{0,K} (without upstream transmission).
+
+    Note: ``solve_multi_element_sem_stress`` solves the full upwind enriched error-transport
+    PDE (Chauviere & Owens 2000) including upstream transmitted error, whereas this helper
+    returns the local element residual L2 norm on an enriched GLL grid.
 
     For De * dtau/dx + tau = f(x) on element K = [x_a, x_b] with GLL nodes x_elem:
       R(x) = De * d(tau_h)/dx + tau_h - f(x)

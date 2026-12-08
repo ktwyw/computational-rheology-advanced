@@ -1,10 +1,10 @@
 """Generate the 2-panel hero animated GIF for README.md (docs/images/wake_and_hysteresis.gif).
 
-Left panel (a):  Confined cylinder 2D streamlines & birefringent wake normal-stress field
-                 tau_xx(x, y) sweeping Deborah number De from 0.08 to 0.95 (Chapter 7, Table 9.1).
-Right panel (b): Real-time tracing of the FENE-LS conformational hysteresis loop during
-                 uniaxial stretch (0 <= t <= 3) and relaxation (3 < t <= 6) vs. single-valued
-                 FENE-P (Chapter 11).
+Left panel (a):  Schematic confined-cylinder kinematic streamlines & 1D-ODE wake normal-stress
+                 field tau_xx(x, y) sweeping Deborah number De from 0.08 to 0.95 (Chapter 7).
+Right panel (b): Real-time tracing of the exact 3D FENE Brownian-dynamics conformational
+                 hysteresis loop during uniaxial stretch (0 <= t <= 3) and relaxation (3 < t <= 6)
+                 compared with pre-averaged FENE-P (Chapter 11).
 """
 
 from __future__ import annotations
@@ -29,9 +29,7 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     out_gif = out_dir / "wake_and_hysteresis.gif"
 
-    # Precompute 2D streamlines once (kinematics) and tau_xx fields across De schedule
     n_frames = 36
-    # Sweep De up from 0.08 to 0.95 (26 frames) and hold/ease near peak (10 frames)
     de_up = np.linspace(0.08, 0.95, 26)
     de_hold = np.array([0.95, 0.95, 0.95, 0.92, 0.85, 0.73, 0.58, 0.40, 0.22, 0.08])
     de_sched = np.concatenate([de_up, de_hold])
@@ -46,17 +44,18 @@ def main() -> None:
             de=float(de_val), beta=0.59, nx=150, ny=84
         )
         tau_frames.append(np.nan_to_num(f2d["tau_xx"], nan=0.0))
-        cd_frames.append(float(opcr.cylinder_drag_benchmark_model(np.array([de_val]), beta=0.59)[0]))
+        cd_frames.append(float(opcr.cylinder_drag_rational_fit(np.array([de_val]), beta=0.59)[0]))
 
-    vmax_tau = 2.05
+    vmax_tau = 1.60
 
-    # Precompute FENE-LS vs FENE-P uniaxial stretch-then-relaxation trajectory
+    # Precompute exact 3D FENE Brownian dynamics vs pre-averaged FENE-P trajectory
     fp = opcr.fene_p_uniaxial_hysteresis(eps_dot=2.0, b=100.0, t_stretch=3.0, t_relax=3.0, dt=0.005)
-    fls = opcr.fene_ls_uniaxial_hysteresis(eps_dot=2.0, b=100.0, t_stretch=3.0, t_relax=3.0, dt=0.005)
-    idx_sw = int(fls["idx_switch"])
-    n_tot = len(fls["t"]) - 1
+    fbd = opcr.fene_bd_uniaxial_hysteresis(
+        eps_dot=2.0, b=100.0, t_stretch=3.0, t_relax=3.0, dt=0.005, n_dumbbells=4000, seed=42
+    )
+    idx_sw = int(fbd["idx_switch"])
+    n_tot = len(fbd["t"]) - 1
 
-    # Map animation frames across stretch (frames 0..17), turnaround pause (18..20), relaxation (21..35)
     t_indices = np.concatenate(
         [
             np.linspace(0, idx_sw, 18, dtype=int),
@@ -66,11 +65,11 @@ def main() -> None:
     )
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(10.4, 4.15), gridspec_kw={"width_ratios": [1.22, 1.0]}
+        1, 2, figsize=(10.5, 4.15), gridspec_kw={"width_ratios": [1.22, 1.0]}
     )
     fig.subplots_adjust(left=0.065, right=0.98, bottom=0.17, top=0.88, wspace=0.37)
 
-    # --- Static setup for Left Panel (a): Confined cylinder flow ---
+    # --- Left Panel (a): Schematic confined cylinder flow + 1D wake ODE ---
     opcr.panel_label(ax1, "a", dx_pt=-22.0, dy_pt=6.0)
     opcr.style_flow_axes(ax1)
     pcm = ax1.pcolormesh(
@@ -102,11 +101,13 @@ def main() -> None:
     ax1.set_ylim(-2.0, 2.0)
     ax1.set_xlabel("Streamwise coordinate $x / R$ (-)")
     ax1.set_ylabel("Channel $y / R$ (-)")
-    cbar = opcr.add_field_colorbar(ax1, pcm, label=r"Wake stress $\tau_{xx}$ (-)", size=0.038, pad=0.03)
-    cbar.set_ticks([0.0, 0.5, 1.0, 1.5, 2.0])
-    title1 = ax1.set_title(rf"Confined cylinder wake: $De = {de_sched[0]:.2f}$, $C_d = {cd_frames[0]:.1f}$")
+    cbar = opcr.add_field_colorbar(ax1, pcm, label=r"Schematic wake $\tau_{xx}$ (-)", size=0.038, pad=0.03)
+    cbar.set_ticks([0.0, 0.5, 1.0, 1.5])
+    title1 = ax1.set_title(
+        rf"Wake schematic: $De = {de_sched[0]:.2f}$ (Table 9.1 fit $C_d = {cd_frames[0]:.1f}$)"
+    )
 
-    # --- Static setup for Right Panel (b): FENE-LS conformational hysteresis ---
+    # --- Right Panel (b): Exact 3D FENE Brownian dynamics hysteresis ---
     opcr.panel_label(ax2, "b", dx_pt=-22.0, dy_pt=6.0)
     ax2.plot(
         fp["tr_A"],
@@ -114,12 +115,11 @@ def main() -> None:
         "--",
         color=opcr.GREY_DARK,
         lw=1.35,
-        label="FENE-P (no hysteresis)",
+        label="FENE-P (pre-averaged)",
     )
-    # Faint guide track of full FENE-LS loop
-    ax2.plot(fls["tr_A"], fls["tau_diff"], "-", color=opcr.GREY_LIGHT, lw=1.0, zorder=1)
+    ax2.plot(fbd["tr_A"], fbd["tau_diff"], "-", color=opcr.GREY_LIGHT, lw=1.0, zorder=1)
     poly_loop = Polygon(
-        np.column_stack([fls["tr_A"][:2], fls["tau_diff"][:2]]),
+        np.column_stack([fbd["tr_A"][:2], fbd["tau_diff"][:2]]),
         closed=True,
         facecolor=opcr.OKABE_ITO["orange"],
         alpha=0.0,
@@ -127,11 +127,11 @@ def main() -> None:
         zorder=2,
     )
     ax2.add_patch(poly_loop)
-    (line_stretch,) = ax2.plot([], [], "-", color=opcr.OKABE_ITO["red"], lw=2.2, zorder=3, label="FENE-LS stretch")
-    (line_relax,) = ax2.plot([], [], "-", color=opcr.OKABE_ITO["blue"], lw=2.2, zorder=3, label="FENE-LS relaxation")
+    (line_stretch,) = ax2.plot([], [], "-", color=opcr.OKABE_ITO["red"], lw=2.1, zorder=3, label="3D FENE BD stretch")
+    (line_relax,) = ax2.plot([], [], "-", color=opcr.OKABE_ITO["blue"], lw=2.1, zorder=3, label="3D FENE BD relaxation")
     ax2.plot(
-        [fls["tr_A"][idx_sw]],
-        [fls["tau_diff"][idx_sw]],
+        [fbd["tr_A"][idx_sw]],
+        [fbd["tau_diff"][idx_sw]],
         "D",
         ms=5.2,
         mfc="white",
@@ -139,46 +139,46 @@ def main() -> None:
         mew=1.3,
         zorder=5,
     )
-    (pt_fls,) = ax2.plot(
+    (pt_fbd,) = ax2.plot(
         [], [], "o", ms=6.8, mfc=opcr.OKABE_ITO["red"], mec="white", mew=1.1, zorder=6
     )
     (pt_fp,) = ax2.plot(
         [], [], "o", ms=5.4, mfc="white", mec=opcr.INK, mew=1.3, zorder=5
     )
-    ax2.set_xlim(0.0, 77.0)
-    ax2.set_ylim(-10.0, 315.0)
+    ax2.set_xlim(0.0, float(np.max(fp["tr_A"]) * 1.06))
+    ax2.set_ylim(-10.0, float(max(np.max(fbd["tau_diff"]), np.max(fp["tau_diff"])) * 1.08))
     ax2.set_xlabel(r"Mean-square stretch $\mathrm{tr}(\mathbf{A})$ (-)")
     ax2.set_ylabel(r"Extensional stress $(\tau_{xx} - \tau_{yy}) / G_0$ (-)")
-    ax2.legend(loc="upper left", fontsize=7.8)
-    title2 = ax2.set_title(r"FENE-LS hysteresis: stretch $t / \lambda = 0.00$")
+    ax2.legend(loc="upper left", fontsize=7.6)
+    title2 = ax2.set_title(r"3D FENE BD (stretch): $t / \lambda_H = 0.00$")
 
     def update(frame_idx: int):
         de_val = de_sched[frame_idx]
         cd_val = cd_frames[frame_idx]
         pcm.set_array(tau_frames[frame_idx].ravel())
-        title1.set_text(rf"Confined cylinder wake: $De = {de_val:.2f}$, $C_d = {cd_val:.1f}$")
+        title1.set_text(rf"Wake schematic: $De = {de_val:.2f}$ (Table 9.1 fit $C_d = {cd_val:.1f}$)")
 
         k = int(t_indices[frame_idx])
-        t_now = float(fls["t"][k])
+        t_now = float(fbd["t"][k])
         if k <= idx_sw:
-            line_stretch.set_data(fls["tr_A"][: k + 1], fls["tau_diff"][: k + 1])
+            line_stretch.set_data(fbd["tr_A"][: k + 1], fbd["tau_diff"][: k + 1])
             line_relax.set_data([], [])
             poly_loop.set_alpha(0.0)
-            pt_fls.set_markerfacecolor(opcr.OKABE_ITO["red"])
+            pt_fbd.set_markerfacecolor(opcr.OKABE_ITO["red"])
             phase = "stretch" if k < idx_sw else "cessation"
         else:
-            line_stretch.set_data(fls["tr_A"][: idx_sw + 1], fls["tau_diff"][: idx_sw + 1])
-            line_relax.set_data(fls["tr_A"][idx_sw : k + 1], fls["tau_diff"][idx_sw : k + 1])
-            pts_xy = np.column_stack([fls["tr_A"][: k + 1], fls["tau_diff"][: k + 1]])
+            line_stretch.set_data(fbd["tr_A"][: idx_sw + 1], fbd["tau_diff"][: idx_sw + 1])
+            line_relax.set_data(fbd["tr_A"][idx_sw : k + 1], fbd["tau_diff"][idx_sw : k + 1])
+            pts_xy = np.column_stack([fbd["tr_A"][: k + 1], fbd["tau_diff"][: k + 1]])
             poly_loop.set_xy(pts_xy)
             poly_loop.set_alpha(0.16)
-            pt_fls.set_markerfacecolor(opcr.OKABE_ITO["blue"])
+            pt_fbd.set_markerfacecolor(opcr.OKABE_ITO["blue"])
             phase = "relaxation"
 
-        pt_fls.set_data([fls["tr_A"][k]], [fls["tau_diff"][k]])
+        pt_fbd.set_data([fbd["tr_A"][k]], [fbd["tau_diff"][k]])
         pt_fp.set_data([fp["tr_A"][k]], [fp["tau_diff"][k]])
-        title2.set_text(rf"FENE-LS ({phase}): $t / \lambda = {t_now:.2f}$")
-        return pcm, title1, line_stretch, line_relax, poly_loop, pt_fls, pt_fp, title2
+        title2.set_text(rf"3D FENE BD ({phase}): $t / \lambda_H = {t_now:.2f}$")
+        return pcm, title1, line_stretch, line_relax, poly_loop, pt_fbd, pt_fp, title2
 
     anim = FuncAnimation(fig, update, frames=n_frames, interval=110, blit=False)
     anim.save(out_gif, writer=PillowWriter(fps=9), dpi=105)

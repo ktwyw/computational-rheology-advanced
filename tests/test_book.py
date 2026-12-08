@@ -1,17 +1,29 @@
-"""Structural and pedagogical tests verifying all 12 chapters and 12 solution notebooks."""
+"""Structural, source-sync, and pedagogical tests for all 12 chapters and 12 solution notebooks."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+from build_all_notebooks import ALL_CHAPTERS, make_notebook
+
 REQUIRED_CHAPTER_HEADERS = (
     "Learning Objectives",
     "Physical Principles",
     "Inside the Algorithm",
     "Exercises",
 )
+
+
+def _cell_source(cell: dict) -> str:
+    src = cell.get("source", "")
+    return "".join(src) if isinstance(src, list) else str(src)
 
 
 def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
@@ -28,12 +40,12 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
         code_cells = [c for c in cells if c.get("cell_type") == "code"]
         assert len(code_cells) >= 2, f"{nb_path.name} has too few code cells"
 
-        full_text = "\n".join(
-            "".join(c.get("source", [])) if isinstance(c.get("source"), list) else c.get("source", "")
-            for c in cells
-        )
+        full_text = "\n".join(_cell_source(c) for c in cells)
         assert "assert " in full_text, f"{nb_path.name} has no quantitative assert check"
         assert "assert True" not in full_text, f"{nb_path.name} contains a vacuous assert True"
+        assert re.search(r"(?<!\\)!(?!=)", full_text) is None, (
+            f"{nb_path.name} contains exclamation-mark prose"
+        )
 
         has_png = False
         for idx, cell in enumerate(code_cells):
@@ -52,3 +64,19 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
                 assert header in full_text, f"{nb_path.name} missing required section '{header}'"
             assert has_png, f"{nb_path.name} missing rendered inline figure output"
 
+
+def test_stored_notebooks_match_generator_specifications() -> None:
+    """Ensure stored executed notebooks never drift from scripts/nb_specs_part*.py."""
+    for ch in ALL_CHAPTERS:
+        pairs = [
+            (ROOT / "notebooks" / ch["part_dir"] / f"{ch['slug']}.ipynb", make_notebook(ch["cells"])),
+            (ROOT / "solutions" / ch["part_dir"] / f"{ch['num']}_solutions.ipynb", make_notebook(ch["solutions"])),
+        ]
+        for path, expected_nb in pairs:
+            stored = json.loads(path.read_text(encoding="utf-8"))
+            assert len(stored["cells"]) == len(expected_nb.cells), f"Cell count mismatch in {path.name}"
+            for idx, (sc, ec) in enumerate(zip(stored["cells"], expected_nb.cells)):
+                assert sc["cell_type"] == ec.cell_type, f"Cell {idx} type mismatch in {path.name}"
+                assert _cell_source(sc).strip() == str(ec.source).strip(), (
+                    f"Cell {idx} source in {path.name} is stale relative to generator spec"
+                )

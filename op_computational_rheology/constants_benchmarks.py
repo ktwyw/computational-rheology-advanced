@@ -1,7 +1,18 @@
-"""Authoritative benchmark tables and analytical constants from Owens & Phillips (2002).
+"""Reference benchmark tables and analytical constants from Owens & Phillips (2002).
 
-All tabular values are taken verbatim from R. G. Owens & T. N. Phillips,
-*Computational Rheology* (Imperial College Press, 2002; ISBN 1-86094-186-9).
+Tabular reference values are reproduced for scholarly comparison from R. G. Owens &
+T. N. Phillips, *Computational Rheology* (Imperial College Press, London, 2002;
+ISBN 1-86094-186-9), together with original primary-source attributions:
+- Table 3.1 (p. 68, Sec. 3.5): Dean & Montagnon (1949) / Moffatt (1964) corner exponents
+- Table 4.1 (p. 91, Sec. 4.3): Syed Mustapha & Phillips (2000) 5-mode Fluid S1 spectrum
+- Table 9.1 (p. 264, Sec. 9.1): Fan, Tanner & Phan-Thien (1999) MIX0; Owens, Chauviere &
+  Phillips (2002) LUST; and Chauviere & Owens (2001) DEVSS-G/DG cylinder drag
+- Table 9.2 (p. 276, Sec. 9.2): Warichet & Legat (1997) adaptive h-p FEM and Fan et al.
+  (1999) MIX1 falling-sphere drag in a tube (beta = a/R = 0.5, UCM fluid)
+- Tables 9.5-9.6 (pp. 294-295, Sec. 9.3): Phillips & Roberts (1993) 2D spectral UCM
+  eccentric journal-bearing forces and torque
+- Tables 10.1-10.2 (pp. 319-320, Sec. 10.4.1): Chauviere & Owens (2000) SUPG-EE error
+  budgets and effectivity indices for viscoelastic sphere-in-tube / benchmark flows
 """
 
 from __future__ import annotations
@@ -43,12 +54,12 @@ FLUID_S1_TABLE_4_1["eta_Pa_s"] = (
 )
 
 # ---------------------------------------------------------------------------
-# Chapter 9, Table 9.1 (p. 264): Confined cylinder in a channel (Lambda = R/H = 1/2)
+# Chapter 9, Section 9.1, Table 9.1 (p. 264): Confined cylinder in a channel (Lambda = R/H = 1/2)
 # Oldroyd-B fluid with beta = eta_s / eta_0 = 0.59.
-# Unblended benchmark columns from Owens & Phillips Table 9.1:
-# - Fan, Tanner & Phan-Thien (1999) MIX0 [204] for De = 0.0 .. 1.0
-# - Owens, Chauviere & Phillips (2002) LUST [436] for De = 0.0 .. 1.0
-# - Chauviere & Owens (2001) DEVSS-G/DG [121] for De = 0.0, 0.5 .. 1.2
+# Reference columns from Owens & Phillips Table 9.1:
+# - Fan, Tanner & Phan-Thien (1999) MIX0 for De = 0.0 .. 1.0
+# - Owens, Chauviere & Phillips (2002) LUST for De = 0.0 .. 1.0
+# - Chauviere & Owens (2001) DEVSS-G/DG for De = 0.0, 0.5 .. 1.2
 # ---------------------------------------------------------------------------
 CYLINDER_CHANNEL_TABLE_9_1 = {
     "Lambda": 0.5,
@@ -71,17 +82,17 @@ CYLINDER_CHANNEL_TABLE_9_1 = {
 }
 
 # ---------------------------------------------------------------------------
-# Chapter 9, Table 9.2 (p. 276): Falling sphere in a tube (beta = a/R = 0.5, UCM fluid)
+# Chapter 9, Section 9.2, Table 9.2 (p. 276): Falling sphere in a tube (beta = a/R = 0.5, UCM fluid)
 # Drag correction factor kappa(We) = F_d / (6 * pi * eta_0 * a * U).
-# Exact Newtonian Haberman-Sayre value at beta = 0.5 is kappa_N = 5.9474 (Sec. 9.3.1).
-# Printed rows of Table 9.2 span We = 0.4 .. 2.4 (Yurun et al. Adaptive h-p [619]
-# and Fan et al. MIX1 [204]).
+# Exact Newtonian Haberman-Sayre (1958) value at beta = 0.5 is kappa_N = 5.9474 (Sec. 9.2.1).
+# Reference columns span We = 0.4 .. 2.4 from Warichet & Legat (1997) adaptive h-p FEM
+# and Fan, Tanner & Phan-Thien (1999) MIX1.
 # ---------------------------------------------------------------------------
 SPHERE_TUBE_TABLE_9_2 = {
     "beta": 0.5,
     "kappa_newtonian_exact": 5.9474,
     "We": np.array([0.4, 0.8, 1.0, 1.4, 1.6, 1.8, 2.0, 2.1, 2.2, 2.4], dtype=float),
-    # Adaptive h-p FEM column [619] in Owens & Phillips Table 9.2
+    # Warichet & Legat (1997) adaptive h-p FEM column in Owens & Phillips Table 9.2
     "kappa": np.array(
         [5.1862, 4.5274, 4.3405, 4.1336, 4.0831, 4.0557, 4.0454, 4.0451, 4.0476, 4.0580],
         dtype=float,
@@ -94,10 +105,10 @@ SPHERE_TUBE_TABLE_9_2 = {
 }
 
 # ---------------------------------------------------------------------------
-# Chapter 9, Tables 9.5 & 9.6 (pp. 294-295): Eccentric rotating cylinders / Journal bearing
+# Chapter 9, Section 9.3, Tables 9.5 & 9.6 (pp. 294-295): Eccentric journal bearing
 # Geometry (Table 9.5): R_J = 0.03125 m, R_B = 0.03129 m (c = 4.0e-5 m),
 # eta = 5.0e-3 Pa s, rho = 820 kg/m^3, Omega = 250 rad/s, eccentricity eps = 0.5.
-# Table 9.6 (Phillips & Roberts [460], 12x12 spectral mesh, 2D UCM fluid):
+# Table 9.6 (Phillips & Roberts 1993, 12x12 spectral mesh, 2D UCM fluid):
 # Force components (F_x along line of centers, F_y perpendicular) [N/m] and torque C [N m/m].
 # ---------------------------------------------------------------------------
 JOURNAL_BEARING_TABLE_9_6 = {
@@ -115,11 +126,11 @@ JOURNAL_BEARING_TABLE_9_6 = {
 }
 
 # ---------------------------------------------------------------------------
-# Chapter 10, Tables 10.1 & 10.2 (pp. 319-320): Chauviere & Owens (2001) [130] SUPG-EE
+# Chapter 10, Section 10.4.1, Tables 10.1 & 10.2 (pp. 319-320): Chauviere & Owens (2000) SUPG-EE
 # Table 10.1: Percentage error contributions (Velocity %, Pressure %, Extra-stress %)
-# for N = 5 spectral elements across De = 0.5 .. 1.2 (confined cylinder benchmark).
-# Table 10.2: Extra-stress error effectivity indices theta_eff across De = 0.5 .. 1.2
-# comparing SUPG-EE (N_ref = 7, 8) against an older local estimator (Owens 1998 [435])
+# for N = 5 spectral elements across We/De = 0.5 .. 1.2 (sphere-in-tube / benchmark study).
+# Table 10.2: Extra-stress error effectivity indices theta_eff across We/De = 0.5 .. 1.2
+# comparing SUPG-EE (N_ref = 7, 8) against an older local estimator (Owens 1998)
 # that neglects upstream transmitted error.
 # ---------------------------------------------------------------------------
 SUPG_EE_TABLE_10_1 = {
