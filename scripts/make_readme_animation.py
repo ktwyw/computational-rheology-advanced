@@ -20,11 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
 
 def main() -> None:
-    opcr.set_plot_style()
+    cra.set_plot_style()
     out_dir = ROOT / "docs" / "images"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_gif = out_dir / "wake_and_hysteresis.gif"
@@ -34,23 +34,23 @@ def main() -> None:
     de_hold = np.array([0.95, 0.95, 0.95, 0.92, 0.85, 0.73, 0.58, 0.40, 0.22, 0.08])
     de_sched = np.concatenate([de_up, de_hold])
 
-    base_flow = opcr.confined_cylinder_flow_and_birefringence_2d(
+    base_flow = cra.confined_cylinder_flow_and_birefringence_2d(
         de=0.90, beta=0.59, nx=150, ny=84
     )
     tau_frames = []
     cd_frames = []
     for de_val in de_sched:
-        f2d = opcr.confined_cylinder_flow_and_birefringence_2d(
+        f2d = cra.confined_cylinder_flow_and_birefringence_2d(
             de=float(de_val), beta=0.59, nx=150, ny=84
         )
         tau_frames.append(np.nan_to_num(f2d["tau_xx"], nan=0.0))
-        cd_frames.append(float(opcr.cylinder_drag_rational_fit(np.array([de_val]), beta=0.59)[0]))
+        cd_frames.append(float(cra.cylinder_drag_rational_fit(np.array([de_val]), beta=0.59)[0]))
 
     vmax_tau = 1.60
 
     # Precompute exact 3D FENE Brownian dynamics vs pre-averaged FENE-P trajectory
-    fp = opcr.fene_p_uniaxial_hysteresis(eps_dot=2.0, b=100.0, t_stretch=3.0, t_relax=3.0, dt=0.005)
-    fbd = opcr.fene_bd_uniaxial_hysteresis(
+    fp = cra.fene_p_uniaxial_hysteresis(eps_dot=2.0, b=100.0, t_stretch=3.0, t_relax=3.0, dt=0.005)
+    fbd = cra.fene_bd_uniaxial_hysteresis(
         eps_dot=2.0, b=100.0, t_stretch=3.0, t_relax=3.0, dt=0.005, n_dumbbells=4000, seed=42
     )
     idx_sw = int(fbd["idx_switch"])
@@ -70,8 +70,8 @@ def main() -> None:
     fig.subplots_adjust(left=0.065, right=0.98, bottom=0.17, top=0.88, wspace=0.37)
 
     # --- Left Panel (a): Schematic confined cylinder flow + 1D wake ODE ---
-    opcr.panel_label(ax1, "a", dx_pt=-22.0, dy_pt=6.0)
-    opcr.style_flow_axes(ax1)
+    cra.panel_label(ax1, "a", dx_pt=-22.0, dy_pt=6.0)
+    cra.style_flow_axes(ax1)
     pcm = ax1.pcolormesh(
         base_flow["X"],
         base_flow["Y"],
@@ -93,57 +93,57 @@ def main() -> None:
     )
     th_full = np.linspace(0.0, 2.0 * np.pi, 120)
     ax1.fill(np.cos(th_full), np.sin(th_full), color="#E6E6E6", zorder=5)
-    ax1.plot(np.cos(th_full), np.sin(th_full), color=opcr.INK, lw=1.5, zorder=6)
-    ax1.axhline(2.0, color=opcr.INK, lw=2.0, zorder=6)
-    ax1.axhline(-2.0, color=opcr.INK, lw=2.0, zorder=6)
+    ax1.plot(np.cos(th_full), np.sin(th_full), color=cra.INK, lw=1.5, zorder=6)
+    ax1.axhline(2.0, color=cra.INK, lw=2.0, zorder=6)
+    ax1.axhline(-2.0, color=cra.INK, lw=2.0, zorder=6)
     ax1.set_aspect("equal")
     ax1.set_xlim(-2.1, 5.0)
     ax1.set_ylim(-2.0, 2.0)
     ax1.set_xlabel("Streamwise coordinate $x / R$ (-)")
     ax1.set_ylabel("Channel $y / R$ (-)")
-    cbar = opcr.add_field_colorbar(ax1, pcm, label=r"Schematic wake $\tau_{xx}$ (-)", size=0.038, pad=0.03)
+    cbar = cra.add_field_colorbar(ax1, pcm, label=r"Schematic wake $\tau_{xx}$ (-)", size=0.038, pad=0.03)
     cbar.set_ticks([0.0, 0.5, 1.0, 1.5])
     title1 = ax1.set_title(
         rf"Wake schematic: $De = {de_sched[0]:.2f}$ (Table 9.1 fit $C_d = {cd_frames[0]:.1f}$)"
     )
 
     # --- Right Panel (b): Exact 3D FENE Brownian dynamics hysteresis ---
-    opcr.panel_label(ax2, "b", dx_pt=-22.0, dy_pt=6.0)
+    cra.panel_label(ax2, "b", dx_pt=-22.0, dy_pt=6.0)
     ax2.plot(
         fp["tr_A"],
         fp["tau_diff"],
         "--",
-        color=opcr.GREY_DARK,
+        color=cra.GREY_DARK,
         lw=1.35,
         label="FENE-P (pre-averaged)",
     )
-    ax2.plot(fbd["tr_A"], fbd["tau_diff"], "-", color=opcr.GREY_LIGHT, lw=1.0, zorder=1)
+    ax2.plot(fbd["tr_A"], fbd["tau_diff"], "-", color=cra.GREY_LIGHT, lw=1.0, zorder=1)
     poly_loop = Polygon(
         np.column_stack([fbd["tr_A"][:2], fbd["tau_diff"][:2]]),
         closed=True,
-        facecolor=opcr.OKABE_ITO["orange"],
+        facecolor=cra.OKABE_ITO["orange"],
         alpha=0.0,
         lw=0,
         zorder=2,
     )
     ax2.add_patch(poly_loop)
-    (line_stretch,) = ax2.plot([], [], "-", color=opcr.OKABE_ITO["red"], lw=2.1, zorder=3, label="3D FENE BD stretch")
-    (line_relax,) = ax2.plot([], [], "-", color=opcr.OKABE_ITO["blue"], lw=2.1, zorder=3, label="3D FENE BD relaxation")
+    (line_stretch,) = ax2.plot([], [], "-", color=cra.OKABE_ITO["red"], lw=2.1, zorder=3, label="3D FENE BD stretch")
+    (line_relax,) = ax2.plot([], [], "-", color=cra.OKABE_ITO["blue"], lw=2.1, zorder=3, label="3D FENE BD relaxation")
     ax2.plot(
         [fbd["tr_A"][idx_sw]],
         [fbd["tau_diff"][idx_sw]],
         "D",
         ms=5.2,
         mfc="white",
-        mec=opcr.INK,
+        mec=cra.INK,
         mew=1.3,
         zorder=5,
     )
     (pt_fbd,) = ax2.plot(
-        [], [], "o", ms=6.8, mfc=opcr.OKABE_ITO["red"], mec="white", mew=1.1, zorder=6
+        [], [], "o", ms=6.8, mfc=cra.OKABE_ITO["red"], mec="white", mew=1.1, zorder=6
     )
     (pt_fp,) = ax2.plot(
-        [], [], "o", ms=5.4, mfc="white", mec=opcr.INK, mew=1.3, zorder=5
+        [], [], "o", ms=5.4, mfc="white", mec=cra.INK, mew=1.3, zorder=5
     )
     ax2.set_xlim(0.0, float(np.max(fp["tr_A"]) * 1.06))
     ax2.set_ylim(-10.0, float(max(np.max(fbd["tau_diff"]), np.max(fp["tau_diff"])) * 1.08))
@@ -164,7 +164,7 @@ def main() -> None:
             line_stretch.set_data(fbd["tr_A"][: k + 1], fbd["tau_diff"][: k + 1])
             line_relax.set_data([], [])
             poly_loop.set_alpha(0.0)
-            pt_fbd.set_markerfacecolor(opcr.OKABE_ITO["red"])
+            pt_fbd.set_markerfacecolor(cra.OKABE_ITO["red"])
             phase = "stretch" if k < idx_sw else "cessation"
         else:
             line_stretch.set_data(fbd["tr_A"][: idx_sw + 1], fbd["tau_diff"][: idx_sw + 1])
@@ -172,7 +172,7 @@ def main() -> None:
             pts_xy = np.column_stack([fbd["tr_A"][: k + 1], fbd["tau_diff"][: k + 1]])
             poly_loop.set_xy(pts_xy)
             poly_loop.set_alpha(0.16)
-            pt_fbd.set_markerfacecolor(opcr.OKABE_ITO["blue"])
+            pt_fbd.set_markerfacecolor(cra.OKABE_ITO["blue"])
             phase = "relaxation"
 
         pt_fbd.set_data([fbd["tr_A"][k]], [fbd["tau_diff"][k]])

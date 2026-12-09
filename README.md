@@ -9,8 +9,8 @@ Owens & Phillips, *Computational Rheology* (Imperial College Press, 2002): every
 written out transparently in NumPy and SciPy, paired with clear fluid-mechanical visualizations, and
 tested against exact analytical solutions, physical admissibility invariants, and primary benchmark tables.**
 
-[![tests](https://github.com/ktwyw/op-computational-rheology/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/op-computational-rheology/actions/workflows/tests.yml)
-[![book](https://github.com/ktwyw/op-computational-rheology/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/op-computational-rheology/)
+[![tests](https://github.com/ktwyw/computational-rheology-advanced/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/computational-rheology-advanced/actions/workflows/tests.yml)
+[![book](https://github.com/ktwyw/computational-rheology-advanced/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/computational-rheology-advanced/)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![Notebooks](https://img.shields.io/badge/notebooks-24%20executed-brightgreen.svg)](#whats-inside)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
@@ -24,11 +24,11 @@ tested against exact analytical solutions, physical admissibility invariants, an
 
 ---
 
-Simulating a polymeric liquid requires more than inserting a shear-dependent viscosity into a Newtonian Navier–Stokes code. Once polymer relaxation times become comparable to convective time scales, macroscopic constitutive equations lack spatial stress diffusion ($Pe_\tau = \infty$), steady inertial flows can change PDE type across an elastic sonic locus ($M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}} = 1$), equal-order mixed finite elements admit spurious checkerboard pressure modes, and thin birefringent stress strands develop downstream of smooth stagnation points. This book guides graduate students and researchers through the mathematical theory and numerical methods of **R. G. Owens & T. N. Phillips, *Computational Rheology* (2002)** across **12 chapters** in **four parts**, accompanied by **12 executed worked-solution notebooks** in [`solutions/`](solutions/), a lightweight pure-NumPy/SciPy package **`op_computational_rheology`**, and a [72-entry primary-literature bibliography](docs/references.md).
+Simulating a polymeric liquid requires more than inserting a shear-dependent viscosity into a Newtonian Navier–Stokes code. Once polymer relaxation times become comparable to convective time scales, macroscopic constitutive equations lack spatial stress diffusion ($Pe_\tau = \infty$), steady inertial flows can change PDE type across an elastic sonic locus ($M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}} = 1$), equal-order mixed finite elements admit spurious checkerboard pressure modes, and thin birefringent stress strands develop downstream of smooth stagnation points. This book guides graduate students and researchers through the mathematical theory and numerical methods of **R. G. Owens & T. N. Phillips, *Computational Rheology* (2002)** across **12 chapters** in **four parts**, accompanied by **12 executed worked-solution notebooks** in [`solutions/`](solutions/), a lightweight pure-NumPy/SciPy package **`computational_rheology_advanced`**, and a [72-entry primary-literature bibliography](docs/references.md).
 
-> **Start in 60 seconds:** open [Chapter 5 — Spectral Element Methods (SEM)](notebooks/part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb) or [Chapter 12 — Viscoelastic D2Q9 LBM & Waters–King Start-Up](notebooks/part4_closures_mesoscopic/12_viscoelastic_lbm_and_synthesis.ipynb) directly on GitHub, or read the [typeset Jupyter Book online](https://ktwyw.github.io/op-computational-rheology/) — every notebook is stored executed with inline figures, passing assertions, and a release-pinned (`@v0.3.1`) Google Colab install fallback.
+> **Start in 60 seconds:** open [Chapter 5 — Spectral Element Methods (SEM)](notebooks/part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb) or [Chapter 12 — Viscoelastic D2Q9 LBM & Waters–King Start-Up](notebooks/part4_closures_mesoscopic/12_viscoelastic_lbm_and_synthesis.ipynb) directly on GitHub, or read the [typeset Jupyter Book online](https://ktwyw.github.io/computational-rheology-advanced/) — every notebook is stored executed with inline figures, passing assertions, and a release-pinned (`@v0.4.0`) Google Colab install fallback.
 
-> **Status:** version 0.3.1. All 12 chapters and 12 worked solution notebooks are executed and checked by 24 runtime atomic numerical, physical-admissibility, and inverse-recovery checks plus dedicated edge-case, contract, Markdown/MathJax rendering, and reference-dataset regression tests.
+> **Status:** version 0.4.0. All 12 chapters and 12 worked solution notebooks are executed and checked by 24 runtime atomic numerical, physical-admissibility, and inverse-recovery checks plus dedicated edge-case, contract, Markdown/MathJax rendering, and reference-dataset regression tests.
 
 ---
 
@@ -58,7 +58,7 @@ Simulating a polymeric liquid requires more than inserting a shear-dependent vis
 | Ch 1 · Stokes $270^\circ$ corner eigenvalue | Analytical | Root $\alpha_1 \in (0.5, 1)$ of $\sin(3\pi\alpha/2) - \alpha = 0$ | Dean–Montagnon (1949) / **Table 3.1** ($\alpha_1 = 0.5444837368$) | $\lvert\Delta\alpha\rvert = 1.1 \times 10^{-16}$ |
 | Ch 1 · Tensorial UCM Mach & rotation invariance | Admissibility | $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ with nonzero shear pre-stress and $37^\circ$ rotation | Exact $\det\boldsymbol{\tau}_B = (\det\boldsymbol{\tau}_A)(1 - M^2)$ & $(0^\circ, 90^\circ)$ Mach lines at $\mathbf{u}=(1,1)$ | $1.1 \times 10^{-16}$ |
 | Ch 1 · Hadamard SPD vs. solvent-regularized dispersion | Admissibility | $\lambda_{\min}(\boldsymbol{\tau}_A)$, $(W_1, W_2)$ & growth $\mathrm{Re}\,\sigma(k)$ ($\eta_s=0$ vs. $\eta_s=1$) | Unbounded UCM $\sigma \sim \lvert k\rvert$ vs. bounded Oldroyd-B $\sigma \le -A_{nn}/(\lambda\eta_s)$ | $\sigma_{\mathrm{UCM}}(100)=70.2$ vs. $\le 0$ |
-| Ch 2 · Noisy Honerkamp–Weese $L_2$ Tikhonov GCV | Synthetic inverse | DA-window rel $L_2$ error (1% noise), NNLS `nonnegative=True` & unit-basis trace $\sum_i (\mathbf{A}\mathbf{e}_i)_i$ | True bimodal $H(\lambda)$ & independent influence-matrix trace | $7.28\%$ ($< 10^{-12}$ trace err) |
+| Ch 2 · Noisy Honerkamp–Weese $L_2$ Tikhonov GCV | Synthetic inverse | DA-window rel $L_2$ error (1% noise), NNLS `nonnegative=True` & unit-basis trace $\sum_i (\mathbf{A}\mathbf{e}_i)_i$ | True bimodal $H(\lambda)$ & independent influence-matrix trace | 7.28% ($< 10^{-12}$ trace err) |
 | Ch 2 · Synthetic 5-mode Fluid S1 regression | Synthetic inverse | Log-space Levenberg–Marquardt fit on forward-generated Table 4.1 moduli | Generating 5-mode parameters ($\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$) | $\text{RMS} = 2.4 \times 10^{-16}$ |
 | Ch 3 · Brooks–Hughes 1D SUPG nodal exactness | Analytical | Max nodal error $\lVert u_h - u_{\mathrm{ex}}\rVert_\infty$ at $Pe = 50, N = 10$ ($Pe_h = 2.5$) | Exact boundary-layer exponential | $1.8 \times 10^{-16}$ |
 | Ch 3 · 2D Stokes discrete LBB & spurious nullity | Analytical | Generalized Schur $\sqrt{\lambda_1(\mathbf{S}, \mathbf{M}_p)}$ & $\dim\ker\mathbf{B}^T - 1$ on $4\times 4$ mesh | $Q_2\text{–}Q_1$ (`nullity=0`) vs. $Q_1\text{–}Q_1$ (`spurious_nullity=7`, $\lVert\mathbf{B}^T\mathbf{p}_{\mathrm{cb}}\rVert_2 = 0$) | $\beta_h = 0.4748$ vs. $7$ modes |
@@ -72,17 +72,17 @@ Simulating a polymeric liquid requires more than inserting a shear-dependent vis
 | Ch 6 · Noncommuting & UCM 3-stage Saramito $\theta$ split | Analytical | Matrix ODE $[\mathbf{B}_1,\mathbf{B}_2]\neq\mathbf{0}$ vs. `expm` & UCM shear startup | Glowinski–Saramito $\theta = 1 - 1/\sqrt{2}$ theoretical order $2.00$ | order $= 1.991$ / $2.007$ |
 | Ch 6 · Multi-panel K-BKZ high $Wi$ quadrature | Admissibility | $Wi = 100$ vs. `quad`, Lodge limit ($\alpha_{\mathrm{PSM}}\to\infty$) & signed-rate parity | Adaptive `scipy.integrate.quad`, $\tau_{xy}(-\dot{\gamma})=-\tau_{xy}(\dot{\gamma})$, $\eta(0)=G_0\lambda$ | $< 4 \times 10^{-15}$ at $Wi=100$ |
 | Ch 7 · 1D rear-wake Oldroyd-B stagnation ODE | Analytical | Near-wall slope $\tau_{xx}'(R)$ & Crank–Nicolson peak ($N = 201$ vs. $3201$, $De \le 1.5$) | Analytical slope $2(1-\beta)U_\infty\kappa^2 = 0.9307$ & $O(\Delta x^2)$ convergence | $\Delta_{\mathrm{rel}} = 1.2 \times 10^{-5}$ |
-| Ch 8 · Bohlin 10th-order Newtonian sphere wall factor | Analytical | $\kappa_N^{\mathrm{Bohlin}}(\beta = 0.5)$ | Contemporary converged Stokes $\kappa_N = 5.9474$ (Haberman–Sayre 1958: $5.970$) | $5.9229$ ($0.41\%$ diff) |
+| Ch 8 · Bohlin 10th-order Newtonian sphere wall factor | Analytical | $\kappa_N^{\mathrm{Bohlin}}(\beta = 0.5)$ | Contemporary converged Stokes $\kappa_N = 5.9474$ (Haberman–Sayre 1958: $5.970$) | $5.9229$ (0.41% diff) |
 | Ch 8 · Single closed-tube negative-wake streamfunction | Admissibility | Sphere no-slip $u_z(1,0)=-1$, 1D/2D identity & $Q_{\mathrm{fluid}}(z)+U_s A_s(z)=0$ | Impermeable wall, rear-pole no-slip, $+z$ recoil & section flux across all $z$ | $0.0$ 1D/2D diff, $\lvert Q_{\mathrm{tot}}\rvert < 3\times 10^{-3}$ |
 | Ch 9 · Fourier-spectral Reynolds ($\varepsilon = 0 \dots 0.95$) | Analytical | $\max_\theta \lvert p_N - p_{\mathrm{Somm}}\rvert$ ($\varepsilon=0.5, N=64$ & $\varepsilon=0.95, N=256$), $\varepsilon=0$ & bipolar focus | Exact **Table 9.4** long-bearing Sommerfeld, concentric $F_x=F_y=0$, $e=0.175$ | $1.7 \times 10^{-13}$ ($\varepsilon=0.5$), $1.1 \times 10^{-12}$ ($\varepsilon=0.95$) |
 | Ch 10 · Off-node SUPG-EE residual & blind *p*-SEM | Analytical | Off-node cubic $\lVert x(x-\tfrac{1}{2})(x-1)\rVert_{L_2}$, `exact_fn=None` & 4-elem *p*-SEM | Exact $1/\sqrt{840} = 0.0345033$ & overintegrated 1D stress transport | $0.00$ off-node err, $\theta_{\mathrm{eff}} = 1.010$ |
 | Ch 11 · Bounded FENE-P & 3D FENE Brownian dynamics | Admissibility | FENE-P $\mathrm{tr}\,\mathbf{A}(\dot{\varepsilon}=50) < b$ & Öttinger 3D FENE BD ($N=4000, b=100$) | $0 < \mathrm{tr}\,\mathbf{A} < b$, $M_4 < b\,\mathrm{tr}\,\mathbf{A} < b^2$ & strict overlap gap at $\mathrm{tr}\,\mathbf{A}=40$ | $\max\mathrm{tr}\,\mathbf{A}=99.50$, BD gap $= 48.76$ |
 | Ch 11 · Doi–Edwards survival & Carlson DE-IA + CCR | Analytical | Short-time $\psi(10^{-12})$, Brownian-bridge MC ($N=5000$) & Carlson $R_D$ DE-IA | Exact $\lvert N_1/G_0\rvert < 5$ ($Wi \le 10^6$) & global CCR threshold $\beta_{\mathrm{crit}} = 0.50255$ | $N_1(10^6)=4.99261 < 5$, $\beta_{\mathrm{crit}}=0.50255$ |
-| Ch 12 · Viscoelastic D2Q9 LBM & $N_1$ decoupling | Analytical | Full-channel $u_x, N_1$ ($n_y=21$), `evolve_normal_stress=False` & Waters–King series | Exact Poiseuille, $\partial_x\tau_{xx}\equiv 0$ decoupling & **Waters & King (1970)** | $u_x$ $0.11\%$, $\Delta u(N_1\text{ off})=0$, WK $0.18\%$ |
+| Ch 12 · Viscoelastic D2Q9 LBM & $N_1$ decoupling | Analytical | Full-channel $u_x, N_1$ ($n_y=21$), `evolve_normal_stress=False` & Waters–King series | Exact Poiseuille, $\partial_x\tau_{xx}\equiv 0$ decoupling & **Waters & King (1970)** | $u_x$ 0.11%, $\Delta u(N_1\text{ off})=0$, WK 0.18% |
 
 ### B. Literature Benchmark Datasets & Labelled Reference Interpolants (`test_reference_datasets_and_labelled_interpolants`)
 
-Quoted multidimensional benchmark tables from **Owens & Phillips (2002)** and their primary journal sources are stored in `op_computational_rheology.constants_benchmarks` with exact printed non-blank rows and column metadata:
+Quoted multidimensional benchmark tables from **Owens & Phillips (2002)** and their primary journal sources are stored in `computational_rheology_advanced.constants_benchmarks` with exact printed non-blank rows and column metadata:
 
 | Owens & Phillips Table | Primary Literature Source | Physical Problem & Regime | Role in Repository |
 | :--- | :--- | :--- | :--- |
@@ -90,7 +90,7 @@ Quoted multidimensional benchmark tables from **Owens & Phillips (2002)** and th
 | **Table 9.1** (p. 264) | Fan et al. (1999) MIX0; Alves, Pinho & Oliveira (2001) M120 SMART FV; Owens, Chauvière & Phillips (2002) LUST; Caola, Joo, Armstrong & Brown (2001) DEVSS-G/DG | 2D creeping Oldroyd-B ($\beta = 0.59$) drag $C_d(De)$ on a cylinder in a $2:1$ channel ($De \in [0, 1.2]$) | Exact non-blank columns plotted alongside an explicitly labelled 3-parameter rational fit (`0.18%` fit residual) and paired with the computed 1D wake ODE in Ch. 7 |
 | **Table 9.2** (p. 276) | Warichet & Legat (1997) Adaptive *hp*; Fan et al. (1999) MIX1; contemporary $We=0$ reference $5.9474$ (Sahin & Mohseni 2009; Song et al. 2010) vs. Haberman & Sayre (1958) Table 1 ($5.970$) | Axisymmetric creeping UCM wall drag factor $\kappa(We)$ for a sphere in a $2:1$ tube ($We \in [0.4, 2.4]$) | Plotted as literature reference markers alongside an explicitly labelled 3-parameter rational fit (`0.45%` fit residual) and Bohlin's 10th-order Newtonian series ($5.9229$) in Ch. 8 |
 | **Tables 9.4 & 9.6** (pp. 293, 295) | Sommerfeld (1904) long-bearing Table 9.4 ($L/D = 10/1$); Phillips & Roberts (1993) Table 9.6 | 2D bipolar spectral UCM journal-bearing loads $F_x, F_y$ & torque $C$ ($\varepsilon = 0.5, \lambda_1 \in [0, 2\text{ ms}]$) | Compared at $\lambda_1 = 0$ against uncalibrated physical Sommerfeld lubrication (`0.27%` finite-clearance offset) and used for in-sample $\varepsilon = 0.5$ calibration (`<= 2.31%` across all rows) in Ch. 9 |
-| **Tables 10.1–10.2** (pp. 317–320) | Chauvière & Owens (2000), Sec. 10.4.1 | Axisymmetric **Oldroyd-B** sphere-in-tube extra-stress error share ($> 90.6\%$) & SUPG-EE effectivity ($\theta_{\mathrm{eff}} \in [0.82, 1.02]$) | Quoted as multidimensional Oldroyd-B literature context beside the computed 1D enriched error-transport and localized-layer *p*-adaptivity benchmarks in Ch. 10 |
+| **Tables 10.1–10.2** (pp. 317–320) | Chauvière & Owens (2000), Sec. 10.4.1 | Axisymmetric **Oldroyd-B** sphere-in-tube extra-stress error share (> 90.6%) & SUPG-EE effectivity ($\theta_{\mathrm{eff}} \in [0.82, 1.02]$) | Quoted as multidimensional Oldroyd-B literature context beside the computed 1D enriched error-transport and localized-layer *p*-adaptivity benchmarks in Ch. 10 |
 
 ---
 
@@ -112,13 +112,13 @@ Click any thumbnail to open the full-resolution figure:
 ## Installation
 
 ```bash
-git clone https://github.com/ktwyw/op-computational-rheology.git
-cd op-computational-rheology
+git clone https://github.com/ktwyw/computational-rheology-advanced.git
+cd computational-rheology-advanced
 pip install -e ".[book,test]"
 jupyter lab
 ```
 
-For headless solver scripts without Matplotlib or Jupyter dependencies, `pip install .` installs the minimal scientific core (`numpy>=1.24`, `scipy>=1.10`); `op_computational_rheology.plotting` is loaded lazily only when plotting helpers are requested. Every notebook also includes a standalone `pip install` fallback so individual chapters opened directly in **Google Colab** install `op-computational-rheology` automatically.
+For headless solver scripts without Matplotlib or Jupyter dependencies, `pip install .` installs the minimal scientific core (`numpy>=1.24`, `scipy>=1.10`); `computational_rheology_advanced.plotting` is loaded lazily only when plotting helpers are requested. Every notebook also includes a standalone `pip install` fallback so individual chapters opened directly in **Google Colab** install `computational-rheology-advanced` automatically.
 
 ---
 
@@ -126,33 +126,33 @@ For headless solver scripts without Matplotlib or Jupyter dependencies, `pip ins
 
 ```python
 import numpy as np
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
 # 1. Frame-invariant steady inertial UCM change of type across the elastic Mach locus (Ch. 1)
-sup = opcr.steady_ucm_change_of_type(u=1.5, v=0.0, tau_xx=0.0, tau_xy=0.0, tau_yy=0.0, rho=1.0, eta_p=1.0, lam=1.0)
+sup = cra.steady_ucm_change_of_type(u=1.5, v=0.0, tau_xx=0.0, tau_xy=0.0, tau_yy=0.0, rho=1.0, eta_p=1.0, lam=1.0)
 print(sup["pde_type"], round(sup["det_tau_B"], 3))          # -> 'hyperbolic' -1.25
 
 # 2. Synthetic 5-mode discrete Maxwell recovery from Owens & Phillips Table 4.1 Fluid S1 (Ch. 2)
-s1 = opcr.FLUID_S1_TABLE_4_1
+s1 = cra.FLUID_S1_TABLE_4_1
 omega = np.geomspace(0.05, 5000.0, 45)
-gp, gpp = opcr.maxwell_moduli_discrete(omega, s1["lambda_s"], s1["g_Pa"])
-fit = opcr.fit_discrete_maxwell_modes(omega, gp, gpp, n_modes=5)
+gp, gpp = cra.maxwell_moduli_discrete(omega, s1["lambda_s"], s1["g_Pa"])
+fit = cra.fit_discrete_maxwell_modes(omega, gp, gpp, n_modes=5)
 print(round(fit["eta_0_Pa_s"], 4), f"{fit['rel_rms_error']:.2e}")  # -> 22.9952  2.41e-16
 
 # 3. Exponential p-convergence of Petrov-Galerkin LUST on GLL nodes at N = 16 (Ch. 5)
-x_gll, tau_n = opcr.lust_hyperbolic_1d(n_order=16, de=2.0, upwind_coeff=0.5)
-err_inf = np.max(np.abs(tau_n - opcr.exact_hyperbolic_stress_1d(x_gll, de=2.0)))
+x_gll, tau_n = cra.lust_hyperbolic_1d(n_order=16, de=2.0, upwind_coeff=0.5)
+err_inf = np.max(np.abs(tau_n - cra.exact_hyperbolic_stress_1d(x_gll, de=2.0)))
 print(f"N = 16 max nodal stress error: {err_inf:.2e}")       # -> 5.66e-13
 
 # 4. Fourier spectral journal bearing: exact Sommerfeld at De = 0 & calibrated Table 9.6 model at De = 0.5 (Ch. 9)
-jb = opcr.solve_reynolds_bearing_spectral(n_modes=64, eps=0.5, de=0.5)  # lambda_1 = 2 ms
+jb = cra.solve_reynolds_bearing_spectral(n_modes=64, eps=0.5, de=0.5)  # lambda_1 = 2 ms
 print(f"Stabilizing radial load Fx = {jb['Fx_N_per_m']:.2e} N/m")       # -> 7.43e+04 N/m (Table 9.6: 7.41e+04)
 
 # 5. Enriched (p_k + 2) GLL error-transport estimator & 1D p-adaptive SEM (Ch. 10)
 edges = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
-hist = opcr.p_adaptive_sem_loop(
+hist = cra.p_adaptive_sem_loop(
     edges, de=0.2, source_fn=lambda x: 1.0 + np.sin(2.0 * np.pi * x),
-    exact_fn=lambda x: opcr.exact_hyperbolic_stress_1d(x, 0.2), initial_order=2, n_adapt_steps=5,
+    exact_fn=lambda x: cra.exact_hyperbolic_stress_1d(x, 0.2), initial_order=2, n_adapt_steps=5,
 )
 print(round(hist[0]["effectivity_index"], 3), hist[-1]["poly_orders"])  # -> 1.01  [5, 4, 5, 4]
 ```
@@ -191,49 +191,49 @@ print(round(hist[0]["effectivity_index"], 3), hist[-1]["poly_orders"])  # -> 1.0
 | Chapter | Topics | Verification & Reference Scope |
 | :--- | :--- | :--- |
 | [Chapter 11 — Exact FENE Brownian Dynamics, Lielens Closures & Doi–Edwards Reptation with CCR](notebooks/part4_closures_mesoscopic/11_fene_ls_and_doi_edwards_ccr.ipynb) | Secs. 11.3 & 11.5.1 Peterlin pre-averaging vs. Öttinger semi-implicit 3D FENE Brownian dynamics & Lielens closures, Brownian-bridge tube walkers, exact DE-IA + Marrucci CCR | Strict $M_4 < b\,\mathrm{tr}\,\mathbf{A} < b^2$ bound, common-trace hysteresis, exact $\psi(t/\tau_d)$ & $Wi^{-1/2}$ DE-IA / CCR |
-| [Chapter 12 — Viscoelastic Lattice Boltzmann Method (D2Q9 + Oldroyd-B) & Cross-Method Synthesis](notebooks/part4_closures_mesoscopic/12_viscoelastic_lbm_and_synthesis.ipynb) | Sec. 11.6 Chapman–Enskog $\nu_s = c_s^2(\tau_{\text{LBM}} - 1/2)$, halfway bounce-back, Guo polymeric body-force coupling, diffusive lattice scaling, capstone method matrix | Full-channel Poiseuille $u_x, \tau_{xy}, N_1$ convergence ($n_y = 11 \dots 41$) & exact **Waters & King (1970)** start-up ($0.18\%$) |
+| [Chapter 12 — Viscoelastic Lattice Boltzmann Method (D2Q9 + Oldroyd-B) & Cross-Method Synthesis](notebooks/part4_closures_mesoscopic/12_viscoelastic_lbm_and_synthesis.ipynb) | Sec. 11.6 Chapman–Enskog $\nu_s = c_s^2(\tau_{\text{LBM}} - 1/2)$, halfway bounce-back, Guo polymeric body-force coupling, diffusive lattice scaling, capstone method matrix | Full-channel Poiseuille $u_x, \tau_{xy}, N_1$ convergence ($n_y = 11 \dots 41$) & exact **Waters & King (1970)** start-up (0.18%) |
 
 **Worked solutions (all executed):** [Chapter 1](solutions/part1_pde_spectrum/01_solutions.ipynb) · [2](solutions/part1_pde_spectrum/02_solutions.ipynb) · [3](solutions/part2_fem_sem_solvers/03_solutions.ipynb) · [4](solutions/part2_fem_sem_solvers/04_solutions.ipynb) · [5](solutions/part2_fem_sem_solvers/05_solutions.ipynb) · [6](solutions/part2_fem_sem_solvers/06_solutions.ipynb) · [7](solutions/part3_benchmarks_adaptivity/07_solutions.ipynb) · [8](solutions/part3_benchmarks_adaptivity/08_solutions.ipynb) · [9](solutions/part3_benchmarks_adaptivity/09_solutions.ipynb) · [10](solutions/part3_benchmarks_adaptivity/10_solutions.ipynb) · [11](solutions/part4_closures_mesoscopic/11_solutions.ipynb) · [12](solutions/part4_closures_mesoscopic/12_solutions.ipynb) &nbsp;|&nbsp; **Book pages:** [Introduction](docs/intro.md) · [Notation & Dimensionless Groups](docs/notation.md) · [References](docs/references.md)
 
 <p align="center">
 <a href="docs/images/curriculum_map.png"><img src="docs/images/curriculum_map.png" width="860" alt="Twelve-tile architectural roadmap of Advanced Computational Rheology in Python grouped by Parts I to IV, showing each chapter's governing concept, Owens & Phillips benchmark anchor, and core package function."></a>
 <br>
-<sub>The 12 chapters grouped by part, showing each chapter's governing numerical concept, Owens &amp; Phillips benchmark table, and primary <code>op_computational_rheology</code> entry point. (<code>scripts/make_readme_figures.py</code>)</sub>
+<sub>The 12 chapters grouped by part, showing each chapter's governing numerical concept, Owens &amp; Phillips benchmark table, and primary <code>computational_rheology_advanced</code> entry point. (<code>scripts/make_readme_figures.py</code>)</sub>
 </p>
 
 ---
 
-## The `op_computational_rheology` package
+## The `computational_rheology_advanced` package
 
 | Module | Purpose |
 | :--- | :--- |
-| `op_computational_rheology.constants_benchmarks` | Tabulated Owens & Phillips (2002) reference datasets (**Table 3.1**, **Table 4.1**, **Tables 9.1–9.2**, **Table 9.6**, **Tables 10.1–10.2**) with primary literature attributions and Makrolon Arrhenius–Carreau parameters |
-| `op_computational_rheology.pde_spectrum` | Shifted SPD extra-stress $\boldsymbol{\tau}_A$, Hadamard stability, frame-invariant UCM change-of-type symbol $\det(\boldsymbol{\tau}_B)$, Gerritsma–Phillips $(W_1, W_2)$, Stokes $270^\circ$ corner root & 2D Stokes/schematic field, Davies–Anderssen window, $L_2$ Tikhonov influence-filter GCV inversion, and multi-mode Maxwell regression |
-| `op_computational_rheology.fem_stabilization` | 1D Péclet diagnostics, 2D mixed Stokes ($Q_1\text{–}Q_1$ vs. $Q_2\text{–}Q_1$) discrete LBB inf-sup eigensolver, subcell $Q_1$ interpolation diagnostics, SU/SUPG/Lesaint–Raviart DG hyperbolic transport, and 1D DEVSS/EEME conditioning proxies |
-| `op_computational_rheology.spectral_elements` | GLL quadrature & differentiation matrices, staggered $P_N\text{–}P_{N-2}$ Stokes inf-sup, Gordon–Hall transfinite curvilinear mapping, GLL collocation & Petrov–Galerkin LUST, Uzawa/Schur PCG, restarted GMRES, 3-stage alternating Glowinski–Saramito $\theta$ splitting, and Gauss–Laguerre K-BKZ viscometric quadrature |
-| `op_computational_rheology.benchmarks_adaptivity` | Stagnation-compatible 1D cylinder wake ODE, Table 9.1/9.2 rational interpolants, Bohlin wall factor, closed-tube negative-wake streamfunction schematic, exact bipolar mapping, Fourier-spectral Sommerfeld & calibrated Table 9.6 lubrication solver, $C^\infty$ softplus cavitation-Barus viscosity, and 1D enriched SUPG-EE *p*-adaptive SEM |
-| `op_computational_rheology.mesoscopic_melts` | FENE-P vs. Öttinger semi-implicit 3D FENE Brownian-dynamics hysteresis, cubic-spline common-trace branch comparison, Doi–Edwards Brownian-bridge reptation walkers, exact Doi–Edwards IA + Marrucci CCR steady shear, Guo-forced viscoelastic D2Q9 LBM Poiseuille solver, and exact Waters & King (1970) transient start-up series |
-| `op_computational_rheology.plotting` | Lazily loaded Okabe–Ito Matplotlib style (`set_plot_style`), physical-offset panel labels (`panel_label`), log-log scaling triangles (`slope_triangle`), plain decimal log ticks (`plain_log_ticks`), and aspect-locked 2D flow colorbars (`add_field_colorbar`, `style_flow_axes`) |
+| `computational_rheology_advanced.constants_benchmarks` | Tabulated Owens & Phillips (2002) reference datasets (**Table 3.1**, **Table 4.1**, **Tables 9.1–9.2**, **Table 9.6**, **Tables 10.1–10.2**) with primary literature attributions and Makrolon Arrhenius–Carreau parameters |
+| `computational_rheology_advanced.pde_spectrum` | Shifted SPD extra-stress $\boldsymbol{\tau}_A$, Hadamard stability, frame-invariant UCM change-of-type symbol $\det(\boldsymbol{\tau}_B)$, Gerritsma–Phillips $(W_1, W_2)$, Stokes $270^\circ$ corner root & 2D Stokes/schematic field, Davies–Anderssen window, $L_2$ Tikhonov influence-filter GCV inversion, and multi-mode Maxwell regression |
+| `computational_rheology_advanced.fem_stabilization` | 1D Péclet diagnostics, 2D mixed Stokes ($Q_1\text{–}Q_1$ vs. $Q_2\text{–}Q_1$) discrete LBB inf-sup eigensolver, subcell $Q_1$ interpolation diagnostics, SU/SUPG/Lesaint–Raviart DG hyperbolic transport, and 1D DEVSS/EEME conditioning proxies |
+| `computational_rheology_advanced.spectral_elements` | GLL quadrature & differentiation matrices, staggered $P_N\text{–}P_{N-2}$ Stokes inf-sup, Gordon–Hall transfinite curvilinear mapping, GLL collocation & Petrov–Galerkin LUST, Uzawa/Schur PCG, restarted GMRES, 3-stage alternating Glowinski–Saramito $\theta$ splitting, and Gauss–Laguerre K-BKZ viscometric quadrature |
+| `computational_rheology_advanced.benchmarks_adaptivity` | Stagnation-compatible 1D cylinder wake ODE, Table 9.1/9.2 rational interpolants, Bohlin wall factor, closed-tube negative-wake streamfunction schematic, exact bipolar mapping, Fourier-spectral Sommerfeld & calibrated Table 9.6 lubrication solver, $C^\infty$ softplus cavitation-Barus viscosity, and 1D enriched SUPG-EE *p*-adaptive SEM |
+| `computational_rheology_advanced.mesoscopic_melts` | FENE-P vs. Öttinger semi-implicit 3D FENE Brownian-dynamics hysteresis, cubic-spline common-trace branch comparison, Doi–Edwards Brownian-bridge reptation walkers, exact Doi–Edwards IA + Marrucci CCR steady shear, Guo-forced viscoelastic D2Q9 LBM Poiseuille solver, and exact Waters & King (1970) transient start-up series |
+| `computational_rheology_advanced.plotting` | Lazily loaded Okabe–Ito Matplotlib style (`set_plot_style`), physical-offset panel labels (`panel_label`), log-log scaling triangles (`slope_triangle`), plain decimal log ticks (`plain_log_ticks`), and aspect-locked 2D flow colorbars (`add_field_colorbar`, `style_flow_axes`) |
 
-Run `python tests/reference_checks.py` or `pytest -q` to execute all **24 atomic numerical/admissibility checks**, the **reference-dataset & interpolant checks**, and the **structural and generator-sync test suite** across all 24 notebooks.
+Run `python tests/reference_checks.py` or `pytest -q` to execute all **24 atomic numerical/admissibility checks**, the **reference-dataset & interpolant checks**, and the **structural and generator-sync test suite** across all 24 notebooks, and `python -m pyflakes computational_rheology_advanced tests scripts` for static analysis.
 
 ---
 
 ## Repository layout
 
 ```text
-op-computational-rheology/
-├── op_computational_rheology/   # Pure-NumPy/SciPy solver & lazy-loaded plotting package (v0.3.1)
-├── notebooks/                   # 12 executed chapter notebooks (part1_pde_spectrum .. part4_closures_mesoscopic)
-├── solutions/                   # 12 executed worked-solution notebooks (36 exercises with derivations)
-├── docs/                        # MyST / Jupyter Book 2 pages (intro, notation, 72-entry references) & docs/images/
-├── scripts/                     # Notebook generator (build_all_notebooks.py) & gallery/animation builders
-├── tests/                       # Runtime verification suite (reference_checks.py) & pytest regression tests
-├── myst.yml                     # Jupyter Book 2 (mystmd) site configuration
-├── pyproject.toml               # Minimal numpy/scipy core & optional [book,test] dependencies
-├── CITATION.cff                 # Dual-license citation metadata for GitHub
-├── CHANGELOG.md                 # Release history (v0.1.0 -> v0.2.0 -> v0.3.0 -> v0.3.1)
-└── CONTRIBUTING.md              # Rebuild, verification, and style guide
+computational-rheology-advanced/
+├── computational_rheology_advanced/  # Pure-NumPy/SciPy solver & lazy-loaded plotting package (v0.4.0)
+├── notebooks/                        # 12 executed chapter notebooks (part1_pde_spectrum .. part4_closures_mesoscopic)
+├── solutions/                        # 12 executed worked-solution notebooks (36 exercises with derivations)
+├── docs/                             # MyST / Jupyter Book 2 pages (intro, notation, 72-entry references) & docs/images/
+├── scripts/                          # Notebook generator (build_all_notebooks.py) & gallery/animation builders
+├── tests/                            # Runtime verification suite (reference_checks.py) & pytest regression tests
+├── myst.yml                          # Jupyter Book 2 (mystmd) site configuration
+├── pyproject.toml                    # Minimal numpy/scipy core & optional [book,test] dependencies
+├── CITATION.cff                      # Dual-license citation metadata for GitHub
+├── CHANGELOG.md                      # Release history (v0.1.0 -> v0.2.0 -> v0.3.0 -> v0.3.1 -> v0.4.0)
+└── CONTRIBUTING.md                   # Rebuild, verification, and style guide
 ```
 
 ---
@@ -256,7 +256,7 @@ Full 72-entry bibliography: [`docs/references.md`](docs/references.md).
 - [`engcomprheo`](https://github.com/ktwyw/engcomprheo) — Introductory computational rheology in Python: finite-volume staggered grids, log-conformation stabilization, planar contraction flows, and Brownian dynamics.
 - [`dpl14-computational-rheology`](https://github.com/ktwyw/dpl14-computational-rheology) — Polymer kinetic theory and stochastic simulation after Bird, Curtiss, Armstrong & Hassager (*Dynamics of Polymeric Liquids*, Vol. 2).
 
-Also by the author: [`onsager-variational-methods`](https://github.com/ktwyw/onsager-variational-methods) · [`engthink`](https://github.com/ktwyw/engthink) · [`engml-1-foundations`](https://github.com/ktwyw/engml-1-foundations) · [`engml-2-applied`](https://github.com/ktwyw/engml-2-applied) · [`engml-3-frontier`](https://github.com/ktwyw/engml-3-frontier) · [`engtransport`](https://github.com/ktwyw/engtransport) · [`engsim`](https://github.com/ktwyw/engsim).
+Also by the author: [`onsager-variational-methods`](https://github.com/ktwyw/onsager-variational-methods) · [`computational-materials-science`](https://github.com/ktwyw/computational-materials-science) · [`molecular-simulations-1-foundations`](https://github.com/ktwyw/molecular-simulations-1-foundations) · [`engthink`](https://github.com/ktwyw/engthink) · [`engml-1-foundations`](https://github.com/ktwyw/engml-1-foundations) · [`engml-2-applied`](https://github.com/ktwyw/engml-2-applied) · [`engml-3-frontier`](https://github.com/ktwyw/engml-3-frontier) · [`engtransport`](https://github.com/ktwyw/engtransport).
 
 ---
 
@@ -278,4 +278,4 @@ Please cite this open book and software package using the metadata in [`CITATION
 
 ## License
 
-Code (`op_computational_rheology/`, `tests/`, `scripts/`, and the code cells of the notebooks): [MIT](LICENSE). Original text, figures, and executed notebook outputs: [CC BY 4.0](DATA_LICENSE.md) (excluding third-party benchmark tabular values cited from Owens & Phillips 2002 and primary literature sources).
+Code (`computational_rheology_advanced/`, `tests/`, `scripts/`, and the code cells of the notebooks): [MIT](LICENSE). Original text, figures, and executed notebook outputs: [CC BY 4.0](DATA_LICENSE.md) (excluding third-party benchmark tabular values cited from Owens & Phillips 2002 and primary literature sources).

@@ -24,7 +24,6 @@ import numpy as np
 from numpy.polynomial.legendre import leggauss
 
 from .constants_benchmarks import (
-    CYLINDER_CHANNEL_TABLE_9_1,
     JOURNAL_BEARING_TABLE_9_6,
     SPHERE_TUBE_TABLE_9_2,
 )

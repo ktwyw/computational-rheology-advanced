@@ -81,20 +81,20 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
-tbl = opcr.CYLINDER_CHANNEL_TABLE_9_1
-cd_fit = opcr.cylinder_drag_rational_fit(tbl["De_Fan_MIX0"], beta=tbl["beta"])
+tbl = cra.CYLINDER_CHANNEL_TABLE_9_1
+cd_fit = cra.cylinder_drag_rational_fit(tbl["De_Fan_MIX0"], beta=tbl["beta"])
 fit_residual = float(np.max(np.abs(cd_fit - tbl["Cd_Fan_MIX0"]) / tbl["Cd_Fan_MIX0"]))
 
 # Exact De = 0.7 provenance check across Fan MIX0, Alves M120 SMART, Alves Extrap, and Owens LUST
@@ -109,7 +109,7 @@ assert fit_residual < 0.003
 
 # Integrate 1D rear-wake centerline ODE across De = 0.3, 0.6, 0.95, and 1.10 (above 2*De*u'_max = 1)
 x_wake = np.linspace(1.0, 7.0, 2401)
-wakes = {de: opcr.cylinder_wake_stress_profile(x_wake, de=de, beta=0.59) for de in [0.3, 0.6, 0.95, 1.10]}
+wakes = {de: cra.cylinder_wake_stress_profile(x_wake, de=de, beta=0.59) for de in [0.3, 0.6, 0.95, 1.10]}
 slope_num = float((wakes[0.95]["tau_xx"][1] - wakes[0.95]["tau_xx"][0]) / (x_wake[1] - x_wake[0]))
 slope_ana = float(wakes[0.95]["initial_stress_slope"])
 print(f"Near-wall stress slope d(tau_xx)/d(x/R) at R+: numerical = {slope_num:.6f}, analytical = {slope_ana:.6f}")
@@ -125,21 +125,21 @@ assert np.isfinite(np.max(wakes[1.10]["tau_xx"]))""",
 Figure 7 displays **(a)** all four verified benchmark columns from **Owens & Phillips Table 9.1 (p. 264)** (**Fan et al. 1999 MIX0**, **Alves et al. 2001 M120 SMART FV**, **Owens et al. 2002 LUST**, and **Caola et al. 2001 DEVSS-G/DG**) alongside the 3-parameter MIX0 rational fit, **(b)** the 2D kinematic streamlines & wake schematic at $De = 0.9$, and **(c)** the regular 1D wake ODE profiles through $2 De\,\dot{\epsilon}_{\max} > 1$."""),
             (
                 "code",
-                r"""cyl2d = opcr.confined_cylinder_flow_and_birefringence_2d(de=0.90, beta=0.59, nx=220, ny=120)
+                r"""cyl2d = cra.confined_cylinder_flow_and_birefringence_2d(de=0.90, beta=0.59, nx=220, ny=120)
 
 fig, axes = plt.subplots(1, 3, figsize=(14.3, 4.15), gridspec_kw={"width_ratios": [1.02, 1.34, 1.0]})
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
+cra.panel_label(ax, "a")
 de_fine = np.linspace(0.0, 1.22, 140)
-ax.axvspan(0.0, 0.75, color=opcr.OKABE_ITO["cyan"], alpha=0.11, lw=0)
-ax.axvspan(0.75, 1.22, color=opcr.OKABE_ITO["orange"], alpha=0.11, lw=0)
-ax.axvline(0.75, color=opcr.GREY, ls=":", lw=1.0)
-ax.plot(de_fine, opcr.cylinder_drag_rational_fit(de_fine, beta=0.59), "-", color=opcr.OKABE_ITO["blue"], lw=1.9, label="3-param MIX0 fit")
-ax.plot(tbl["De_Fan_MIX0"], tbl["Cd_Fan_MIX0"], "o", ms=5.0, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.35, zorder=4, label="Fan 99 (MIX0)")
-ax.plot(tbl["De_Alves_SMART_FV"], tbl["Cd_Alves_SMART_FV"], "^", ms=4.3, color=opcr.OKABE_ITO["orange"], alpha=0.9, zorder=3, label="Alves 01 (M120 FV)")
-ax.plot(tbl["De_Owens_LUST"], tbl["Cd_Owens_LUST"], "s", ms=4.4, color=opcr.OKABE_ITO["green"], alpha=0.92, zorder=5, label="Owens 02 (LUST)")
-ax.plot(tbl["De_Caola_DG"], tbl["Cd_Caola_DG"], "D", ms=4.4, mfc="white", mec=opcr.OKABE_ITO["purple"], mew=1.3, zorder=6, label="Caola 01 (DEVSS-G/DG)")
+ax.axvspan(0.0, 0.75, color=cra.OKABE_ITO["cyan"], alpha=0.11, lw=0)
+ax.axvspan(0.75, 1.22, color=cra.OKABE_ITO["orange"], alpha=0.11, lw=0)
+ax.axvline(0.75, color=cra.GREY, ls=":", lw=1.0)
+ax.plot(de_fine, cra.cylinder_drag_rational_fit(de_fine, beta=0.59), "-", color=cra.OKABE_ITO["blue"], lw=1.9, label="3-param MIX0 fit")
+ax.plot(tbl["De_Fan_MIX0"], tbl["Cd_Fan_MIX0"], "o", ms=5.0, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, zorder=4, label="Fan 99 (MIX0)")
+ax.plot(tbl["De_Alves_SMART_FV"], tbl["Cd_Alves_SMART_FV"], "^", ms=4.3, color=cra.OKABE_ITO["orange"], alpha=0.9, zorder=3, label="Alves 01 (M120 FV)")
+ax.plot(tbl["De_Owens_LUST"], tbl["Cd_Owens_LUST"], "s", ms=4.4, color=cra.OKABE_ITO["green"], alpha=0.92, zorder=5, label="Owens 02 (LUST)")
+ax.plot(tbl["De_Caola_DG"], tbl["Cd_Caola_DG"], "D", ms=4.4, mfc="white", mec=cra.OKABE_ITO["purple"], mew=1.3, zorder=6, label="Caola 01 (DEVSS-G/DG)")
 ax.set_xlim(-0.02, 1.24)
 ax.set_xlabel(r"Deborah number $De = \lambda_1 U / R$ (-)")
 ax.set_ylabel(r"Drag coefficient $C_d = F_d / (\eta_0 U)$ (-)")
@@ -147,36 +147,36 @@ ax.set_title(r"Table 9.1 cylinder drag ($\beta=0.59$)")
 ax.legend(loc="upper right", fontsize=6.8)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
-opcr.style_flow_axes(ax)
+cra.panel_label(ax, "b")
+cra.style_flow_axes(ax)
 pcm = ax.pcolormesh(cyl2d["X"], cyl2d["Y"], cyl2d["tau_xx"], shading="auto", cmap="inferno", vmin=0.0, vmax=float(np.nanpercentile(cyl2d["tau_xx"], 99.4)))
 ax.streamplot(cyl2d["x"], cyl2d["y"], cyl2d["U"], cyl2d["V"], color="white", linewidth=0.75, density=0.85, arrowsize=0.75)
 th_full = np.linspace(0.0, 2.0 * np.pi, 140)
 ax.fill(np.cos(th_full), np.sin(th_full), color="#E6E6E6", zorder=5)
-ax.plot(np.cos(th_full), np.sin(th_full), color=opcr.INK, lw=1.6, zorder=6)
-ax.axhline(2.0, color=opcr.INK, lw=2.0, zorder=6)
-ax.axhline(-2.0, color=opcr.INK, lw=2.0, zorder=6)
+ax.plot(np.cos(th_full), np.sin(th_full), color=cra.INK, lw=1.6, zorder=6)
+ax.axhline(2.0, color=cra.INK, lw=2.0, zorder=6)
+ax.axhline(-2.0, color=cra.INK, lw=2.0, zorder=6)
 ax.set_aspect("equal")
 ax.set_xlim(-2.2, 5.0)
 ax.set_ylim(-2.0, 2.0)
 ax.set_xlabel("Streamwise $x / R$ (-)")
 ax.set_ylabel("Channel $y / R$ (-)")
 ax.set_title(r"Kinematic streamlines & wake schematic ($De=0.9$)")
-opcr.add_field_colorbar(ax, pcm, label=r"Schematic $\tau_{xx}$ (-)")
+cra.add_field_colorbar(ax, pcm, label=r"Schematic $\tau_{xx}$ (-)")
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
+cra.panel_label(ax, "c")
 wake_styles = [
-    (0.3, ":", opcr.OKABE_ITO["cyan"]),
-    (0.6, "-.", opcr.OKABE_ITO["green"]),
-    (0.95, "--", opcr.OKABE_ITO["orange"]),
-    (1.10, "-", opcr.OKABE_ITO["red"]),
+    (0.3, ":", cra.OKABE_ITO["cyan"]),
+    (0.6, "-.", cra.OKABE_ITO["green"]),
+    (0.95, "--", cra.OKABE_ITO["orange"]),
+    (1.10, "-", cra.OKABE_ITO["red"]),
 ]
 for de_k, ls_k, col_k in wake_styles:
     w = wakes[de_k]
     ax.plot(w["x"], w["tau_xx"], ls=ls_k, color=col_k, lw=1.9, label=rf"$De={de_k:.2f}$ ($2De\,\dot\epsilon_{{\max}}={2*w['extensional_we_max']:.2f}$)")
 s_tan = np.linspace(0.0, 0.55, 20)
-ax.plot(1.0 + s_tan, slope_ana * s_tan, ":", color=opcr.INK, lw=1.1, label=rf"Initial slope ${slope_ana:.2f}$")
+ax.plot(1.0 + s_tan, slope_ana * s_tan, ":", color=cra.INK, lw=1.1, label=rf"Initial slope ${slope_ana:.2f}$")
 ax.set_xlim(1.0, 7.0)
 ax.set_ylim(-0.05, 2.25)
 ax.set_xlabel("Wake centerline $x / R$ (-)")
@@ -241,18 +241,18 @@ import numpy as np
 from scipy.optimize import minimize_scalar
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-tbl = opcr.CYLINDER_CHANNEL_TABLE_9_1
-res = minimize_scalar(lambda d: float(opcr.cylinder_drag_rational_fit(d, beta=0.59)), bounds=(0.1, 1.0), method="bounded")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+tbl = cra.CYLINDER_CHANNEL_TABLE_9_1
+res = minimize_scalar(lambda d: float(cra.cylinder_drag_rational_fit(d, beta=0.59)), bounds=(0.1, 1.0), method="bounded")
 print(f"MIX0 rational fit minimum: De_min = {res.x:.4f}, C_d_min = {res.fun:.3f}")
 print("De = 1.0 comparison:", {
     "Fan_MIX0": float(tbl["Cd_Fan_MIX0"][tbl["De_Fan_MIX0"] == 1.0][0]),
@@ -276,7 +276,7 @@ On $x/R \in [1, 8]$ with fine resolution, peak stresses grow smoothly from $0.48
 des = [0.2, 0.95, 1.0 / (2.0 * 0.48), 1.1, 1.5]
 peaks = {}
 for d in des:
-    w = opcr.cylinder_wake_stress_profile(x_w, de=d)
+    w = cra.cylinder_wake_stress_profile(x_w, de=d)
     peaks[round(d, 3)] = float(np.max(w["tau_xx"]))
     fd_slope = float(w["tau_xx"][1] / (x_w[1] - x_w[0]))
     assert abs(fd_slope - w["initial_stress_slope"]) < 1e-3
@@ -297,7 +297,7 @@ Gauss-midpoint integration of the regular stagnation-compatible ODE converges to
                 r"""ns = [51, 201, 801, 3201]
 pks = {}
 for n in ns:
-    w = opcr.cylinder_wake_stress_profile(np.linspace(1.0, 5.0, n), de=0.95)
+    w = cra.cylinder_wake_stress_profile(np.linspace(1.0, 5.0, n), de=0.95)
     assert w["u"][0] == 0.0 and w["du_dx"][0] == 0.0 and np.all(w["tau_xx"] >= 0.0)
     pks[n] = float(np.max(w["tau_xx"]))
     print(f"N = {n:4d}: peak tau_xx = {pks[n]:.6f}")
@@ -337,7 +337,7 @@ When a rigid sphere of radius $a$ translates steadily at speed $U$ along the axi
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Distinguish the contemporary zero-rate reference $\kappa_N(0.5) = 5.9474$, Haberman & Sayre's (1958) historic $5.970$, and Bohlin's (1960) 10th-order series $5.9229$; write axisymmetric stress-divergence components accurately; and enforce consistent laboratory-frame signs, body no-slip, and section volume conservation in a closed tube.
 - **Algorithmic:** Evaluate `faxen_bohlin_wall_correction` on $0 \le \beta \le 0.60$, compare **Table 9.2** (`Warichet & Legat 1997` and `Fan et al. 1999`), and construct an analytical closed-tube Stokes streamfunction $\Psi(z, r) = \frac{1}{2}r^2 F(z, r)$ whose $r \to 0$ limit matches the 1D centerline profile identically.
-- **Verification:** Verify $0.41\%$ agreement of Bohlin's series with $5.9474$ ($0.79\%$ vs. Haberman & Sayre's $5.970$), confirm exact no-slip $u_z = -1, u_r = 0$ on the translating sphere and $u_z = u_r = 0$ on the tube wall, verify exact 1D/2D centerline agreement, and check $Q_{\text{fluid}}(z) + U_{s,z} A_s(z) = 0$ on **both** sphere-intersecting and all-liquid sections.""",
+- **Verification:** Verify 0.41% agreement of Bohlin's series with $5.9474$ (0.79% vs. Haberman & Sayre's $5.970$), confirm exact no-slip $u_z = -1, u_r = 0$ on the translating sphere and $u_z = u_r = 0$ on the tube wall, verify exact 1D/2D centerline agreement, and check $Q_{\text{fluid}}(z) + U_{s,z} A_s(z) = 0$ on **both** sphere-intersecting and all-liquid sections.""",
             ),
             (
                 "md",
@@ -350,8 +350,8 @@ $$\kappa_N^{\text{Bohlin}}(\beta) = \bigl[1 - 2.10444\beta + 2.08877\beta^3 - 0.
 
 At $\beta = 0.5$:
 - Bohlin 10th-order series: **$5.9229$**
-- Contemporary converged Stokes reference (Sahin & Mohseni, 2009, Table 3; Song, Xu & Yang, 2010, Table I): **$5.9474$** ($0.41\%$ above Bohlin)
-- Haberman & Sayre (1958, DTMB Report 1143, Table 1, p. 24): **$5.970$** exact theory column ($0.79\%$ above Bohlin) and **$5.871$** approximate formula.
+- Contemporary converged Stokes reference (Sahin & Mohseni, 2009, Table 3; Song, Xu & Yang, 2010, Table I): **$5.9474$** (0.41% above Bohlin)
+- Haberman & Sayre (1958, DTMB Report 1143, Table 1, p. 24): **$5.970$** exact theory column (0.79% above Bohlin) and **$5.871$** approximate formula.
 
 ### 2.2 Closed-Tube Laboratory Frame: No-Slip, Displacement Flux & Negative-Wake Recoil Sign
 Fix the **laboratory frame** on a stationary closed cylinder of radius $H = 2a$, with the unit sphere ($\rho = \sqrt{z^2 + r^2} \le a = 1$) instantaneously centered at $(0, 0)$ and **translating toward $-z$ at velocity $U_{s,z} = -U$** ($U = 1 > 0$). Expressing $(u_z, u_r)$ via an analytical axisymmetric Stokes streamfunction $\Psi(z, r) = \frac{1}{2}r^2 F(z, r)$ ($u_z = \frac{1}{r}\partial_r\Psi = F + \frac{1}{2}r F_r$, $u_r = -\frac{1}{r}\partial_z\Psi = -\frac{1}{2}r F_z$):
@@ -381,24 +381,24 @@ from scipy.integrate import trapezoid
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
-k0_fb = float(opcr.faxen_bohlin_wall_correction(0.5))
-tbl = opcr.SPHERE_TUBE_TABLE_9_2
+k0_fb = float(cra.faxen_bohlin_wall_correction(0.5))
+tbl = cra.SPHERE_TUBE_TABLE_9_2
 k0_ref = float(tbl["kappa_newtonian_reference"])
 k0_hs58 = float(tbl["haberman_sayre_1958_table1"]["exact_theory"])
 we_ref, k_ref = tbl["We"], tbl["kappa"]
-k_fit = opcr.sphere_tube_ucm_drag_fit(we_ref, beta=0.5)
+k_fit = cra.sphere_tube_ucm_drag_fit(we_ref, beta=0.5)
 fit_res = float(np.max(np.abs(k_fit - k_ref) / k_ref))
 
 print(f"Bohlin 10th-order kappa_N(0.5) = {k0_fb:.4f} | Contemporary Stokes ref = {k0_ref:.4f} ({100*abs(k0_fb-k0_ref)/k0_ref:.2f}%) | Haberman-Sayre 1958 Table 1 = {k0_hs58:.3f} ({100*abs(k0_fb-k0_hs58)/k0_hs58:.2f}%)")
@@ -414,15 +414,15 @@ In Panels (b) and (c), the sphere translates toward **$-z$** ($U_{s,z}/U = -1$ a
                 "code",
                 r"""from matplotlib.colors import TwoSlopeNorm
 
-nw2d = opcr.sphere_negative_wake_field_2d(we=1.8, nz=241, nr=121)
+nw2d = cra.sphere_negative_wake_field_2d(we=1.8, nz=241, nr=121)
 mid_r = len(nw2d["r"]) // 2
 z_wake_mask = nw2d["z"] >= 1.0
 z_a = nw2d["z"][z_wake_mask]
 
 # Obtain 1D profiles and verify exact machine-precision agreement with the 2D field along r = 0
-uz_0 = opcr.sphere_negative_wake_profile(z_a, we=0.0)
-uz_08 = opcr.sphere_negative_wake_profile(z_a, we=0.8)
-uz_18 = opcr.sphere_negative_wake_profile(z_a, we=1.8)
+uz_0 = cra.sphere_negative_wake_profile(z_a, we=0.0)
+uz_08 = cra.sphere_negative_wake_profile(z_a, we=0.8)
+uz_18 = cra.sphere_negative_wake_profile(z_a, we=1.8)
 uz_18_from_2d = nw2d["uz"][mid_r, z_wake_mask]
 assert np.allclose(uz_18, uz_18_from_2d, atol=1e-14)
 assert np.isclose(uz_18[0], -1.0, atol=1e-14) and np.max(uz_0) < 0.0 and np.max(uz_18) > 0.15
@@ -454,13 +454,13 @@ z_stag = float(z_a[idx_cross] - uz_18[idx_cross] * (z_a[idx_cross + 1] - z_a[idx
 fig, axes = plt.subplots(1, 3, figsize=(14.3, 4.15), gridspec_kw={"width_ratios": [1.0, 1.38, 1.0]})
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
+cra.panel_label(ax, "a")
 we_fine = np.linspace(0.0, 2.5, 140)
-ax.plot(we_fine, opcr.sphere_tube_ucm_drag_fit(we_fine, beta=0.5), "-", color=opcr.OKABE_ITO["blue"], lw=2.0, label="3-param rational fit")
-ax.plot([0.0], [k0_ref], "D", color=opcr.INK, ms=5.4, zorder=5, label=f"Stokes ref ({k0_ref:.4f})")
-ax.plot([0.0], [k0_hs58], "x", color=opcr.GREY_DARK, ms=5.8, mew=1.4, zorder=5, label=f"Haberman 58 ({k0_hs58:.3f})")
-ax.plot(we_ref, k_ref, "o", ms=5.0, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.35, zorder=4, label="Warichet 97 ($h$-$p$)")
-ax.plot(tbl["We_MIX1"], tbl["kappa_MIX1"], "^", ms=4.5, color=opcr.OKABE_ITO["green"], alpha=0.9, zorder=3, label="Fan 99 (MIX1)")
+ax.plot(we_fine, cra.sphere_tube_ucm_drag_fit(we_fine, beta=0.5), "-", color=cra.OKABE_ITO["blue"], lw=2.0, label="3-param rational fit")
+ax.plot([0.0], [k0_ref], "D", color=cra.INK, ms=5.4, zorder=5, label=f"Stokes ref ({k0_ref:.4f})")
+ax.plot([0.0], [k0_hs58], "x", color=cra.GREY_DARK, ms=5.8, mew=1.4, zorder=5, label=f"Haberman 58 ({k0_hs58:.3f})")
+ax.plot(we_ref, k_ref, "o", ms=5.0, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, zorder=4, label="Warichet 97 ($h$-$p$)")
+ax.plot(tbl["We_MIX1"], tbl["kappa_MIX1"], "^", ms=4.5, color=cra.OKABE_ITO["green"], alpha=0.9, zorder=3, label="Fan 99 (MIX1)")
 ax.set_xlabel(r"Weissenberg number $We = \lambda_1 U / a$ (-)")
 ax.set_ylabel(r"Wall drag factor $\kappa(We)$ (-)")
 ax.set_title(r"Table 9.2 UCM drag ($a/R = 0.5$)")
@@ -468,48 +468,48 @@ ax.legend(loc="upper right", fontsize=6.8)
 
 ax_in = ax.inset_axes([0.42, 0.23, 0.52, 0.33])
 we_z = np.linspace(1.55, 2.48, 80)
-ax_in.plot(we_z, opcr.sphere_tube_ucm_drag_fit(we_z, beta=0.5), "-", color=opcr.OKABE_ITO["blue"], lw=1.4)
+ax_in.plot(we_z, cra.sphere_tube_ucm_drag_fit(we_z, beta=0.5), "-", color=cra.OKABE_ITO["blue"], lw=1.4)
 m_hp = we_ref >= 1.6
-ax_in.plot(we_ref[m_hp], k_ref[m_hp], "o", ms=3.8, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.2)
+ax_in.plot(we_ref[m_hp], k_ref[m_hp], "o", ms=3.8, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.2)
 m_mx = tbl["We_MIX1"] >= 1.6
-ax_in.plot(tbl["We_MIX1"][m_mx], tbl["kappa_MIX1"][m_mx], "^", ms=3.6, color=opcr.OKABE_ITO["green"])
+ax_in.plot(tbl["We_MIX1"][m_mx], tbl["kappa_MIX1"][m_mx], "^", ms=3.6, color=cra.OKABE_ITO["green"])
 ax_in.set_xlim(1.55, 2.48)
 ax_in.set_ylim(4.035, 4.085)
 ax_in.tick_params(labelsize=6.6)
 ax_in.set_title(r"High-$We$ minimum", fontsize=7.0, pad=2.0)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
-opcr.style_flow_axes(ax)
+cra.panel_label(ax, "b")
+cra.style_flow_axes(ax)
 norm_uz = TwoSlopeNorm(vmin=-1.0, vcenter=0.0, vmax=0.45)
 pcm = ax.pcolormesh(nw2d["Z"], nw2d["R"], nw2d["uz"], shading="auto", cmap="RdBu_r", norm=norm_uz)
-ax.contour(nw2d["Z"], nw2d["R"], nw2d["uz"], levels=[0.0], colors=[opcr.INK], linestyles="--", linewidths=1.0)
+ax.contour(nw2d["Z"], nw2d["R"], nw2d["uz"], levels=[0.0], colors=[cra.INK], linestyles="--", linewidths=1.0)
 ax.streamplot(nw2d["z"], nw2d["r"], nw2d["uz"], nw2d["ur"], color="#333333", linewidth=0.72, density=0.86, arrowsize=0.75)
 th_sph = np.linspace(0.0, 2.0 * np.pi, 120)
 ax.fill(np.cos(th_sph), np.sin(th_sph), color="#E6E6E6", zorder=5)
-ax.plot(np.cos(th_sph), np.sin(th_sph), color=opcr.INK, lw=1.6, zorder=6)
-ax.annotate("", xy=(-0.55, 0.0), xytext=(0.45, 0.0), arrowprops={"arrowstyle": "->", "color": opcr.INK, "lw": 1.8}, zorder=7)
-ax.text(0.0, 0.34, r"$U_{s,z}=-U$", ha="center", va="center", fontsize=7.5, fontweight="bold", color=opcr.INK, zorder=7)
-ax.axhline(2.0, color=opcr.INK, lw=2.0, zorder=6)
-ax.axhline(-2.0, color=opcr.INK, lw=2.0, zorder=6)
-ax.plot([z_stag], [0.0], "o", ms=5.6, mfc="white", mec=opcr.INK, mew=1.5, zorder=7)
+ax.plot(np.cos(th_sph), np.sin(th_sph), color=cra.INK, lw=1.6, zorder=6)
+ax.annotate("", xy=(-0.55, 0.0), xytext=(0.45, 0.0), arrowprops={"arrowstyle": "->", "color": cra.INK, "lw": 1.8}, zorder=7)
+ax.text(0.0, 0.34, r"$U_{s,z}=-U$", ha="center", va="center", fontsize=7.5, fontweight="bold", color=cra.INK, zorder=7)
+ax.axhline(2.0, color=cra.INK, lw=2.0, zorder=6)
+ax.axhline(-2.0, color=cra.INK, lw=2.0, zorder=6)
+ax.plot([z_stag], [0.0], "o", ms=5.6, mfc="white", mec=cra.INK, mew=1.5, zorder=7)
 ax.set_aspect("equal")
 ax.set_xlim(-2.0, 7.6)
 ax.set_ylim(-2.0, 2.0)
 ax.set_xlabel("Axial laboratory coordinate $z / a$ (-)")
 ax.set_ylabel("Radial $r / a$ (-)")
 ax.set_title("Closed-tube lab-frame schematic")
-cb8 = opcr.add_field_colorbar(ax, pcm, label=r"Lab-frame $u_z / U$ (-)")
+cb8 = cra.add_field_colorbar(ax, pcm, label=r"Lab-frame $u_z / U$ (-)")
 cb8.set_ticks([-1.0, -0.5, 0.0, 0.2, 0.4])
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
-ax.axhline(0.0, color=opcr.GREY, ls=":", lw=1.0)
-ax.fill_between(z_a, 0.0, uz_18, where=(uz_18 > 0.0), color=opcr.OKABE_ITO["red"], alpha=0.20, lw=0, label=r"Negative-wake recoil ($u_z>0$)")
-ax.plot(z_a, uz_0, "-", color=opcr.INK, lw=1.8, label="Newtonian ($We=0$)")
-ax.plot(z_a, uz_08, "--", color=opcr.OKABE_ITO["orange"], lw=1.8, label="$We = 0.8$")
-ax.plot(z_a, uz_18_from_2d, "-", color=opcr.OKABE_ITO["red"], lw=2.1, label="$We = 1.8$ (2D axis)")
-ax.plot([z_stag], [0.0], "o", ms=5.5, mfc="white", mec=opcr.INK, mew=1.4, zorder=5)
+cra.panel_label(ax, "c")
+ax.axhline(0.0, color=cra.GREY, ls=":", lw=1.0)
+ax.fill_between(z_a, 0.0, uz_18, where=(uz_18 > 0.0), color=cra.OKABE_ITO["red"], alpha=0.20, lw=0, label=r"Negative-wake recoil ($u_z>0$)")
+ax.plot(z_a, uz_0, "-", color=cra.INK, lw=1.8, label="Newtonian ($We=0$)")
+ax.plot(z_a, uz_08, "--", color=cra.OKABE_ITO["orange"], lw=1.8, label="$We = 0.8$")
+ax.plot(z_a, uz_18_from_2d, "-", color=cra.OKABE_ITO["red"], lw=2.1, label="$We = 1.8$ (2D axis)")
+ax.plot([z_stag], [0.0], "o", ms=5.5, mfc="white", mec=cra.INK, mew=1.4, zorder=5)
 ax.set_xlabel("Rear centerline coordinate $z / a$ (-)")
 ax.set_ylabel("Lab-frame $u_z(z, 0) / U$ (-)")
 ax.set_title("Centerline velocity & $+z$ recoil")
@@ -567,26 +567,26 @@ import numpy as np
 from scipy.integrate import trapezoid
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 betas = np.array([0.0, 0.1, 0.25, 0.4, 0.5, 0.6])
-k0s = opcr.faxen_bohlin_wall_correction(betas)
-tbl = opcr.SPHERE_TUBE_TABLE_9_2
-print("Bohlin kappa_N(a/R):", list(zip(betas, np.round(k0s, 4))))
+k0s = cra.faxen_bohlin_wall_correction(betas)
+tbl = cra.SPHERE_TUBE_TABLE_9_2
+print("Bohlin kappa_N(a/R):", [(float(b), round(float(k), 4)) for b, k in zip(betas, k0s)])
 print(f"At beta=0.5: Bohlin={k0s[4]:.4f}, contemporary ref={tbl['kappa_newtonian_reference']:.4f}, Haberman-Sayre 1958={tbl['haberman_sayre_1958_table1']['exact_theory']:.3f}")
 assert np.isclose(k0s[0], 1.0, atol=1e-12) and np.all(np.diff(k0s) > 0.0)
 
 raised = False
 try:
-    opcr.faxen_bohlin_wall_correction(0.75)
+    cra.faxen_bohlin_wall_correction(0.75)
 except ValueError:
     raised = True
 assert raised""",
@@ -596,10 +596,10 @@ assert raised""",
                 r"""## Exercise 2 — Full-Tube Flux Conservation, Body No-Slip & 1D/2D Centerline Identity"""),
             (
                 "code",
-                r"""nw = opcr.sphere_negative_wake_field_2d(we=1.8, nz=201, nr=121)
+                r"""nw = cra.sphere_negative_wake_field_2d(we=1.8, nz=201, nr=121)
 mid_r = len(nw["r"]) // 2
 z_mask = nw["z"] >= 1.0
-p1d = opcr.sphere_negative_wake_profile(nw["z"][z_mask], we=1.8)
+p1d = cra.sphere_negative_wake_profile(nw["z"][z_mask], we=1.8)
 p2d = nw["uz"][mid_r, z_mask]
 assert np.allclose(p1d, p2d, atol=1e-14)
 assert np.isclose(p1d[0], -1.0, atol=1e-14) and np.max(p1d) > 0.15
@@ -668,8 +668,8 @@ assert red > 0.319""",
 
 Flow between **eccentrically rotating cylinders** (**Owens & Phillips Section 9.3, pp. 282–302**) combines three mathematical and numerical lessons:
 1. **Conformal Bipolar Coordinates $(\xi, \eta)$ (Sec. 9.3.3):** Maps two non-concentric circles of radii $R_J < R_B$ and center offset $e = \varepsilon(R_B - R_J)$ ($0 < \varepsilon < 1$) conformally onto $[\xi_2, \xi_1]\times[0, 2\pi)$.
-2. **Fourier Spectral Thin-Film Lubrication & Near-Contact Pole Resolution (Table 9.4):** Owens & Phillips (p. 293) contrast **short-bearing theory** ($L/D = 1/10$, **Table 9.3**) with **long-bearing Sommerfeld theory** ($L/D = 10/1$, **Table 9.4**). Because $h(\theta) = 1 + \varepsilon\cos\theta$ has complex poles at $|\mathrm{Im}\,\theta| = \mathrm{arccosh}(1/\varepsilon) \sim \sqrt{2(1-\varepsilon)}$, fixed $N = 64$ reaches $\sim 2\times 10^{-14}$ relative $L_2$ pressure error at $\varepsilon = 0.5$ yet under-resolves near-contact films ($\sim 18\%$ pressure error at $\varepsilon = 0.99$), where increasing $N \to 256$ restores $7.5\times 10^{-7}$ accuracy.
-3. **Viscoelastic Symmetry Breaking (**Table 9.6, p. 295**):** In a Newtonian full-Sommerfeld film, antisymmetric pressure $p^*(-\theta) = -p^*(\theta)$ yields $F_x = 0$. Viscoelastic normal stresses generate a stabilizing radial load $F_x > 0$; below we separate uncalibrated first-principles Newtonian scaling at $De = 0$ from an explicitly labelled empirical $De > 0$ modified-Reynolds model calibrated in-sample to **Table 9.6** at $\varepsilon = 0.5$ (max across-table residual $2.31\%$ at $De = 0.25$).
+2. **Fourier Spectral Thin-Film Lubrication & Near-Contact Pole Resolution (Table 9.4):** Owens & Phillips (p. 293) contrast **short-bearing theory** ($L/D = 1/10$, **Table 9.3**) with **long-bearing Sommerfeld theory** ($L/D = 10/1$, **Table 9.4**). Because $h(\theta) = 1 + \varepsilon\cos\theta$ has complex poles at $|\mathrm{Im}\,\theta| = \mathrm{arccosh}(1/\varepsilon) \sim \sqrt{2(1-\varepsilon)}$, fixed $N = 64$ reaches $\sim 2\times 10^{-14}$ relative $L_2$ pressure error at $\varepsilon = 0.5$ yet under-resolves near-contact films (~18% pressure error at $\varepsilon = 0.99$), where increasing $N \to 256$ restores $7.5\times 10^{-7}$ accuracy.
+3. **Viscoelastic Symmetry Breaking (**Table 9.6, p. 295**):** In a Newtonian full-Sommerfeld film, antisymmetric pressure $p^*(-\theta) = -p^*(\theta)$ yields $F_x = 0$. Viscoelastic normal stresses generate a stabilizing radial load $F_x > 0$; below we separate uncalibrated first-principles Newtonian scaling at $De = 0$ from an explicitly labelled empirical $De > 0$ modified-Reynolds model calibrated in-sample to **Table 9.6** at $\varepsilon = 0.5$ (max across-table residual 2.31% at $De = 0.25$).
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
@@ -693,10 +693,10 @@ $$p^*(\theta) = \frac{6\varepsilon\sin\theta\,(2 + \varepsilon\cos\theta)}{(2 + 
 
 By Paley–Wiener theory, the $k$-th Fourier coefficient of $p^*(\theta)$ decays as $O\bigl(k\,e^{-k\mathrm{arccosh}(1/\varepsilon)}\bigr)$:
 - At $\varepsilon = 0.5$, $\mathrm{arccosh}(2) \approx 1.317$, so $e^{-32 \times 1.317} \approx 5\times 10^{-19}$ (machine precision already at $N = 64$).
-- At $\varepsilon = 0.99$ ($199:1$ gap ratio), $\mathrm{arccosh}(1/0.99) \approx 0.1418$, so $e^{-32 \times 0.1418} \approx 1.1\times 10^{-2}$ ($N = 64$ has $18.0\%$ relative $L_2$ pressure error and $-3.67\%$ load error, requiring $N = 256$ to reach $7.5\times 10^{-7}$).
+- At $\varepsilon = 0.99$ ($199:1$ gap ratio), $\mathrm{arccosh}(1/0.99) \approx 0.1418$, so $e^{-32 \times 0.1418} \approx 1.1\times 10^{-2}$ ($N = 64$ has 18.0% relative $L_2$ pressure error and −3.67% load error, requiring $N = 256$ to reach $7.5\times 10^{-7}$).
 
 ### 2.3 Uncalibrated Physical Scales ($De = 0$) vs. In-Sample Calibrated Model ($De > 0$, Table 9.6)
-Using first-principles scales $F_{\text{scale}} = \eta\Omega R_J^3 / c^2$ and $C_{\text{scale}} = \eta\Omega R_J^3 / c$ (**Table 9.5**, p. 294: $R_J = 0.03125\text{ m}, c = 40\,\mu\text{m}, \eta = 5\text{ mPa}\cdot\text{s}, \Omega = 250\text{ rad/s}$) matches Phillips & Roberts's (1993) 2D Stokes row ($De = 0, \varepsilon = 0.5$) within $0.28\%$. For $De > 0$, `solve_reynolds_bearing_spectral` adds an empirical modified-Reynolds source calibrated to **Table 9.6** at $\varepsilon = 0.5$ (note that agreement with Table 9.6 measures in-sample calibration at $\varepsilon = 0.5$, with max $F_x$ residual $+2.31\%$ at $\lambda_1 = 1\text{ ms}$, rather than out-of-sample transfer to other eccentricities)."""
+Using first-principles scales $F_{\text{scale}} = \eta\Omega R_J^3 / c^2$ and $C_{\text{scale}} = \eta\Omega R_J^3 / c$ (**Table 9.5**, p. 294: $R_J = 0.03125\text{ m}, c = 40\,\mu\text{m}, \eta = 5\text{ mPa}\cdot\text{s}, \Omega = 250\text{ rad/s}$) matches Phillips & Roberts's (1993) 2D Stokes row ($De = 0, \varepsilon = 0.5$) within 0.28%. For $De > 0$, `solve_reynolds_bearing_spectral` adds an empirical modified-Reynolds source calibrated to **Table 9.6** at $\varepsilon = 0.5$ (note that agreement with Table 9.6 measures in-sample calibration at $\varepsilon = 0.5$, with max $F_x$ residual +2.31% at $\lambda_1 = 1\text{ ms}$, rather than out-of-sample transfer to other eccentricities)."""
             ),
             (
                 "md",
@@ -711,43 +711,43 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 # 1. Near-contact spectral resolution audit across eps in {0.50, 0.95, 0.99} and N in {64, 128, 256}
 for eps_test in (0.50, 0.95, 0.99):
     errs_n = []
     for n_m in (64, 128, 256):
-        sp = opcr.solve_reynolds_bearing_spectral(n_m, eps=eps_test, de=0.0)
-        ex = opcr.journal_bearing_sommerfeld_long(sp["theta"], eps=eps_test)
+        sp = cra.solve_reynolds_bearing_spectral(n_m, eps=eps_test, de=0.0)
+        ex = cra.journal_bearing_sommerfeld_long(sp["theta"], eps=eps_test)
         rel_l2 = float(np.linalg.norm(sp["p_newtonian"] - ex["p"]) / np.linalg.norm(ex["p"]))
         errs_n.append((n_m, rel_l2))
     print(f"Newtonian Sommerfeld rel L2 pressure error at eps={eps_test:.2f}: " +
           ", ".join(f"N={n}: {e:.2e}" for n, e in errs_n))
 
-spec_conc = opcr.solve_reynolds_bearing_spectral(64, eps=0.0, de=0.0)
+spec_conc = cra.solve_reynolds_bearing_spectral(64, eps=0.0, de=0.0)
 assert spec_conc["Fx_N_per_m"] == 0.0 and spec_conc["Fy_N_per_m"] == 0.0
 
 # 2. Full-table residual audit against Phillips & Roberts (1993) Table 9.6 (eps = 0.5)
 n_modes = 64
 eps = 0.5
 theta = np.linspace(0.0, 2.0 * np.pi, n_modes, endpoint=False)
-somm = opcr.journal_bearing_sommerfeld_long(theta, eps=eps)
-spec0 = opcr.solve_reynolds_bearing_spectral(n_modes, eps=eps, de=0.0)
+somm = cra.journal_bearing_sommerfeld_long(theta, eps=eps)
+spec0 = cra.solve_reynolds_bearing_spectral(n_modes, eps=eps, de=0.0)
 
-tbl96 = opcr.JOURNAL_BEARING_TABLE_9_6
+tbl96 = cra.JOURNAL_BEARING_TABLE_9_6
 fx_pred, fy_pred, c_pred = [], [], []
 for de in tbl96["De"]:
-    s = opcr.solve_reynolds_bearing_spectral(n_modes, eps=eps, de=float(de))
+    s = cra.solve_reynolds_bearing_spectral(n_modes, eps=eps, de=float(de))
     fx_pred.append(s["Fx_N_per_m"])
     fy_pred.append(s["Fy_N_per_m"])
     c_pred.append(s["C_Nm_per_m"])
@@ -767,41 +767,41 @@ assert np.max(np.abs(fx_rel_res)) < 0.025 and np.max(np.abs(fy_rel_res)) < 0.015
                 "code",
                 r"""from matplotlib.colors import TwoSlopeNorm
 
-eb2d = opcr.eccentric_bearing_field_2d(eps=eps, de=0.5, n_xi=32, n_eta=160)
+eb2d = cra.eccentric_bearing_field_2d(eps=eps, de=0.5, n_xi=32, n_eta=160)
 assert np.isclose(abs(float(eb2d["x_inner_c"])), 0.175, atol=1e-14)
 
 fig, axes = plt.subplots(1, 3, figsize=(14.2, 4.1), gridspec_kw={"width_ratios": [1.18, 1.0, 1.0]})
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
-opcr.style_flow_axes(ax)
+cra.panel_label(ax, "a")
+cra.style_flow_axes(ax)
 p_lim = float(np.max(np.abs(eb2d["P"])))
 norm_p = TwoSlopeNorm(vmin=-p_lim, vcenter=0.0, vmax=p_lim)
 pcm = ax.pcolormesh(eb2d["X"], eb2d["Y"], eb2d["P"], shading="gouraud", cmap="RdBu_r", norm=norm_p)
 for idx_xi in range(0, eb2d["X"].shape[0], 6):
-    ax.plot(eb2d["X"][idx_xi, :], eb2d["Y"][idx_xi, :], color=opcr.INK, lw=0.45, alpha=0.45)
+    ax.plot(eb2d["X"][idx_xi, :], eb2d["Y"][idx_xi, :], color=cra.INK, lw=0.45, alpha=0.45)
 for idx_eta in range(0, eb2d["X"].shape[1] - 1, 10):
-    ax.plot(eb2d["X"][:, idx_eta], eb2d["Y"][:, idx_eta], color=opcr.INK, lw=0.45, alpha=0.45)
+    ax.plot(eb2d["X"][:, idx_eta], eb2d["Y"][:, idx_eta], color=cra.INK, lw=0.45, alpha=0.45)
 ax.fill(eb2d["X"][-1, :], eb2d["Y"][-1, :], color="#F2F2F2", zorder=4)
-ax.plot(eb2d["X"][-1, :], eb2d["Y"][-1, :], color=opcr.INK, lw=1.5, zorder=5)
-ax.plot(eb2d["X"][0, :], eb2d["Y"][0, :], color=opcr.INK, lw=1.7, zorder=5)
+ax.plot(eb2d["X"][-1, :], eb2d["Y"][-1, :], color=cra.INK, lw=1.5, zorder=5)
+ax.plot(eb2d["X"][0, :], eb2d["Y"][0, :], color=cra.INK, lw=1.7, zorder=5)
 xc_in = float(eb2d["x_inner_c"])
-ax.text(xc_in, 0.0, r"$\Omega$", ha="center", va="center", fontsize=9.5, fontweight="bold", color=opcr.INK, zorder=6)
+ax.text(xc_in, 0.0, r"$\Omega$", ha="center", va="center", fontsize=9.5, fontweight="bold", color=cra.INK, zorder=6)
 ax.set_aspect("equal")
 ax.set_xlabel("Coordinate $x / R_J$ (-)")
 ax.set_ylabel("Coordinate $y / R_J$ (-)")
 ax.set_title(r"Bipolar mesh & $p^*$ schematic ($c/R_J=0.35$)")
-opcr.add_field_colorbar(ax, pcm, label=r"Mapped $p^*(\theta)$ (-)")
+cra.add_field_colorbar(ax, pcm, label=r"Mapped $p^*(\theta)$ (-)")
 
 # Panel (b): Spectral resolution vs eccentricity (eps = 0.50, 0.90, 0.95, 0.99)
 ax = axes[1]
-opcr.panel_label(ax, "b")
+cra.panel_label(ax, "b")
 n_grid = [16, 32, 64, 128, 256]
-for eps_k, sty, col in [(0.50, "o-", opcr.OKABE_ITO["blue"]), (0.90, "s--", opcr.OKABE_ITO["green"]), (0.95, "^-.", opcr.OKABE_ITO["orange"]), (0.99, "d:", opcr.OKABE_ITO["red"])]:
+for eps_k, sty, col in [(0.50, "o-", cra.OKABE_ITO["blue"]), (0.90, "s--", cra.OKABE_ITO["green"]), (0.95, "^-.", cra.OKABE_ITO["orange"]), (0.99, "d:", cra.OKABE_ITO["red"])]:
     e_curve = []
     for nm in n_grid:
-        sp_k = opcr.solve_reynolds_bearing_spectral(nm, eps=eps_k, de=0.0)
-        ex_k = opcr.journal_bearing_sommerfeld_long(sp_k["theta"], eps=eps_k)
+        sp_k = cra.solve_reynolds_bearing_spectral(nm, eps=eps_k, de=0.0)
+        ex_k = cra.journal_bearing_sommerfeld_long(sp_k["theta"], eps=eps_k)
         e_curve.append(max(float(np.linalg.norm(sp_k["p_newtonian"] - ex_k["p"]) / np.linalg.norm(ex_k["p"])), 1e-16))
     ax.semilogy(n_grid, e_curve, sty, color=col, lw=1.8, ms=4.8, label=rf"$\varepsilon = {eps_k:.2f}$")
 ax.set_xlabel("Fourier modes $N$ (-)")
@@ -810,15 +810,15 @@ ax.set_title("Near-contact spectral convergence")
 ax.legend(loc="lower left", fontsize=7.3)
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
+cra.panel_label(ax, "c")
 lam_ms = np.linspace(0.0, 2.1e-3, 100) * 1e3
-sols_curve = [opcr.solve_reynolds_bearing_spectral(n_modes, eps, 250.0 * (lm * 1e-3)) for lm in lam_ms]
-ax.plot(lam_ms, [s["Fx_N_per_m"] / 2.30e5 for s in sols_curve], "-", color=opcr.OKABE_ITO["red"], lw=2.0, label="Calibr. $F_x / F_{y0}$")
-ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fx_N_per_m"] / 2.30e5, "o", ms=5.0, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.35, label="Table 9.6 $F_x / F_{y0}$")
-ax.plot(lam_ms, [s["Fy_N_per_m"] / 2.30e5 for s in sols_curve], "--", color=opcr.OKABE_ITO["blue"], lw=1.9, label="Calibr. $F_y / F_{y0}$")
-ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fy_N_per_m"] / 2.30e5, "s", ms=4.8, mfc="white", mec=opcr.OKABE_ITO["blue"], mew=1.35, label="Table 9.6 $F_y / F_{y0}$")
-ax.plot(lam_ms, [s["C_Nm_per_m"] / 9.25 for s in sols_curve], ":", color=opcr.OKABE_ITO["green"], lw=1.9, label="Calibr. $C / C_0$")
-ax.plot(tbl96["lambda_s"] * 1e3, tbl96["C_Nm_per_m"] / 9.25, "^", ms=4.8, color=opcr.OKABE_ITO["green"], label="Table 9.6 $C / C_0$")
+sols_curve = [cra.solve_reynolds_bearing_spectral(n_modes, eps, 250.0 * (lm * 1e-3)) for lm in lam_ms]
+ax.plot(lam_ms, [s["Fx_N_per_m"] / 2.30e5 for s in sols_curve], "-", color=cra.OKABE_ITO["red"], lw=2.0, label="Calibr. $F_x / F_{y0}$")
+ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fx_N_per_m"] / 2.30e5, "o", ms=5.0, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, label="Table 9.6 $F_x / F_{y0}$")
+ax.plot(lam_ms, [s["Fy_N_per_m"] / 2.30e5 for s in sols_curve], "--", color=cra.OKABE_ITO["blue"], lw=1.9, label="Calibr. $F_y / F_{y0}$")
+ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fy_N_per_m"] / 2.30e5, "s", ms=4.8, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.35, label="Table 9.6 $F_y / F_{y0}$")
+ax.plot(lam_ms, [s["C_Nm_per_m"] / 9.25 for s in sols_curve], ":", color=cra.OKABE_ITO["green"], lw=1.9, label="Calibr. $C / C_0$")
+ax.plot(tbl96["lambda_s"] * 1e3, tbl96["C_Nm_per_m"] / 9.25, "^", ms=4.8, color=cra.OKABE_ITO["green"], label="Table 9.6 $C / C_0$")
 ax.set_xlabel(r"Relaxation time $\lambda_1$ (ms)")
 ax.set_ylabel("Normalized load & torque (-)")
 ax.set_title(r"Table 9.6 ($\varepsilon=0.5$ calibration)")
@@ -832,7 +832,7 @@ plt.show()""",
                 r"""### How to Read Figure 9
 - **Panel (a) — Conformal Bipolar Mesh ($c/R_J = 0.35$, exact offset $e/R_J = 0.175$):** Colored schematically by the 1D circumferential pressure profile.
 - **Panel (b) — Exponential Decay Rate vs. Eccentricity:** At $\varepsilon = 0.50$, $N = 64$ hits the $2\times 10^{-14}$ float64 floor, whereas near contact ($\varepsilon = 0.95, 0.99$) the narrowing minimum gap $1 - \varepsilon$ moves complex Sommerfeld poles toward the real axis, requiring $N = 256$ to reach $1.1\times 10^{-12}$ ($\varepsilon = 0.95$) and $7.5\times 10^{-7}$ ($\varepsilon = 0.99$).
-- **Panel (c) — Phillips & Roberts (1993) Table 9.6 Data & In-Sample Calibrated Model:** Uncalibrated physical scaling anchors $De = 0$, while the empirical $De > 0$ source is calibrated to Table 9.6 at $\varepsilon = 0.5$ (max across-table $F_x$ residual $2.31\%$ at $\lambda_1 = 1\text{ ms}$).
+- **Panel (c) — Phillips & Roberts (1993) Table 9.6 Data & In-Sample Calibrated Model:** Uncalibrated physical scaling anchors $De = 0$, while the empirical $De > 0$ source is calibrated to Table 9.6 at $\varepsilon = 0.5$ (max across-table $F_x$ residual 2.31% at $\lambda_1 = 1\text{ ms}$).
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
@@ -840,7 +840,7 @@ plt.show()""",
 >
 > **Answer:** **Table 9.3** compares 3D spectral calculations against **short-bearing theory** ($L/D = 1/10$), whereas **Table 9.4** compares against **long-bearing Sommerfeld theory** ($L/D = 10/1$).
 
-> **Self-Check Question 2:** Why does $N = 64$ underpredict load by $3.67\%$ at $\varepsilon = 0.99$ despite being exact to $10^{-14}$ at $\varepsilon = 0.50$?
+> **Self-Check Question 2:** Why does $N = 64$ underpredict load by 3.67% at $\varepsilon = 0.99$ despite being exact to $10^{-14}$ at $\varepsilon = 0.50$?
 >
 > **Answer:** At $\varepsilon = 0.99$, minimum clearance is $0.01 c$, concentrating the entire Sommerfeld pressure dipole inside an angular boundary layer of width $\Delta\theta \sim \sqrt{2(1-\varepsilon)} \approx 0.14\text{ rad}$ ($8^\circ$); with $N = 64$ ($\Delta\theta_{\text{grid}} \approx 5.6^\circ$), fewer than two grid intervals span the peak, whereas $N = 256$ places $\sim 6$ spectral points across the spike.""",
             ),
@@ -875,21 +875,21 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 for eps_t in (0.95, 0.99):
     errs = []
     for n in (64, 128, 256):
-        sp = opcr.solve_reynolds_bearing_spectral(n, eps_t, de=0.0)
-        ex = opcr.journal_bearing_sommerfeld_long(sp["theta"], eps_t)
+        sp = cra.solve_reynolds_bearing_spectral(n, eps_t, de=0.0)
+        ex = cra.journal_bearing_sommerfeld_long(sp["theta"], eps_t)
         p_rel = float(np.linalg.norm(sp["p_newtonian"] - ex["p"]) / np.linalg.norm(ex["p"]))
         w_rel = abs(float(sp["Wy"]) - float(ex["W_exact"])) / float(ex["W_exact"])
         errs.append(p_rel)
@@ -902,8 +902,8 @@ for eps_t in (0.95, 0.99):
             (
                 "code",
                 r"""d = 1e-6
-d_left = float((opcr.piezoviscous_cavitation_viscosity(0.0) - opcr.piezoviscous_cavitation_viscosity(-d)) / d)
-d_right = float((opcr.piezoviscous_cavitation_viscosity(d) - opcr.piezoviscous_cavitation_viscosity(0.0)) / d)
+d_left = float((cra.piezoviscous_cavitation_viscosity(0.0) - cra.piezoviscous_cavitation_viscosity(-d)) / d)
+d_right = float((cra.piezoviscous_cavitation_viscosity(d) - cra.piezoviscous_cavitation_viscosity(0.0)) / d)
 print(f"Derivative across p_vap = 0: left = {d_left:.8f}, right = {d_right:.8f}, |jump| = {abs(d_right - d_left):.2e}")
 assert abs(d_right - d_left) < 1e-5""",
             ),
@@ -912,10 +912,10 @@ assert abs(d_right - d_left) < 1e-5""",
                 r"""## Exercise 3 — Full-Table Residual Audit on Table 9.6"""),
             (
                 "code",
-                r"""t96 = opcr.JOURNAL_BEARING_TABLE_9_6
+                r"""t96 = cra.JOURNAL_BEARING_TABLE_9_6
 fx_res = []
 for lam, de, fx_ref in zip(t96["lambda_s"][1:], t96["De"][1:], t96["Fx_N_per_m"][1:]):
-    s = opcr.solve_reynolds_bearing_spectral(64, eps=0.5, de=float(de))
+    s = cra.solve_reynolds_bearing_spectral(64, eps=0.5, de=float(de))
     rel = (float(s["Fx_N_per_m"]) - float(fx_ref)) / float(fx_ref)
     fx_res.append(rel)
     print(f"lambda_1 = {lam:7.1e} s (De={de:.5f}): Fx model = {s['Fx_N_per_m']:.3e} vs Table 9.6 = {fx_ref:.3e} ({100*rel:+.2f}%)")
@@ -946,7 +946,7 @@ assert max(abs(r) for r in fx_res) < 0.025""",
 ## 1. Context, Motivation & Learning Objectives
 
 **Chauvière & Owens (2000)** (*"How accurate is your solution? Error indicators for viscoelastic flow calculations"*, **Owens & Phillips Section 10.4.1, pp. 317–322**, studying axisymmetric **Oldroyd-B** flow past a sphere in a $2:1$ tube on $K = 100$ spectral elements) established three principles for viscoelastic *a posteriori* error estimation:
-1. **Extra-Stress Dominates $> 90\%$ of Total Error (**Table 10.1, p. 319**):** Across $De \in [0.5, 1.2]$ in the Oldroyd-B sphere-in-tube problem, extra-stress accounts for $90.62\%\text{–}93.84\%$ of total error.
+1. **Extra-Stress Dominates > 90% of Total Error (**Table 10.1, p. 319**):** Across $De \in [0.5, 1.2]$ in the Oldroyd-B sphere-in-tube problem, extra-stress accounts for 90.62%–93.84% of total error.
 2. **Local Cell Error vs. Upstream Transmitted Error:** Hyperbolic transport splits downstream element error into local cell generation plus upstream transmitted error; distinguishing the **continuum** decay $e_{\text{in}} e^{-(x-x_k)/De}$ from its **discrete two-solve** degree-$p_k$ approximation clarifies coarse-element error budgets.
 3. **Enriched Off-Node Evaluation ($N_{\text{ref}} > p_k$, **Table 10.2, p. 320**):** Because a degree-$p_k$ collocation solution vanishes on its own interior collocation nodes, both local residual indicators (`supg_ee_residual_indicator_1d`) and upwind error-transport solves (`solve_multi_element_sem_stress`) must prolong $\tau_h$ onto genuinely new quadrature/collocation points—and operate without requiring an exact solution (`exact_fn=None`).
 
@@ -982,22 +982,22 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 # 1. Manufactured off-node cubic source vanishing on all p=2 GLL nodes x = (0, 0.5, 1)
 x_p2 = np.array([0.0, 0.5, 1.0])
 cubic_off_node = lambda s: s * (s - 0.5) * (s - 1.0)
-eta_off = opcr.supg_ee_residual_indicator_1d(x_p2, np.zeros(3), de=0.2, source_fn=cubic_off_node)
+eta_off = cra.supg_ee_residual_indicator_1d(x_p2, np.zeros(3), de=0.2, source_fn=cubic_off_node)
 exact_off = 1.0 / np.sqrt(840.0)
 print(f"Off-node cubic residual norm: enriched indicator = {eta_off:.12f}, exact 1/sqrt(840) = {exact_off:.12f}")
 assert np.isclose(eta_off, exact_off, rtol=1e-13)
@@ -1006,10 +1006,10 @@ assert np.isclose(eta_off, exact_off, rtol=1e-13)
 edges = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
 de = 0.2
 src_fn = lambda x: 1.0 + np.sin(2.0 * np.pi * x)
-ex_fn = lambda x: opcr.exact_hyperbolic_stress_1d(x, de)
+ex_fn = lambda x: cra.exact_hyperbolic_stress_1d(x, de)
 
-hist = opcr.p_adaptive_sem_loop(edges, de, src_fn, exact_fn=ex_fn, initial_order=2, n_adapt_steps=5)
-hist_blind = opcr.p_adaptive_sem_loop(edges, de, src_fn, exact_fn=None, initial_order=2, n_adapt_steps=5)
+hist = cra.p_adaptive_sem_loop(edges, de, src_fn, exact_fn=ex_fn, initial_order=2, n_adapt_steps=5)
+hist_blind = cra.p_adaptive_sem_loop(edges, de, src_fn, exact_fn=None, initial_order=2, n_adapt_steps=5)
 assert hist[-1]["poly_orders"] == hist_blind[-1]["poly_orders"]
 
 for h in hist:
@@ -1021,8 +1021,8 @@ for h in hist:
 assert hist[0]["global_true_error"] / hist[-1]["global_true_error"] > 600.0
 assert 0.98 <= hist[0]["effectivity_index"] <= 1.03
 
-t101 = opcr.SUPG_EE_TABLE_10_1
-t102 = opcr.SUPG_EE_TABLE_10_2
+t101 = cra.SUPG_EE_TABLE_10_1
+t102 = cra.SUPG_EE_TABLE_10_2
 assert "Oldroyd-B" in t101["fluid_model"]
 assert np.allclose(t101["velocity_error_pct"] + t101["pressure_error_pct"] + t101["stress_error_pct"], 100.0)""",
             ),
@@ -1035,12 +1035,12 @@ assert np.allclose(t101["velocity_error_pct"] + t101["pressure_error_pct"] + t10
 
 # Panel (a): Discrete two-solve cell/transmitted bars + continuum transmitted markers at p = [2,2,2,2]
 ax = axes[0]
-opcr.panel_label(ax, "a")
+cra.panel_label(ax, "a")
 elem_ids = np.arange(1, 5)
 w_bar = 0.28
-ax.bar(elem_ids - w_bar, hist[0]["err_cell_k"], width=w_bar, color=opcr.OKABE_ITO["blue"], edgecolor=opcr.INK, linewidth=0.7, label=r"Discrete cell $\epsilon_k^{\mathrm{cell}}$")
-ax.bar(elem_ids, hist[0]["err_trans_k"], width=w_bar, color=opcr.OKABE_ITO["orange"], edgecolor=opcr.INK, linewidth=0.7, label=r"Discrete trans. $\epsilon_k^{\mathrm{trans}}$")
-ax.bar(elem_ids + w_bar, hist[0]["err_trans_continuum_k"], width=w_bar, color=opcr.OKABE_ITO["cyan"], edgecolor=opcr.INK, linewidth=0.7, label=r"Continuum $|e_{\mathrm{in}}|\,e^{-s/De}$")
+ax.bar(elem_ids - w_bar, hist[0]["err_cell_k"], width=w_bar, color=cra.OKABE_ITO["blue"], edgecolor=cra.INK, linewidth=0.7, label=r"Discrete cell $\epsilon_k^{\mathrm{cell}}$")
+ax.bar(elem_ids, hist[0]["err_trans_k"], width=w_bar, color=cra.OKABE_ITO["orange"], edgecolor=cra.INK, linewidth=0.7, label=r"Discrete trans. $\epsilon_k^{\mathrm{trans}}$")
+ax.bar(elem_ids + w_bar, hist[0]["err_trans_continuum_k"], width=w_bar, color=cra.OKABE_ITO["cyan"], edgecolor=cra.INK, linewidth=0.7, label=r"Continuum $|e_{\mathrm{in}}|\,e^{-s/De}$")
 ax.set_xticks(elem_ids)
 ax.set_xlabel("1D spectral element index $k$ (-)")
 ax.set_ylabel("Element $L_2$ error norm (-)")
@@ -1048,19 +1048,19 @@ ax.set_title("Discrete vs. continuum transmission ($p=2$)")
 ax.legend(loc="upper right", fontsize=6.9)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
+cra.panel_label(ax, "b")
 dofs = [h["total_dof"] for h in hist]
 true_e = [h["global_true_error"] for h in hist]
 est_e = [h["global_est_error"] for h in hist]
-ax.semilogy(dofs, true_e, "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label="Overintegrated true $L_2$")
-ax.semilogy(dofs, est_e, "s--", color=opcr.OKABE_ITO["red"], lw=1.8, ms=4.4, label=r"Enriched est. ($\theta_{\mathrm{eff}}\approx 1.01$)")
+ax.semilogy(dofs, true_e, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label="Overintegrated true $L_2$")
+ax.semilogy(dofs, est_e, "s--", color=cra.OKABE_ITO["red"], lw=1.8, ms=4.4, label=r"Enriched est. ($\theta_{\mathrm{eff}}\approx 1.01$)")
 ax.annotate(
     f"$p={hist[-1]['poly_orders']}$",
     xy=(dofs[-1], true_e[-1]),
     xytext=(dofs[-1] - 5.0, true_e[-1] * 3.8),
     fontsize=7.8,
-    color=opcr.INK,
-    arrowprops={"arrowstyle": "->", "color": opcr.GREY_DARK, "lw": 0.9},
+    color=cra.INK,
+    arrowprops={"arrowstyle": "->", "color": cra.GREY_DARK, "lw": 0.9},
 )
 ax.set_xlabel("Total 1D GLL DOFs (-)")
 ax.set_ylabel("Global $L_2$ stress error (-)")
@@ -1068,11 +1068,11 @@ ax.set_title("1D $p$-adaptive SEM ($De=0.2$)")
 ax.legend(loc="upper right", fontsize=7.4)
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
-ax.axhspan(0.85, 1.15, color=opcr.OKABE_ITO["green"], alpha=0.14, lw=0, label=r"Target $\theta_{\mathrm{eff}} = 1 \pm 0.15$")
-ax.axhline(1.0, color=opcr.INK, ls=":", lw=1.0)
-ax.plot(t102["De"], t102["supg_ee_Nref8"], "o-", color=opcr.OKABE_ITO["green"], lw=2.0, mfc="white", mew=1.4, ms=5.4, label=r"Table 10.2: SUPG-EE ($N_{\mathrm{ref}}=8$)")
-ax.plot(t102["De_galerkin"], t102["owens98_local_Nref7"], "s--", color=opcr.OKABE_ITO["red"], lw=1.7, ms=4.6, label="Table 10.2: Local (Owens 98)")
+cra.panel_label(ax, "c")
+ax.axhspan(0.85, 1.15, color=cra.OKABE_ITO["green"], alpha=0.14, lw=0, label=r"Target $\theta_{\mathrm{eff}} = 1 \pm 0.15$")
+ax.axhline(1.0, color=cra.INK, ls=":", lw=1.0)
+ax.plot(t102["De"], t102["supg_ee_Nref8"], "o-", color=cra.OKABE_ITO["green"], lw=2.0, mfc="white", mew=1.4, ms=5.4, label=r"Table 10.2: SUPG-EE ($N_{\mathrm{ref}}=8$)")
+ax.plot(t102["De_galerkin"], t102["owens98_local_Nref7"], "s--", color=cra.OKABE_ITO["red"], lw=1.7, ms=4.6, label="Table 10.2: Local (Owens 98)")
 ax.set_xlabel("Sphere Deborah number $De$ (-)")
 ax.set_ylabel(r"Effectivity index $\theta_{\mathrm{eff}}$ (-)")
 ax.set_title("Table 10.2 (Oldroyd-B 2D sphere)")
@@ -1104,7 +1104,7 @@ plt.show()""",
 
 1. **Equal- or Lower-Cost Adaptive Efficiency on a Localized Inflow Layer ($8$ Elements, $De = 0.04$):** Run `p_adaptive_sem_loop` on an 8-element uniform mesh at $De = 0.04$ with localized exponential layer ($f(x) = 1$, $\tau_{\text{ex}}(x) = 1 - e^{-x/De}$) for 6 selective steps (`refine_fraction=0.6`, starting from $p = 2$, $17$ DOFs) and compare against uniform $p = 4$ ($33$ DOFs). Verify that adaptive refinement uses **strictly fewer DOFs** *and* achieves **strictly lower true $L_2$ error**.
 2. **Off-Node Enriched Residual Detection & Solution-Free Mode (`exact_fn=None`):** Verify `supg_ee_residual_indicator_1d` on $f(x) = x(x-\tfrac{1}{2})(x-1)$ at $\tau_h = 0$ against $1/\sqrt{840}$, and verify `solve_multi_element_sem_stress(..., exact_fn=None)` runs without an analytical reference.
-3. **Extra-Stress Error Share in Oldroyd-B Table 10.1:** Confirm across all 8 rows of `SUPG_EE_TABLE_10_1` that extra-stress accounts for $> 90.6\%$ of total discretization error.
+3. **Extra-Stress Error Share in Oldroyd-B Table 10.1:** Confirm across all 8 rows of `SUPG_EE_TABLE_10_1` that extra-stress accounts for > 90.6% of total discretization error.
 
 ---
 **Previous:** [Chapter 9 — Eccentric Journal Bearings (Tables 9.3–9.6)](09_eccentric_journal_bearing_bipolar.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 10 Solutions](../../solutions/part3_benchmarks_adaptivity/10_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 11 — 3D FENE Brownian Dynamics, Closures & Doi–Edwards Reptation with CCR](../part4_closures_mesoscopic/11_fene_ls_and_doi_edwards_ccr.ipynb)""",
@@ -1132,23 +1132,23 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 edges8 = np.linspace(0.0, 1.0, 9)
 de_loc = 0.04
 src_const = lambda x: np.ones_like(x, dtype=float)
 ex_layer = lambda x: 1.0 - np.exp(-np.asarray(x, dtype=float) / de_loc)
 
-hist_loc = opcr.p_adaptive_sem_loop(edges8, de_loc, src_const, exact_fn=ex_layer, initial_order=2, n_adapt_steps=6, refine_fraction=0.6)
-unif_p4 = opcr.solve_multi_element_sem_stress(edges8, [4] * 8, de_loc, src_const, exact_fn=ex_layer)
+hist_loc = cra.p_adaptive_sem_loop(edges8, de_loc, src_const, exact_fn=ex_layer, initial_order=2, n_adapt_steps=6, refine_fraction=0.6)
+unif_p4 = cra.solve_multi_element_sem_stress(edges8, [4] * 8, de_loc, src_const, exact_fn=ex_layer)
 ad_final = hist_loc[-1]
 
 print(f"Adaptive: p = {ad_final['poly_orders']}, DOF = {ad_final['total_dof']}, true L2 err = {ad_final['global_true_error']:.3e}")
@@ -1162,8 +1162,8 @@ assert ad_final["global_true_error"] < unif_p4["global_true_error"] / 10.0""",
             (
                 "code",
                 r"""x_elem = np.array([0.0, 0.5, 1.0])
-eta = opcr.supg_ee_residual_indicator_1d(x_elem, np.zeros(3), de=0.2, source_fn=lambda s: s * (s - 0.5) * (s - 1.0))
-blind = opcr.solve_multi_element_sem_stress(np.linspace(0.0, 1.0, 5), [2, 2, 2, 2], 0.2, lambda x: 1.0 + np.sin(2.0 * np.pi * x), exact_fn=None)
+eta = cra.supg_ee_residual_indicator_1d(x_elem, np.zeros(3), de=0.2, source_fn=lambda s: s * (s - 0.5) * (s - 1.0))
+blind = cra.solve_multi_element_sem_stress(np.linspace(0.0, 1.0, 5), [2, 2, 2, 2], 0.2, lambda x: 1.0 + np.sin(2.0 * np.pi * x), exact_fn=None)
 print(f"Off-node residual = {eta:.10f} (exact = {1/np.sqrt(840):.10f}), blind global_est_error = {blind['global_est_error']:.4e}")
 assert np.isclose(eta, 1.0 / np.sqrt(840.0), rtol=1e-13) and np.isnan(blind["global_true_error"]) and blind["global_est_error"] > 0.0""",
             ),
@@ -1172,7 +1172,7 @@ assert np.isclose(eta, 1.0 / np.sqrt(840.0), rtol=1e-13) and np.isnan(blind["glo
                 r"""## Exercise 3 — Extra-Stress Error Share in Oldroyd-B Table 10.1"""),
             (
                 "code",
-                r"""t101 = opcr.SUPG_EE_TABLE_10_1
+                r"""t101 = cra.SUPG_EE_TABLE_10_1
 stress_pct = t101["stress_error_pct"]
 vp_pct = t101["velocity_error_pct"] + t101["pressure_error_pct"]
 print("Fluid model:", t101["fluid_model"])

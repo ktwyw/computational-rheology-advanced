@@ -1,15 +1,15 @@
 # Jupyter Book 2 (mystmd) configuration
 version: 1
 project:
-  title: "Advanced Computational Rheology in Python (After Owens & Phillips)"
+  title: "Advanced Computational Rheology in Python"
   description: "An open book of 12 chapters (24 executed Jupyter notebooks with worked solutions) on viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
   keywords:
     - computational-rheology
     - spectral-element-method
     - finite-element-method
     - viscoelastic-flow
-    - owens-phillips
     - non-newtonian
+    - fluid-mechanics
     - python
   authors:
     - name: Yanwei Wang
@@ -17,7 +17,7 @@ project:
       url: https://research.nu.edu.kz/en/persons/yanwei-wang/
       orcid: 0000-0002-8488-9833
       affiliation: School of Engineering, Nazarbayev University, Astana, Kazakhstan
-  github: https://github.com/ktwyw/op-computational-rheology
+  github: https://github.com/ktwyw/computational-rheology-advanced
   license:
     content: CC-BY-4.0
     code: MIT
@@ -63,8 +63,10 @@ project:
         - file: solutions/part3_benchmarks_adaptivity/10_solutions.ipynb
         - file: solutions/part4_closures_mesoscopic/11_solutions.ipynb
         - file: solutions/part4_closures_mesoscopic/12_solutions.ipynb
-    - file: docs/notation.md
-    - file: docs/references.md
+    - title: "Appendices"
+      children:
+        - file: docs/notation.md
+        - file: docs/references.md
 site:
   template: book-theme
   options:

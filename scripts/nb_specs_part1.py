@@ -109,7 +109,7 @@ $$\sin(\alpha \theta_0) + \alpha \sin(\theta_0) = 0 \quad \xrightarrow{\theta_0 
                 "md",
                 r"""## 3. Inside the Algorithm: Root-Finding, Dispersion Symbols & Rotation-Invariant Classification
 
-Before calling `op_computational_rheology`, we inspect the three core calculations:
+Before calling `computational_rheology_advanced`, we inspect the three core calculations:
 1. **Bracketing & Bisection for the Stokes Corner Eigenvalue:** On $[0.501, 0.999]$, $g(\alpha) = \sin(3\pi\alpha/2) - \alpha$ is smooth and strictly decreasing, so 60 bisection iterations reach IEEE-754 float64 precision (`solve_stokes_corner_eigenvalue` uses `scipy.optimize.brentq`).
 2. **Admissibility vs. Solvent-Regularized Dispersion (`check_hadamard_stability`, `transverse_wave_dispersion_rates`):** Evaluates symmetric eigenvalues of $\boldsymbol{\tau}_A$ for `is_physically_admissible_spd` and solves $(\rho s + \eta_s k^2)(s + 1/\lambda_1) + A_{nn} k^2 = 0$ to contrast unbounded $k \to \infty$ UCM growth ($\eta_s = 0$) against bounded Oldroyd-B damping ($\eta_s > 0$).
 3. **Steady 2D Vorticity Symbol (`steady_ucm_change_of_type`):** Evaluates $M = \sqrt{\rho\,\mathbf{u}^T\boldsymbol{\tau}_A^{-1}\mathbf{u}}$ and $\det(\boldsymbol{\tau}_B)$ with a scale-relative tolerance, handling vertical characteristic lines ($\tau_{B,xx} = 0$, slope $\infty$) cleanly.
@@ -128,17 +128,17 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 # Step 1: Transparent from-scratch bisection for sin(3*pi*alpha/2) - alpha = 0 on [0.501, 0.999]
 a_lo, a_hi = 0.501, 0.999
@@ -152,7 +152,7 @@ for _ in range(60):
         a_lo = a_mid
 
 alpha_scratch = 0.5 * (a_lo + a_hi)
-alpha_pkg = opcr.solve_stokes_corner_eigenvalue()
+alpha_pkg = cra.solve_stokes_corner_eigenvalue()
 
 print(f"From-scratch bisection alpha_1 = {alpha_scratch:.12f}  (O&P Table 3.1: 0.544484)")
 print(f"Package brentq solver alpha_1  = {alpha_pkg:.12f}")
@@ -160,12 +160,12 @@ print(f"Newtonian Stokes stress ~ r^({alpha_pkg - 1.0:.6f})  vs.  UCM core stres
 
 # Step 2: Contrast solvent-free UCM Hadamard growth vs solvent-regularized Oldroyd-B at A_nn = -0.5
 for eta_s_val in (0.0, 1.0):
-    g10 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=eta_s_val, k=10.0)["max_growth_rate"]
-    g100 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=eta_s_val, k=100.0)["max_growth_rate"]
+    g10 = cra.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=eta_s_val, k=10.0)["max_growth_rate"]
+    g100 = cra.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=eta_s_val, k=100.0)["max_growth_rate"]
     print(f"Inadmissible A_nn = -0.5 (eta_s = {eta_s_val:.1f}): max Re(s) at k=10 is {g10:+.4f}, at k=100 is {g100:+.4f}")
 
-assert np.isclose(alpha_scratch, opcr.STOKES_CORNER_ALPHA, atol=1e-12)
-assert np.isclose(alpha_pkg, opcr.STOKES_CORNER_ALPHA, atol=1e-12)""",
+assert np.isclose(alpha_scratch, cra.STOKES_CORNER_ALPHA, atol=1e-12)
+assert np.isclose(alpha_pkg, cra.STOKES_CORNER_ALPHA, atol=1e-12)""",
             ),
             (
                 "md",
@@ -179,13 +179,13 @@ We now test both transitions quantitatively against closed-form expressions:
                 "code",
                 r"""M_grid = np.linspace(0.1, 2.2, 200)
 det_B = np.array([
-    opcr.steady_ucm_change_of_type(float(m_val), 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)["det_tau_B"]
+    cra.steady_ucm_change_of_type(float(m_val), 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)["det_tau_B"]
     for m_val in M_grid
 ])
 
-sub = opcr.steady_ucm_change_of_type(0.5, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
-sup = opcr.steady_ucm_change_of_type(1.5, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
-rot = opcr.steady_ucm_change_of_type(1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+sub = cra.steady_ucm_change_of_type(0.5, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+sup = cra.steady_ucm_change_of_type(1.5, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+rot = cra.steady_ucm_change_of_type(1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
 exact_slope_15 = 1.0 / np.sqrt(1.5**2 - 1.0)
 print(f"M = 0.5: PDE type = {sub['pde_type']:10s}, det(tau_B) = {sub['det_tau_B']:+.4f}")
 print(f"M = 1.5: PDE type = {sup['pde_type']:10s}, det(tau_B) = {sup['det_tau_B']:+.4f}, |dy/dx| = {abs(sup['characteristic_slopes'][1]):.6f} (exact {exact_slope_15:.6f})")
@@ -197,58 +197,58 @@ assert rot["characteristic_angles_deg"] == (0.0, 90.0)
 
 tau_valid = np.array([[1.2, 0.4], [0.4, 0.1]])
 tau_bad = np.array([[-1.5, 0.0], [0.0, 0.1]])
-chk_ucm = opcr.check_hadamard_stability(tau_bad, 1.0, 1.0, eta_s=0.0)
-chk_ob = opcr.check_hadamard_stability(tau_bad, 1.0, 1.0, eta_s=1.0)
-assert opcr.check_hadamard_stability(tau_valid, 1.0, 1.0)["is_physically_admissible_spd"]
+chk_ucm = cra.check_hadamard_stability(tau_bad, 1.0, 1.0, eta_s=0.0)
+chk_ob = cra.check_hadamard_stability(tau_bad, 1.0, 1.0, eta_s=1.0)
+assert cra.check_hadamard_stability(tau_valid, 1.0, 1.0)["is_physically_admissible_spd"]
 assert (not chk_ucm["is_physically_admissible_spd"]) and (not chk_ucm["is_ucm_evolutionary"])
 assert (not chk_ob["is_physically_admissible_spd"]) and chk_ob["max_transverse_growth_rate"] < 0.0
-w1, w2 = opcr.gerritsma_phillips_characteristics(tau_valid, 1.0, 1.0, np.array([0.0, 1.0]))
+w1, w2 = cra.gerritsma_phillips_characteristics(tau_valid, 1.0, 1.0, np.array([0.0, 1.0]))
 assert np.isclose(w1, np.linalg.det(tau_valid + np.eye(2)), atol=1e-12)
 
-cf = opcr.reentrant_corner_flow_field(n_grid=160, extent=1.0)
+cf = cra.reentrant_corner_flow_field(n_grid=160, extent=1.0)
 
 fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.1), gridspec_kw={"width_ratios": [1.0, 1.24, 1.0]})
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
-ax.axhline(0.0, color=opcr.GREY_LIGHT, lw=0.9)
-ax.axvline(1.0, color=opcr.OKABE_ITO["red"], lw=1.3, ls=":", label=r"Sonic transition $M = 1$")
-ax.fill_between(M_grid, det_B, 0, where=(M_grid <= 1.0), color=opcr.OKABE_ITO["cyan"], alpha=0.18, lw=0, label="Elliptic ($M < 1$)")
-ax.fill_between(M_grid, det_B, 0, where=(M_grid >= 1.0), color=opcr.OKABE_ITO["orange"], alpha=0.22, lw=0, label="Hyperbolic ($M > 1$)")
-ax.plot(M_grid, det_B, color=opcr.OKABE_ITO["blue"], lw=2.1, label=r"$\det(\boldsymbol{\tau}_B)$")
-ax.plot([1.0], [0.0], "o", ms=6.0, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.5, zorder=5)
+cra.panel_label(ax, "a")
+ax.axhline(0.0, color=cra.GREY_LIGHT, lw=0.9)
+ax.axvline(1.0, color=cra.OKABE_ITO["red"], lw=1.3, ls=":", label=r"Sonic transition $M = 1$")
+ax.fill_between(M_grid, det_B, 0, where=(M_grid <= 1.0), color=cra.OKABE_ITO["cyan"], alpha=0.18, lw=0, label="Elliptic ($M < 1$)")
+ax.fill_between(M_grid, det_B, 0, where=(M_grid >= 1.0), color=cra.OKABE_ITO["orange"], alpha=0.22, lw=0, label="Hyperbolic ($M > 1$)")
+ax.plot(M_grid, det_B, color=cra.OKABE_ITO["blue"], lw=2.1, label=r"$\det(\boldsymbol{\tau}_B)$")
+ax.plot([1.0], [0.0], "o", ms=6.0, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.5, zorder=5)
 ax.set_xlabel("Viscoelastic Mach number $M$ (-)")
 ax.set_ylabel(r"Symbol determinant $\det(\boldsymbol{\tau}_B)$ ($\mathrm{Pa}^2$)")
 ax.set_title("Steady UCM change of type")
 ax.legend(loc="lower left", fontsize=7.8)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
-opcr.style_flow_axes(ax)
+cra.panel_label(ax, "b")
+cra.style_flow_axes(ax)
 pcm = ax.pcolormesh(cf["X"], cf["Y"], cf["log10_ucm_stress"], shading="auto", cmap="magma_r", vmin=-0.1, vmax=1.25)
 psi_abs = np.abs(cf["psi"])
 psi_pos = float(np.nanmax(psi_abs))
 levels_psi = psi_pos * np.array([0.04, 0.12, 0.25, 0.42, 0.62, 0.84])
 ax.contour(cf["X"], cf["Y"], psi_abs, levels=levels_psi, colors="white", linewidths=0.95, alpha=0.92)
 ax.fill([-1.0, 0.0, 0.0, -1.0], [-1.0, -1.0, 0.0, 0.0], color="#E6E6E6", zorder=4)
-ax.plot([-1.0, 0.0, 0.0], [0.0, 0.0, -1.0], color=opcr.INK, lw=1.8, zorder=5)
-ax.plot([0.0], [0.0], "o", ms=5.2, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.5, zorder=6)
-ax.text(-0.50, -0.50, "Solid die\ncorner", ha="center", va="center", fontsize=8.0, color=opcr.GREY_DARK, zorder=5)
+ax.plot([-1.0, 0.0, 0.0], [0.0, 0.0, -1.0], color=cra.INK, lw=1.8, zorder=5)
+ax.plot([0.0], [0.0], "o", ms=5.2, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.5, zorder=6)
+ax.text(-0.50, -0.50, "Solid die\ncorner", ha="center", va="center", fontsize=8.0, color=cra.GREY_DARK, zorder=5)
 ax.set_aspect("equal")
 ax.set_xlim(-1.0, 1.0)
 ax.set_ylim(-1.0, 1.0)
 ax.set_xlabel("Coordinate $x / H$ (-)")
 ax.set_ylabel("Coordinate $y / H$ (-)")
 ax.set_title(r"$270^\circ$ Stokes streamlines & UCM schematic")
-opcr.add_field_colorbar(ax, pcm, label=r"Schematic $\log_{10}|\boldsymbol{\tau}_{\mathrm{UCM}}|$ (-)")
+cra.add_field_colorbar(ax, pcm, label=r"Schematic $\log_{10}|\boldsymbol{\tau}_{\mathrm{UCM}}|$ (-)")
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
+cra.panel_label(ax, "c")
 r = np.geomspace(1e-3, 1.0, 120)
-ax.loglog(r, r ** (alpha_pkg - 1.0), "-", color=opcr.OKABE_ITO["blue"], lw=2.0, label=rf"Stokes $\sim r^{{{alpha_pkg-1:.3f}}}$")
-ax.loglog(r, r ** (-2.0 / 3.0), "--", color=opcr.OKABE_ITO["red"], lw=2.0, label=r"UCM core $\sim r^{-2/3}$")
-opcr.slope_triangle(ax, 3.5e-3, 42.0, 0.55, -2.0 / 3.0, label="$-2/3$", color=opcr.OKABE_ITO["red"])
-opcr.slope_triangle(ax, 1.8e-2, 2.3, 0.50, alpha_pkg - 1.0, label=f"${alpha_pkg-1:.3f}$", color=opcr.OKABE_ITO["blue"])
+ax.loglog(r, r ** (alpha_pkg - 1.0), "-", color=cra.OKABE_ITO["blue"], lw=2.0, label=rf"Stokes $\sim r^{{{alpha_pkg-1:.3f}}}$")
+ax.loglog(r, r ** (-2.0 / 3.0), "--", color=cra.OKABE_ITO["red"], lw=2.0, label=r"UCM core $\sim r^{-2/3}$")
+cra.slope_triangle(ax, 3.5e-3, 42.0, 0.55, -2.0 / 3.0, label="$-2/3$", color=cra.OKABE_ITO["red"])
+cra.slope_triangle(ax, 1.8e-2, 2.3, 0.50, alpha_pkg - 1.0, label=f"${alpha_pkg-1:.3f}$", color=cra.OKABE_ITO["blue"])
 ax.set_xlabel("Corner radial distance $r / H$ (-)")
 ax.set_ylabel(r"Normalized stress $|\boldsymbol{\tau}| / \tau_0$ (-)")
 ax.set_title("Asymptotic stress divergence")
@@ -283,8 +283,8 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Shear Pre-Stress Stabilization & Spatial Axis-Rotation Invariance:** Evaluate `opcr.steady_ucm_change_of_type` for $\mathbf{u} = (1.2, 0)$ ($\rho = \eta_p = \lambda_1 = 1$) first in an unstressed state ($\boldsymbol{\tau} = \mathbf{0}$) and then with steady simple-shear pre-stress $\tau_{xx} = 2$, $\tau_{xy} = 1$, $\tau_{yy} = 0$. Verify $\det(\boldsymbol{\tau}_B) = \det(\boldsymbol{\tau}_A)(1 - M^2)$ and confirm that rotating the 2D coordinate axes by $\phi = 37^\circ$ leaves $M$ and $\det(\boldsymbol{\tau}_B)$ invariant to machine precision.
-2. **Corner Singularity Sweep Across Opening Angles:** Evaluate `opcr.solve_stokes_corner_eigenvalue(opening_angle)` across $\theta_0 \in [1.05\pi, 1.98\pi]$ and confirm that $\alpha \to 1$ as $\theta_0 \to \pi$ and $\alpha \to 1/2$ as $\theta_0 \to 2\pi$.
+1. **Shear Pre-Stress Stabilization & Spatial Axis-Rotation Invariance:** Evaluate `cra.steady_ucm_change_of_type` for $\mathbf{u} = (1.2, 0)$ ($\rho = \eta_p = \lambda_1 = 1$) first in an unstressed state ($\boldsymbol{\tau} = \mathbf{0}$) and then with steady simple-shear pre-stress $\tau_{xx} = 2$, $\tau_{xy} = 1$, $\tau_{yy} = 0$. Verify $\det(\boldsymbol{\tau}_B) = \det(\boldsymbol{\tau}_A)(1 - M^2)$ and confirm that rotating the 2D coordinate axes by $\phi = 37^\circ$ leaves $M$ and $\det(\boldsymbol{\tau}_B)$ invariant to machine precision.
+2. **Corner Singularity Sweep Across Opening Angles:** Evaluate `cra.solve_stokes_corner_eigenvalue(opening_angle)` across $\theta_0 \in [1.05\pi, 1.98\pi]$ and confirm that $\alpha \to 1$ as $\theta_0 \to \pi$ and $\alpha \to 1/2$ as $\theta_0 \to 2\pi$.
 3. **Admissibility Boundary & Solvent-Regularized Dispersion:** For $\tau_{xx} = 1.0\text{ Pa}$, $\tau_{yy} = -0.5\text{ Pa}$, and $\eta_p/\lambda_1 = 1.0\text{ Pa}$, derive from $W_1 = \det(\boldsymbol{\tau}_A) > 0$ the exact admissibility threshold $|\tau_{xy}|_{\max} = 1.0\text{ Pa}$, and compare `transverse_wave_dispersion_rates` at $A_{nn} = -0.5, k \in \{10, 100\}$ for $\eta_s = 0$ vs. $\eta_s = 1$.
 
 ---
@@ -314,24 +314,24 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-info0 = opcr.steady_ucm_change_of_type(1.2, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
-info1 = opcr.steady_ucm_change_of_type(1.2, 0.0, 2.0, 1.0, 0.0, 1.0, 1.0, 1.0)
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+info0 = cra.steady_ucm_change_of_type(1.2, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+info1 = cra.steady_ucm_change_of_type(1.2, 0.0, 2.0, 1.0, 0.0, 1.0, 1.0, 1.0)
 
 phi = np.deg2rad(37.0)
 Q = np.array([[np.cos(phi), -np.sin(phi)], [np.sin(phi), np.cos(phi)]])
 u_rot = Q @ np.array([1.2, 0.0])
 tau_rot = Q @ np.array([[2.0, 1.0], [1.0, 0.0]]) @ Q.T
-info_rot = opcr.steady_ucm_change_of_type(
+info_rot = cra.steady_ucm_change_of_type(
     float(u_rot[0]), float(u_rot[1]), float(tau_rot[0, 0]), float(tau_rot[0, 1]), float(tau_rot[1, 1]), 1.0, 1.0, 1.0
 )
 
@@ -356,7 +356,7 @@ For $\theta_0 \in (\pi, 2\pi]$, $\sin(\alpha\theta_0) + \alpha\sin(\theta_0) = 0
             (
                 "code",
                 r"""angles = np.linspace(1.05 * np.pi, 1.98 * np.pi, 10)
-alphas = [opcr.solve_stokes_corner_eigenvalue(float(ang)) for ang in angles]
+alphas = [cra.solve_stokes_corner_eigenvalue(float(ang)) for ang in angles]
 
 for ang, a in zip(angles[::3], alphas[::3]):
     print(f"theta_0 = {np.degrees(ang):6.1f} deg -> alpha = {a:.6f}, Stokes stress exponent = {a - 1.0:.6f}")
@@ -374,13 +374,13 @@ With $\tau_{A,xx} = 2.0\text{ Pa}$ and $\tau_{A,yy} = 0.5\text{ Pa}$, $W_1 = \de
             (
                 "code",
                 r"""tau_xy_crit = np.sqrt((1.0 + 1.0) * (-0.5 + 1.0))
-below = opcr.check_hadamard_stability(np.array([[1.0, 0.99], [0.99, -0.5]]), 1.0, 1.0)
-above = opcr.check_hadamard_stability(np.array([[1.0, 1.01], [1.01, -0.5]]), 1.0, 1.0)
+below = cra.check_hadamard_stability(np.array([[1.0, 0.99], [0.99, -0.5]]), 1.0, 1.0)
+above = cra.check_hadamard_stability(np.array([[1.0, 1.01], [1.01, -0.5]]), 1.0, 1.0)
 
-r_ucm_10 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=0.0, k=10.0)["max_growth_rate"]
-r_ucm_100 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=0.0, k=100.0)["max_growth_rate"]
-r_ob_10 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=1.0, k=10.0)["max_growth_rate"]
-r_ob_100 = opcr.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=1.0, k=100.0)["max_growth_rate"]
+r_ucm_10 = cra.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=0.0, k=10.0)["max_growth_rate"]
+r_ucm_100 = cra.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=0.0, k=100.0)["max_growth_rate"]
+r_ob_10 = cra.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=1.0, k=10.0)["max_growth_rate"]
+r_ob_100 = cra.transverse_wave_dispersion_rates(-0.5, rho=1.0, lam=1.0, eta_s=1.0, k=100.0)["max_growth_rate"]
 
 print(f"Exact critical |tau_xy|_max = {tau_xy_crit:.4f} Pa")
 print(f"UCM (eta_s=0) growth at k=10, 100     : {r_ucm_10:+.3f}, {r_ucm_100:+.3f}")
@@ -413,10 +413,10 @@ assert r_ucm_100 > 9.0 * r_ucm_10 and r_ob_100 < -0.49""",
 
 ## 1. Context, Motivation & Learning Objectives
 
-Before simulating a polymer melt or Boger solution in a complex geometry, a computational rheologist must extract discrete constitutive modes $(\lambda_k, g_k)$—or a continuous relaxation spectrum $H(\lambda)$—from small-amplitude oscillatory shear (SAOS) data $G'(\omega_i), G''(\omega_i)$. Discretizing the linear viscoelastic integral on 65 relaxation times and calling unregularized least squares produces wild alternating oscillations of $\pm 10^6\text{ Pa}$ in $H(\lambda)$, even under $1\%$ noise.
+Before simulating a polymer melt or Boger solution in a complex geometry, a computational rheologist must extract discrete constitutive modes $(\lambda_k, g_k)$—or a continuous relaxation spectrum $H(\lambda)$—from small-amplitude oscillatory shear (SAOS) data $G'(\omega_i), G''(\omega_i)$. Discretizing the linear viscoelastic integral on 65 relaxation times and calling unregularized least squares produces wild alternating oscillations of $\pm 10^6\text{ Pa}$ in $H(\lambda)$, even under 1% noise.
 
 Owens & Phillips (Chapter 4) show why: recovering $H(\lambda)$ from $G'(\omega), G''(\omega)$ is a **Fredholm integral equation of the first kind** with an analytic smoothing kernel whose singular values decay exponentially. Even more importantly for scientific practice, **a plausible-looking regularized curve on a single noise seed is not an identified material property**:
-1. **Full-Pipeline GCV Sensitivity & Nonnegativity ($H(\lambda) \ge 0$):** Unconstrained 2nd-order smoothness Tikhonov regularization permits unphysical negative spectrum lobes ($H(\lambda_j) < 0$), and re-selecting the Generalized Cross-Validation (GCV) minimum across independent $1\%$-noise realizations reveals substantial realization-to-realization variability (including occasional under-smoothed GCV boundary selections). Enforcing physical nonnegativity ($H \ge 0$ via active-set NNLS) and reporting multi-seed quantiles are essential diagnostics.
+1. **Full-Pipeline GCV Sensitivity & Nonnegativity ($H(\lambda) \ge 0$):** Unconstrained 2nd-order smoothness Tikhonov regularization permits unphysical negative spectrum lobes ($H(\lambda_j) < 0$), and re-selecting the Generalized Cross-Validation (GCV) minimum across independent 1%-noise realizations reveals substantial realization-to-realization variability (including occasional under-smoothed GCV boundary selections). Enforcing physical nonnegativity ($H \ge 0$ via active-set NNLS) and reporting multi-seed quantiles are essential diagnostics.
 2. **Davies & Anderssen (1997) Sampling Localization Theorem:** Data measured over $[\omega_{\min}, \omega_{\max}]$ localize relaxation times reliably only inside $e^{\pi/2}\omega_{\max}^{-1} < \lambda < e^{-\pi/2}\omega_{\min}^{-1}$, trimming $\pi/(2\ln 10) \approx 0.682$ decades off each end of $[1/\omega_{\max}, 1/\omega_{\min}]$.
 
 ### Learning Objectives
@@ -472,40 +472,40 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 # Step 1: Fine 401-node forward grid vs 65-node inverse grid (avoiding inverse crime)
 omega = np.geomspace(1e-2, 1e3, 45)
 lam_fwd = np.geomspace(1e-3, 1e2, 401)
 lam_grid = np.geomspace(1e-3, 1e2, 65)
-K_fwd, _ = opcr.fredholm_design_matrix(omega, lam_fwd)
-K, _ = opcr.fredholm_design_matrix(omega, lam_grid)
+K_fwd, _ = cra.fredholm_design_matrix(omega, lam_fwd)
+K, _ = cra.fredholm_design_matrix(omega, lam_grid)
 svals = np.linalg.svd(K, compute_uv=False)
 
-h_true_fwd = opcr.honerkamp_weese_bimodal_spectrum(lam_fwd, variant="authored")
-h_true = opcr.honerkamp_weese_bimodal_spectrum(lam_grid, variant="authored")
+h_true_fwd = cra.honerkamp_weese_bimodal_spectrum(lam_fwd, variant="authored")
+h_true = cra.honerkamp_weese_bimodal_spectrum(lam_grid, variant="authored")
 data_clean = K_fwd @ h_true_fwd
 
-lam_lo, lam_hi = opcr.davies_anderssen_window(float(omega.min()), float(omega.max()))
+lam_lo, lam_hi = cra.davies_anderssen_window(float(omega.min()), float(omega.max()))
 mask_da = (lam_grid >= lam_lo) & (lam_grid <= lam_hi)
 alphas = np.geomspace(1e-6, 1e1, 30)
 
 # Step 2: Independent unit-basis trace check on the influence (hat) matrix at seed 7
 d_seed7 = data_clean * (1.0 + 0.01 * np.random.default_rng(7).standard_normal(data_clean.shape))
-cands_7 = [opcr.tikhonov_svd_spectrum(K, d_seed7, float(a), order=2) for a in alphas]
+cands_7 = [cra.tikhonov_svd_spectrum(K, d_seed7, float(a), order=2) for a in alphas]
 idx_7 = int(np.argmin([c["gcv"] for c in cands_7]))
 sol_7 = cands_7[idx_7]
-sol_7_nn = opcr.tikhonov_svd_spectrum(K, d_seed7, float(alphas[idx_7]), order=2, nonnegative=True)
+sol_7_nn = cra.tikhonov_svd_spectrum(K, d_seed7, float(alphas[idx_7]), order=2, nonnegative=True)
 
 L2 = np.zeros((len(lam_grid) - 2, len(lam_grid)))
 for i in range(len(lam_grid) - 2):
@@ -521,7 +521,7 @@ errs_unc, negs_da, bdry_hits, errs_nn, H_replicates = [], [], 0, [], []
 sol_42 = None
 for seed in range(100):
     d_n = data_clean * (1.0 + 0.01 * np.random.default_rng(seed).standard_normal(data_clean.shape))
-    cands = [opcr.tikhonov_svd_spectrum(K, d_n, float(a), order=2) for a in alphas]
+    cands = [cra.tikhonov_svd_spectrum(K, d_n, float(a), order=2) for a in alphas]
     ix = int(np.argmin([c["gcv"] for c in cands]))
     if ix == 0 or ix == len(alphas) - 1:
         bdry_hits += 1
@@ -532,7 +532,7 @@ for seed in range(100):
     errs_unc.append(float(np.linalg.norm((est - h_true)[mask_da]) / np.linalg.norm(h_true[mask_da])))
     negs_da.append(int(np.count_nonzero(est[mask_da] < 0.0)))
     # Nonnegative Tikhonov using interior-guarded GCV parameter
-    cands_nn = [opcr.tikhonov_svd_spectrum(K, d_n, float(a), order=2, nonnegative=True) for a in alphas[6:]]
+    cands_nn = [cra.tikhonov_svd_spectrum(K, d_n, float(a), order=2, nonnegative=True) for a in alphas[6:]]
     ix_nn = int(np.argmin([c["gcv"] for c in cands_nn]))
     est_nn = cands_nn[ix_nn]["H"]
     errs_nn.append(float(np.linalg.norm((est_nn - h_true)[mask_da]) / np.linalg.norm(h_true[mask_da])))
@@ -541,9 +541,9 @@ q_unc = np.quantile(errs_unc, [0.0, 0.5, 0.9, 1.0])
 q_nn = np.quantile(errs_nn, [0.0, 0.5, 0.9, 1.0])
 print(f"Seed 7 unconstrained : DA rel L2 = {100*errs_unc[7]:.2f}%, negative nodes in DA window = {negs_da[7]} (min H = {sol_7['min_H']:+.4f})")
 print(f"Seed 7 nonnegative   : DA rel L2 = {100*np.linalg.norm((sol_7_nn['H']-h_true)[mask_da])/np.linalg.norm(h_true[mask_da]):.2f}%, negative nodes = {sol_7_nn['negative_count']}")
-print(f"100-seed full-GCV unconstrained DA error [min, med, p90, max] = {[round(100*v, 2) for v in q_unc]}% "
+print(f"100-seed full-GCV unconstrained DA error [min, med, p90, max] = {[round(float(100*v), 2) for v in q_unc]}% "
       f"(boundary GCV hits = {bdry_hits}/100, runs with H<0 in DA = {np.count_nonzero(negs_da)}/100)")
-print(f"100-seed guarded nonnegative NNLS DA error [min, med, p90, max] = {[round(100*v, 2) for v in q_nn]}% (0 negative nodes)")
+print(f"100-seed guarded nonnegative NNLS DA error [min, med, p90, max] = {[round(float(100*v), 2) for v in q_nn]}% (0 negative nodes)")
 assert sol_7_nn["negative_count"] == 0 and q_nn[1] < q_unc[1]""",
             ),
             (
@@ -551,16 +551,16 @@ assert sol_7_nn["negative_count"] == 0 and q_nn[1] < q_unc[1]""",
                 r"""## 4. Simulation, Visualization & Contrast with Known-Order Discrete Recovery (Table 4.1)
 
 Notice the scientific contrast between the two inverse problems in this chapter:
-- **Continuous spectrum deconvolution (Panel b):** Without positivity constraints or boundary-GCV safeguards, full-pipeline GCV on $1\%$-noisy data has median error $\approx 12.6\%$ across seeds `0..99`, produces small negative lobes in almost every unconstrained realization, and breaks down on realizations like **seed 42** where GCV hits the lower search boundary $\alpha = 10^{-6}$. Enforcing $H(\lambda) \ge 0$ removes negative mass and cuts high-percentile dispersion dramatically.
-- **Fixed-order 5-mode synthetic recovery (`FLUID_S1_TABLE_4_1`, Panel c):** When the mode count $M = 5$ is known, 5-mode log-space regression recovers the clean zero-shear viscosity $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$ to roundoff (and under $1\%$ noise maintains $\sim 1.5\text{–}1.7\%$ median maximum parameter error across modes)."""),
+- **Continuous spectrum deconvolution (Panel b):** Without positivity constraints or boundary-GCV safeguards, full-pipeline GCV on 1%-noisy data has median error ~12.6% across seeds `0..99`, produces small negative lobes in almost every unconstrained realization, and breaks down on realizations like **seed 42** where GCV hits the lower search boundary $\alpha = 10^{-6}$. Enforcing $H(\lambda) \ge 0$ removes negative mass and cuts high-percentile dispersion dramatically.
+- **Fixed-order 5-mode synthetic recovery (`FLUID_S1_TABLE_4_1`, Panel c):** When the mode count $M = 5$ is known, 5-mode log-space regression recovers the clean zero-shear viscosity $\eta_0 = 22.9952\text{ Pa}\cdot\text{s}$ to roundoff (and under 1% noise maintains ~1.5–1.7% median maximum parameter error across modes)."""),
             (
                 "code",
-                r"""s1 = opcr.FLUID_S1_TABLE_4_1
+                r"""s1 = cra.FLUID_S1_TABLE_4_1
 omega_s1 = np.geomspace(0.05, 5000.0, 45)
-gp_s1, gpp_s1 = opcr.maxwell_moduli_discrete(
+gp_s1, gpp_s1 = cra.maxwell_moduli_discrete(
     omega_s1, s1["lambda_s"], s1["g_Pa"], eta_s=s1["eta_s_Pa_s"]
 )
-fit_s1 = opcr.fit_discrete_maxwell_modes(
+fit_s1 = cra.fit_discrete_maxwell_modes(
     omega_s1, gp_s1, gpp_s1, n_modes=5, eta_s=s1["eta_s_Pa_s"]
 )
 eta0_ref = float(np.sum(s1["eta_Pa_s"]) + s1["eta_s_Pa_s"])
@@ -575,11 +575,11 @@ fig, axes = plt.subplots(1, 3, figsize=(14.0, 4.15))
 
 # Panel (a): Exponential SVD singular-value decay & 2nd-order Tikhonov influence filter factors
 ax = axes[0]
-opcr.panel_label(ax, "a")
+cra.panel_label(ax, "a")
 idx_sv = np.arange(1, len(svals) + 1)
-ax.semilogy(idx_sv, svals / svals[0], "o-", color=opcr.INK, ms=3.4, lw=1.5, label=r"Singular values $\sigma_j / \sigma_1$")
-ax.semilogy(idx_sv, np.maximum(filt_factors_l2, 1e-17), "--", color=opcr.OKABE_ITO["red"], lw=1.8, label=r"$L_2$-Tikhonov filter $f_j(\alpha_7)$")
-ax.axhline(0.01, color=opcr.OKABE_ITO["orange"], ls=":", lw=1.2, label="1% noise floor")
+ax.semilogy(idx_sv, svals / svals[0], "o-", color=cra.INK, ms=3.4, lw=1.5, label=r"Singular values $\sigma_j / \sigma_1$")
+ax.semilogy(idx_sv, np.maximum(filt_factors_l2, 1e-17), "--", color=cra.OKABE_ITO["red"], lw=1.8, label=r"$L_2$-Tikhonov filter $f_j(\alpha_7)$")
+ax.axhline(0.01, color=cra.OKABE_ITO["orange"], ls=":", lw=1.2, label="1% noise floor")
 ax.set_ylim(1e-17, 3.0)
 ax.set_xlabel("Mode index $j$ (-)")
 ax.set_ylabel("Normalized magnitude (-)")
@@ -588,14 +588,14 @@ ax.legend(loc="lower left", fontsize=7.4)
 
 # Panel (b): Seed sensitivity (seed 7 vs boundary-hit seed 42), full-pipeline quantile band & NNLS
 ax = axes[1]
-opcr.panel_label(ax, "b")
-ax.axhline(0.0, color=opcr.GREY_LIGHT, lw=0.8)
-ax.axvspan(lam_lo, lam_hi, color=opcr.OKABE_ITO["green"], alpha=0.10, lw=0, label="Davies–Anderssen window")
-ax.fill_between(lam_grid, q16, q84, color=opcr.OKABE_ITO["blue"], alpha=0.20, lw=0, label="Full-GCV 16–84% band")
-ax.semilogx(lam_grid, h_true, "-", color=opcr.INK, lw=2.0, label="True authored bimodal $H$")
-ax.semilogx(lam_grid, sol_7["H"], "--", color=opcr.OKABE_ITO["blue"], lw=1.7, label="Seed 7 unconstrained")
-ax.semilogx(lam_grid, sol_7_nn["H"], "-", color=opcr.OKABE_ITO["green"], lw=1.8, label="Seed 7 nonnegative ($H\\geq 0$)")
-ax.semilogx(lam_grid, np.clip(sol_42["H"], -0.45, 1.55), ":", color=opcr.OKABE_ITO["red"], lw=1.3, label="Seed 42 (GCV boundary hit)")
+cra.panel_label(ax, "b")
+ax.axhline(0.0, color=cra.GREY_LIGHT, lw=0.8)
+ax.axvspan(lam_lo, lam_hi, color=cra.OKABE_ITO["green"], alpha=0.10, lw=0, label="Davies–Anderssen window")
+ax.fill_between(lam_grid, q16, q84, color=cra.OKABE_ITO["blue"], alpha=0.20, lw=0, label="Full-GCV 16–84% band")
+ax.semilogx(lam_grid, h_true, "-", color=cra.INK, lw=2.0, label="True authored bimodal $H$")
+ax.semilogx(lam_grid, sol_7["H"], "--", color=cra.OKABE_ITO["blue"], lw=1.7, label="Seed 7 unconstrained")
+ax.semilogx(lam_grid, sol_7_nn["H"], "-", color=cra.OKABE_ITO["green"], lw=1.8, label="Seed 7 nonnegative ($H\\geq 0$)")
+ax.semilogx(lam_grid, np.clip(sol_42["H"], -0.45, 1.55), ":", color=cra.OKABE_ITO["red"], lw=1.3, label="Seed 42 (GCV boundary hit)")
 ax.set_ylim(-0.35, 1.48)
 ax.set_xlabel(r"Relaxation time $\lambda$ (s)")
 ax.set_ylabel(r"Relaxation spectrum $H(\lambda)$ (Pa)")
@@ -604,14 +604,14 @@ ax.legend(loc="upper left", fontsize=6.8)
 
 # Panel (c): Synthetic moduli forward-generated from Fluid S1 Table 4.1 + 5-mode recovery
 ax = axes[2]
-opcr.panel_label(ax, "c")
-gp_fit, gpp_fit = opcr.maxwell_moduli_discrete(omega_s1, fit_s1["lambda_s"], fit_s1["g_Pa"], eta_s=s1["eta_s_Pa_s"])
-ax.loglog(omega_s1, gp_fit, "-", color=opcr.OKABE_ITO["blue"], lw=1.9, label="5-mode $G'$ regression")
-ax.loglog(omega_s1[::2], gp_s1[::2], "o", ms=4.8, mfc="white", mec=opcr.OKABE_ITO["blue"], mew=1.3, label="Synthetic $G'$ (Table 4.1)")
-ax.loglog(omega_s1, gpp_fit, "--", color=opcr.OKABE_ITO["red"], lw=1.9, label="5-mode $G''$ regression")
-ax.loglog(omega_s1[::2], gpp_s1[::2], "s", ms=4.6, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.3, label="Synthetic $G''$ (Table 4.1)")
-opcr.slope_triangle(ax, 0.07, 0.045, 0.45, 2.0, label="$\\omega^2$", color=opcr.OKABE_ITO["blue"])
-opcr.slope_triangle(ax, 0.06, 4.8, 0.42, 1.0, label="$\\omega^1$", color=opcr.OKABE_ITO["red"])
+cra.panel_label(ax, "c")
+gp_fit, gpp_fit = cra.maxwell_moduli_discrete(omega_s1, fit_s1["lambda_s"], fit_s1["g_Pa"], eta_s=s1["eta_s_Pa_s"])
+ax.loglog(omega_s1, gp_fit, "-", color=cra.OKABE_ITO["blue"], lw=1.9, label="5-mode $G'$ regression")
+ax.loglog(omega_s1[::2], gp_s1[::2], "o", ms=4.8, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.3, label="Synthetic $G'$ (Table 4.1)")
+ax.loglog(omega_s1, gpp_fit, "--", color=cra.OKABE_ITO["red"], lw=1.9, label="5-mode $G''$ regression")
+ax.loglog(omega_s1[::2], gpp_s1[::2], "s", ms=4.6, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.3, label="Synthetic $G''$ (Table 4.1)")
+cra.slope_triangle(ax, 0.07, 0.045, 0.45, 2.0, label="$\\omega^2$", color=cra.OKABE_ITO["blue"])
+cra.slope_triangle(ax, 0.06, 4.8, 0.42, 1.0, label="$\\omega^1$", color=cra.OKABE_ITO["red"])
 ax.set_xlabel(r"Angular frequency $\omega$ (rad/s)")
 ax.set_ylabel("Dynamic moduli $G', G''$ (Pa)")
 ax.set_title("Fluid S1 synthetic recovery (Table 4.1)")
@@ -623,8 +623,8 @@ plt.show()""",
             (
                 "md",
                 r"""### How to Read Figure 2
-- **Panel (a) — Exponential SVD Decay & Generalized $L_2$-Tikhonov Filtering:** Singular values $\sigma_j/\sigma_1$ decay across 16 decades by mode $j \approx 35$, while the influence-matrix eigenvalues $f_j(\alpha_7)$ attenuate high-roughness modes below the $1\%$ noise floor.
-- **Panel (b) — Why One Seed Is Never Enough & Why $H \ge 0$ Matters:** While seed 7 unconstrained (dashed blue) gives $7.28\%$ error inside the Davies–Anderssen window, it dips slightly negative ($\min H \approx -0.052\text{ Pa}$), and across 100 full-pipeline GCV realizations the median error is $12.65\%$ with occasional GCV boundary failures such as **seed 42** (dotted red, clipped to panel bounds). Active-set nonnegative Tikhonov (`nonnegative=True`, solid green) eliminates negative lobes completely.
+- **Panel (a) — Exponential SVD Decay & Generalized $L_2$-Tikhonov Filtering:** Singular values $\sigma_j/\sigma_1$ decay across 16 decades by mode $j \approx 35$, while the influence-matrix eigenvalues $f_j(\alpha_7)$ attenuate high-roughness modes below the 1% noise floor.
+- **Panel (b) — Why One Seed Is Never Enough & Why $H \ge 0$ Matters:** While seed 7 unconstrained (dashed blue) gives 7.28% error inside the Davies–Anderssen window, it dips slightly negative ($\min H \approx -0.052\text{ Pa}$), and across 100 full-pipeline GCV realizations the median error is 12.65% with occasional GCV boundary failures such as **seed 42** (dotted red, clipped to panel bounds). Active-set nonnegative Tikhonov (`nonnegative=True`, solid green) eliminates negative lobes completely.
 - **Panel (c) — Fixed-Order Synthetic 5-Mode Fluid S1 Recovery:** Open markers are forward-generated from the published **Table 4.1** 5-mode spectrum, and lines show the 5-mode log-space nonlinear regression fit (demonstrating fixed-order parameter identifiability on this 5-decade grid; experimental mode-count selection with unknown $M$ is a separate inference step).""",
             ),
             (
@@ -646,9 +646,9 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Makrolon Polycarbonate Time–Temperature Master Curve (Owens & Phillips p. 81):** Using `opcr.makrolon_arrhenius_carreau` and `opcr.MAKROLON_PARAMS`, verify to $< 10^{-12}$ that plotting $\eta(\dot{\gamma}, T) / \eta_0(T)$ against $\eta_0(T)\dot{\gamma}$ collapses $T = 260, 280, 300^\circ\text{C}$ onto $[1 + (K\eta_0\dot{\gamma})^n]^{-1}$.
+1. **Makrolon Polycarbonate Time–Temperature Master Curve (Owens & Phillips p. 81):** Using `cra.makrolon_arrhenius_carreau` and `cra.MAKROLON_PARAMS`, verify to $< 10^{-12}$ that plotting $\eta(\dot{\gamma}, T) / \eta_0(T)$ against $\eta_0(T)\dot{\gamma}$ collapses $T = 260, 280, 300^\circ\text{C}$ onto $[1 + (K\eta_0\dot{\gamma})^n]^{-1}$.
 2. **Comparing Owens & Phillips Eq. (4.40) vs. Authored Asymmetric Spectrum & Nonuniform Grids:** Verify `fredholm_design_matrix` on a **nonuniform** log-time grid against a fine 500-node uniform grid on `honerkamp_weese_bimodal_spectrum(..., variant="book_eq_4_40")` (Honerkamp & Weese, 1989), and confirm `nonnegative=True` eliminates negative nodes on noisy inversions.
-3. **Noisy 5-Mode Fluid S1 Identifiability Across 20 Realizations:** Perturb the forward-generated Fluid S1 moduli (`FLUID_S1_TABLE_4_1`) with 20 realizations of $1\%$ multiplicative Gaussian noise and verify that 5-mode log-space regression maintains median worst-mode parameter error below $3\%$.
+3. **Noisy 5-Mode Fluid S1 Identifiability Across 20 Realizations:** Perturb the forward-generated Fluid S1 moduli (`FLUID_S1_TABLE_4_1`) with 20 realizations of 1% multiplicative Gaussian noise and verify that 5-mode log-space regression maintains median worst-mode parameter error below 3%.
 
 ---
 **Previous:** [Chapter 1 — Viscoelastic PDEs & Change of Type](01_pde_change_of_type_characteristics.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 2 Solutions](../../solutions/part1_pde_spectrum/02_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 3 — Mixed FEM, LBB Stability & Marchal–Crochet Subelements](../part2_fem_sem_solvers/03_mixed_fem_lbb_marchal_crochet.ipynb)""",
@@ -677,30 +677,30 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 gdot = np.geomspace(1e-1, 1e4, 60)
-p = opcr.MAKROLON_PARAMS
+p = cra.MAKROLON_PARAMS
 curves = []
 for T_C in [260.0, 280.0, 300.0]:
     T_K = T_C + 273.15
     eta0 = p["A_Pa_s"] * np.exp(p["B_K"] / T_K)
-    eta = opcr.makrolon_arrhenius_carreau(gdot, T_K)
+    eta = cra.makrolon_arrhenius_carreau(gdot, T_K)
     reduced_x = eta0 * gdot
     reduced_y = eta / eta0
     exact_master = 1.0 / (1.0 + (p["K_inv_Pa"] * reduced_x) ** p["n"])
     assert np.allclose(reduced_y, exact_master, rtol=1e-12)
     curves.append((T_C, eta0))
 
-print("Makrolon zero-shear viscosities eta_0(T) [Pa s]:", [(T, round(e0, 1)) for T, e0 in curves])""",
+print("Makrolon zero-shear viscosities eta_0(T) [Pa s]:", [(float(T), round(float(e0), 1)) for T, e0 in curves])""",
             ),
             (
                 "md",
@@ -719,14 +719,14 @@ lam_nonunif = np.unique(np.concatenate([
     np.geomspace(2e1, 1e3, 25),
 ]))
 
-K_f, _ = opcr.fredholm_design_matrix(omega, lam_fine)
-K_nu, _ = opcr.fredholm_design_matrix(omega, lam_nonunif)
-d_f = K_f @ opcr.honerkamp_weese_bimodal_spectrum(lam_fine, variant="book_eq_4_40")
-d_nu = K_nu @ opcr.honerkamp_weese_bimodal_spectrum(lam_nonunif, variant="book_eq_4_40")
+K_f, _ = cra.fredholm_design_matrix(omega, lam_fine)
+K_nu, _ = cra.fredholm_design_matrix(omega, lam_nonunif)
+d_f = K_f @ cra.honerkamp_weese_bimodal_spectrum(lam_fine, variant="book_eq_4_40")
+d_nu = K_nu @ cra.honerkamp_weese_bimodal_spectrum(lam_nonunif, variant="book_eq_4_40")
 quad_rel_diff = float(np.linalg.norm(d_nu - d_f) / np.linalg.norm(d_f))
 
 d_noisy = d_f * (1.0 + 0.01 * np.random.default_rng(42).standard_normal(d_f.shape))
-sol_nn = opcr.tikhonov_svd_spectrum(K_nu, d_noisy, reg_param=1e-2, order=2, nonnegative=True)
+sol_nn = cra.tikhonov_svd_spectrum(K_nu, d_noisy, reg_param=1e-2, order=2, nonnegative=True)
 print(f"Nonuniform vs 601-node fine quadrature diff on Eq. 4.40: {100*quad_rel_diff:.4f}%")
 print(f"Nonnegative Tikhonov negative_count = {sol_nn['negative_count']}, min(H) = {sol_nn['min_H']:.4e}")
 assert quad_rel_diff < 1e-3 and sol_nn["negative_count"] == 0""",
@@ -736,13 +736,13 @@ assert quad_rel_diff < 1e-3 and sol_nn["negative_count"] == 0""",
                 r"""## Exercise 3 — Noisy 5-Mode Fluid S1 Identifiability Across 20 Realizations
 
 ### Mathematical Strategy
-For the fixed-order 5-mode synthetic problem on $\omega \in [0.05, 5000]\text{ rad/s}$, all five modes of Table 4.1 lie near or inside the sampled frequency band, keeping median worst-mode relative error well below $3\%$ under $1\%$ noise.""",
+For the fixed-order 5-mode synthetic problem on $\omega \in [0.05, 5000]\text{ rad/s}$, all five modes of Table 4.1 lie near or inside the sampled frequency band, keeping median worst-mode relative error well below 3% under 1% noise.""",
             ),
             (
                 "code",
-                r"""s1 = opcr.FLUID_S1_TABLE_4_1
+                r"""s1 = cra.FLUID_S1_TABLE_4_1
 omega_s1 = np.geomspace(0.05, 5000.0, 45)
-gp0, gpp0 = opcr.maxwell_moduli_discrete(omega_s1, s1["lambda_s"], s1["g_Pa"])
+gp0, gpp0 = cra.maxwell_moduli_discrete(omega_s1, s1["lambda_s"], s1["g_Pa"])
 lam_ref = np.sort(s1["lambda_s"])
 g_ref = s1["g_Pa"][np.argsort(s1["lambda_s"])]
 
@@ -751,7 +751,7 @@ for seed in range(20):
     rng = np.random.default_rng(100 + seed)
     gp_n = gp0 * (1.0 + 0.01 * rng.standard_normal(len(omega_s1)))
     gpp_n = gpp0 * (1.0 + 0.01 * rng.standard_normal(len(omega_s1)))
-    fit = opcr.fit_discrete_maxwell_modes(omega_s1, gp_n, gpp_n, n_modes=5)
+    fit = cra.fit_discrete_maxwell_modes(omega_s1, gp_n, gpp_n, n_modes=5)
     max_lam_errs.append(float(np.max(np.abs(fit["lambda_s"] - lam_ref) / lam_ref)))
     max_g_errs.append(float(np.max(np.abs(fit["g_Pa"] - g_ref) / g_ref)))
 

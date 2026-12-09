@@ -82,23 +82,23 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 # 1. 1D convection-diffusion at Pe = 50 on N = 10 linear elements (Pe_h = 2.5 > 1)
-x_cd, u_gal = opcr.solve_convection_diffusion_1d(10, pe_global=50.0, scheme="galerkin")
-_, u_su = opcr.solve_convection_diffusion_1d(10, pe_global=50.0, scheme="su")
-_, u_supg = opcr.solve_convection_diffusion_1d(10, pe_global=50.0, scheme="supg")
-u_ex = opcr.exact_convection_diffusion_1d(x_cd, pe_global=50.0)
+x_cd, u_gal = cra.solve_convection_diffusion_1d(10, pe_global=50.0, scheme="galerkin")
+_, u_su = cra.solve_convection_diffusion_1d(10, pe_global=50.0, scheme="su")
+_, u_supg = cra.solve_convection_diffusion_1d(10, pe_global=50.0, scheme="supg")
+u_ex = cra.exact_convection_diffusion_1d(x_cd, pe_global=50.0)
 
 err_supg = float(np.max(np.abs(u_supg - u_ex)))
 print("Pe = 50, Pe_h = 2.5 (> 1):")
@@ -109,8 +109,8 @@ assert u_gal.min() < -0.05 and err_supg < 1e-12
 
 # 2. 2D Discrete LBB inf-sup constant beta_h and spurious pressure nullity across mesh refinement
 meshes = [2, 3, 4, 5]
-q1_info = [opcr.compute_discrete_inf_sup_constant(m, m, vel_order=1) for m in meshes]
-q2_info = [opcr.compute_discrete_inf_sup_constant(m, m, vel_order=2) for m in meshes]
+q1_info = [cra.compute_discrete_inf_sup_constant(m, m, vel_order=1) for m in meshes]
+q2_info = [cra.compute_discrete_inf_sup_constant(m, m, vel_order=2) for m in meshes]
 beta_q1 = [r["beta_h"] for r in q1_info]
 beta_q2 = [r["beta_h"] for r in q2_info]
 for m, r1, r2 in zip(meshes, q1_info, q2_info):
@@ -130,7 +130,7 @@ We evaluate scalar bilinear interpolation error on $n_{\text{sub}} \times n_{\te
                 "code",
                 r"""stress_fn = lambda x, y: np.exp(1.5 * x) * np.cos(y)
 sub_counts = [1, 2, 4, 8]
-mc_errs = [float(opcr.subelement_bilinear_interpolation_error(stress_fn, n_sub=s)["rel_l2_error"]) for s in sub_counts]
+mc_errs = [float(cra.subelement_bilinear_interpolation_error(stress_fn, n_sub=s)["rel_l2_error"]) for s in sub_counts]
 for s, e in zip(sub_counts, mc_errs):
     print(f"  {s}x{s} subcells ({(s+1)**2:2d} nodes): relative L2 bilinear interpolation error = {e:.5f}")
 assert mc_errs[2] < mc_errs[0] / 8.0
@@ -141,24 +141,24 @@ spurious_dim_4x4 = q1_info[2]["spurious_nullity"]
 fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.1))
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
+cra.panel_label(ax, "a")
 x_fine = np.linspace(0, 1, 250)
-ax.axvspan(1.0 - 2.0 / 50.0, 1.0, color=opcr.OKABE_ITO["cyan"], alpha=0.18, lw=0, label=r"Layer $2\delta = 2/Pe$")
-ax.axhline(0.0, color=opcr.GREY_LIGHT, lw=0.8)
-ax.plot(x_fine, opcr.exact_convection_diffusion_1d(x_fine, 50.0), "-", color=opcr.INK, lw=2.0, label="Exact solution")
-ax.plot(x_cd, u_gal, "o--", color=opcr.OKABE_ITO["red"], ms=4.2, lw=1.3, label="Galerkin ($Pe_h=2.5$)")
-ax.plot(x_cd, u_su, "s:", color=opcr.OKABE_ITO["orange"], ms=4.0, lw=1.4, label=r"Full SU ($\alpha=1$)")
-ax.plot(x_cd, u_supg, "^", ms=5.8, mfc="white", mec=opcr.OKABE_ITO["blue"], mew=1.4, zorder=5, label="Optimal SUPG (nodal)")
+ax.axvspan(1.0 - 2.0 / 50.0, 1.0, color=cra.OKABE_ITO["cyan"], alpha=0.18, lw=0, label=r"Layer $2\delta = 2/Pe$")
+ax.axhline(0.0, color=cra.GREY_LIGHT, lw=0.8)
+ax.plot(x_fine, cra.exact_convection_diffusion_1d(x_fine, 50.0), "-", color=cra.INK, lw=2.0, label="Exact solution")
+ax.plot(x_cd, u_gal, "o--", color=cra.OKABE_ITO["red"], ms=4.2, lw=1.3, label="Galerkin ($Pe_h=2.5$)")
+ax.plot(x_cd, u_su, "s:", color=cra.OKABE_ITO["orange"], ms=4.0, lw=1.4, label=r"Full SU ($\alpha=1$)")
+ax.plot(x_cd, u_supg, "^", ms=5.8, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.4, zorder=5, label="Optimal SUPG (nodal)")
 ax.set_xlabel("Channel coordinate $x / L$ (-)")
 ax.set_ylabel("Dimensionless scalar $u(x)$ (-)")
 ax.set_title("1D Péclet boundary layer ($Pe=50$)")
 ax.legend(loc="upper left", fontsize=7.6)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
-ax.axhline(0.0, color=opcr.GREY_LIGHT, lw=0.8)
-ax.plot(meshes, beta_q2, "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="$Q_2$–$Q_1$ (0 spurious)")
-ax.plot(meshes, beta_q1, "s--", color=opcr.OKABE_ITO["red"], lw=1.6, ms=4.8, label="$Q_1$–$Q_1$ (unstable)")
+cra.panel_label(ax, "b")
+ax.axhline(0.0, color=cra.GREY_LIGHT, lw=0.8)
+ax.plot(meshes, beta_q2, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="$Q_2$–$Q_1$ (0 spurious)")
+ax.plot(meshes, beta_q1, "s--", color=cra.OKABE_ITO["red"], lw=1.6, ms=4.8, label="$Q_1$–$Q_1$ (unstable)")
 ax.set_xticks(meshes)
 ax.set_xlabel("Elements per side $n$ (-)")
 ax.set_ylabel(r"Discrete inf-sup constant $\beta_h$ (-)")
@@ -176,12 +176,12 @@ for sp in ("top", "right", "bottom", "left"):
 ax_in.set_title(f"Explicit $(-1)^{{i+j}}$ ({spurious_dim_4x4}D nullity)", fontsize=7.0, pad=3.0)
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
-ax.loglog(sub_counts, mc_errs, "o-", color=opcr.OKABE_ITO["green"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label=r"$n_{\mathrm{sub}}\times n_{\mathrm{sub}}$ $Q_1$ interpolation")
-ax.plot([4], [mc_errs[2]], "D", color=opcr.OKABE_ITO["red"], ms=6.0, zorder=5, label=r"$4\times 4$ subcell grid")
-opcr.slope_triangle(ax, 2.0, mc_errs[1] * 0.65, 0.36, -2.0, label="$-2$", color=opcr.GREY_DARK)
+cra.panel_label(ax, "c")
+ax.loglog(sub_counts, mc_errs, "o-", color=cra.OKABE_ITO["green"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label=r"$n_{\mathrm{sub}}\times n_{\mathrm{sub}}$ $Q_1$ interpolation")
+ax.plot([4], [mc_errs[2]], "D", color=cra.OKABE_ITO["red"], ms=6.0, zorder=5, label=r"$4\times 4$ subcell grid")
+cra.slope_triangle(ax, 2.0, mc_errs[1] * 0.65, 0.36, -2.0, label="$-2$", color=cra.GREY_DARK)
 ax.set_xticks(sub_counts)
-opcr.plain_log_ticks(ax.xaxis)
+cra.plain_log_ticks(ax.xaxis)
 ax.set_xlabel(r"Subcells per parent side $n_{\mathrm{sub}}$ (-)")
 ax.set_ylabel("Relative $L_2$ interpolation error (-)")
 ax.set_title(r"$4\times 4$ subcell $Q_1$ interpolation")
@@ -247,18 +247,18 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-r_q1 = opcr.compute_discrete_inf_sup_constant(4, 4, vel_order=1)
-r_q2 = opcr.compute_discrete_inf_sup_constant(4, 4, vel_order=2)
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+r_q1 = cra.compute_discrete_inf_sup_constant(4, 4, vel_order=1)
+r_q2 = cra.compute_discrete_inf_sup_constant(4, 4, vel_order=2)
 
 print(f"4x4 Q1-Q1: total nullspace = {r_q1['nullspace_dim_total']} (spurious = {r_q1['spurious_nullity']}), ||B^T p_cb||_2 = {r_q1['checkerboard_bt_norm']:.2e}")
 print(f"4x4 Q2-Q1: total nullspace = {r_q2['nullspace_dim_total']} (spurious = {r_q2['spurious_nullity']}), beta_h = {r_q2['beta_h']:.4f}")
@@ -275,7 +275,7 @@ With $h = 0.1$, $Pe_h = 0.05\,Pe$ crosses $1$ at $Pe = 20.0$, switching $r_2 = (
             (
                 "code",
                 r"""pes = np.linspace(10.0, 40.0, 31)
-undershoot = [opcr.solve_convection_diffusion_1d(10, float(pe), "galerkin")[1].min() < -1e-12 for pe in pes]
+undershoot = [cra.solve_convection_diffusion_1d(10, float(pe), "galerkin")[1].min() < -1e-12 for pe in pes]
 first_pe = float(pes[undershoot.index(True)])
 print(f"First negative nodal undershoot detected at Pe = {first_pe:.1f} (theoretical threshold Pe = 20.0)")
 assert abs(first_pe - 21.0) <= 1.5""",
@@ -290,8 +290,8 @@ Halving $h_{\text{sub}}$ from $8\times 8 \to 16\times 16$ reduces smooth $Q_1$ i
             (
                 "code",
                 r"""f = lambda x, y: np.exp(1.5 * x) * np.cos(y)
-e8 = float(opcr.subelement_bilinear_interpolation_error(f, 8)["rel_l2_error"])
-e16 = float(opcr.subelement_bilinear_interpolation_error(f, 16)["rel_l2_error"])
+e8 = float(cra.subelement_bilinear_interpolation_error(f, 8)["rel_l2_error"])
+e16 = float(cra.subelement_bilinear_interpolation_error(f, 16)["rel_l2_error"])
 slope = float(np.log2(e8 / e16))
 print(f"e(8x8) = {e8:.6f}, e(16x16) = {e16:.6f} -> observed order = {slope:.4f}")
 assert 1.95 < slope < 2.05""",
@@ -364,17 +364,17 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 de = 2.0
 n_list = [10, 20, 40, 80]
@@ -383,10 +383,10 @@ errs_field_l2 = {s: [] for s in ["galerkin", "su", "supg", "dg"]}
 
 for n in n_list:
     for s in errs_sampled:
-        x, tau_h = opcr.solve_hyperbolic_stress_1d(n, de=de, scheme=s)
-        tau_ex = opcr.exact_hyperbolic_stress_1d(x, de=de)
+        x, tau_h = cra.solve_hyperbolic_stress_1d(n, de=de, scheme=s)
+        tau_ex = cra.exact_hyperbolic_stress_1d(x, de=de)
         errs_sampled[s].append(float(np.linalg.norm(tau_h - tau_ex) / np.sqrt(len(x))))
-        errs_field_l2[s].append(opcr.hyperbolic_stress_continuous_l2_error(n, de=de, scheme=s))
+        errs_field_l2[s].append(cra.hyperbolic_stress_continuous_l2_error(n, de=de, scheme=s))
 
 for s in ("su", "supg", "dg"):
     obs = "cell-center RMS" if s == "dg" else "nodal RMS"
@@ -408,55 +408,55 @@ Panel (a) shows a steep inflow layer ($De = 0.04, N = 14$), Panel (b) plots both
             (
                 "code",
                 r"""de_sweep = np.linspace(0.0, 2.5, 25)
-conds = opcr.eeme_vs_devss_condition_numbers(de_sweep, beta=0.0, n_elem=16)
+conds = cra.eeme_vs_devss_condition_numbers(de_sweep, beta=0.0, n_elem=16)
 assert conds["cond_devss"][-1] < conds["cond_naive"][-1] / 5.0
 assert conds["cond_eeme"][-1] < conds["cond_naive"][-1] / 5.0
 
 de_layer = 0.04
 x_f = np.linspace(0.0, 1.0, 300)
-x_gal_l, t_gal_l = opcr.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="galerkin")
-x_su_l, t_su_l = opcr.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="su")
-x_sp_l, t_sp_l = opcr.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="supg")
-x_dg_l, t_dg_l = opcr.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="dg")
+x_gal_l, t_gal_l = cra.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="galerkin")
+x_su_l, t_su_l = cra.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="su")
+x_sp_l, t_sp_l = cra.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="supg")
+x_dg_l, t_dg_l = cra.solve_hyperbolic_stress_1d(14, de=de_layer, scheme="dg")
 
 fig, axes = plt.subplots(1, 3, figsize=(13.9, 4.1))
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
-ax.axvspan(0.0, 2.0 * de_layer, color=opcr.OKABE_ITO["cyan"], alpha=0.16, lw=0, label=r"Relaxation zone $2\,De$")
-ax.plot(x_f, opcr.exact_hyperbolic_stress_1d(x_f, de=de_layer), "-", color=opcr.INK, lw=2.0, label="Exact $\\tau(x)$")
-ax.plot(x_gal_l, t_gal_l, "x:", color=opcr.OKABE_ITO["red"], ms=4.5, lw=1.2, label="Galerkin (nodal)")
-ax.plot(x_su_l, t_su_l, "s--", color=opcr.OKABE_ITO["orange"], ms=3.8, lw=1.3, label="Inconsistent SU (nodal)")
-ax.plot(x_sp_l, t_sp_l, "o", ms=4.8, mfc="white", mec=opcr.OKABE_ITO["blue"], mew=1.3, label="Consistent SUPG (nodal)")
-ax.plot(x_dg_l, t_dg_l, "^", ms=4.8, color=opcr.OKABE_ITO["green"], label="Lesaint–Raviart DG (midpt)")
+cra.panel_label(ax, "a")
+ax.axvspan(0.0, 2.0 * de_layer, color=cra.OKABE_ITO["cyan"], alpha=0.16, lw=0, label=r"Relaxation zone $2\,De$")
+ax.plot(x_f, cra.exact_hyperbolic_stress_1d(x_f, de=de_layer), "-", color=cra.INK, lw=2.0, label="Exact $\\tau(x)$")
+ax.plot(x_gal_l, t_gal_l, "x:", color=cra.OKABE_ITO["red"], ms=4.5, lw=1.2, label="Galerkin (nodal)")
+ax.plot(x_su_l, t_su_l, "s--", color=cra.OKABE_ITO["orange"], ms=3.8, lw=1.3, label="Inconsistent SU (nodal)")
+ax.plot(x_sp_l, t_sp_l, "o", ms=4.8, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.3, label="Consistent SUPG (nodal)")
+ax.plot(x_dg_l, t_dg_l, "^", ms=4.8, color=cra.OKABE_ITO["green"], label="Lesaint–Raviart DG (midpt)")
 ax.set_xlabel("Streamline coordinate $x / L$ (-)")
 ax.set_ylabel(r"Extra-stress $\tau(x) / \tau_0$ (-)")
 ax.set_title("Inflow stress layer ($De=0.04, N=14$)")
 ax.legend(loc="upper right", fontsize=7.0)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
+cra.panel_label(ax, "b")
 h_vals = 1.0 / np.array(n_list, dtype=float)
-ax.loglog(h_vals, errs_sampled["su"], "s--", color=opcr.OKABE_ITO["orange"], lw=1.7, ms=4.6, label="SU (nodal RMS, $O(h)$)")
-ax.loglog(h_vals, errs_sampled["supg"], "o-", color=opcr.OKABE_ITO["blue"], lw=1.9, mfc="white", mew=1.3, ms=5.2, label="SUPG (nodal RMS, $O(h^2)$)")
-ax.loglog(h_vals, errs_sampled["dg"], "^-", color=opcr.OKABE_ITO["green"], lw=1.9, ms=5.0, label="DG (cell-center RMS, $O(h^2)$)")
-ax.loglog(h_vals, errs_field_l2["dg"], ":", color=opcr.INK, lw=1.5, label="DG (continuous $L_2(0,1)$)")
-opcr.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=opcr.OKABE_ITO["orange"])
-opcr.slope_triangle(ax, 0.025, 2.8e-5, 0.30, 2.0, label="$O(h^2)$", color=opcr.OKABE_ITO["green"])
+ax.loglog(h_vals, errs_sampled["su"], "s--", color=cra.OKABE_ITO["orange"], lw=1.7, ms=4.6, label="SU (nodal RMS, $O(h)$)")
+ax.loglog(h_vals, errs_sampled["supg"], "o-", color=cra.OKABE_ITO["blue"], lw=1.9, mfc="white", mew=1.3, ms=5.2, label="SUPG (nodal RMS, $O(h^2)$)")
+ax.loglog(h_vals, errs_sampled["dg"], "^-", color=cra.OKABE_ITO["green"], lw=1.9, ms=5.0, label="DG (cell-center RMS, $O(h^2)$)")
+ax.loglog(h_vals, errs_field_l2["dg"], ":", color=cra.INK, lw=1.5, label="DG (continuous $L_2(0,1)$)")
+cra.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=cra.OKABE_ITO["orange"])
+cra.slope_triangle(ax, 0.025, 2.8e-5, 0.30, 2.0, label="$O(h^2)$", color=cra.OKABE_ITO["green"])
 ax.set_xticks([0.0125, 0.025, 0.05, 0.1])
-opcr.plain_log_ticks(ax.xaxis)
+cra.plain_log_ticks(ax.xaxis)
 ax.set_xlabel("Element size $h / L$ (-)")
 ax.set_ylabel("Stress error norm (-)")
 ax.set_title("1D scalar convergence ($De = 2$)")
 ax.legend(loc="lower right", fontsize=6.9)
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
-ax.axhspan(80.0, 140.0, color=opcr.OKABE_ITO["green"], alpha=0.12, lw=0, label="1D Laplacian baseline")
-ax.semilogy(de_sweep, conds["cond_naive"], "--", color=opcr.OKABE_ITO["red"], lw=1.8, label=r"Model proxy ($N=16$, even)")
-ax.semilogy(de_sweep, conds["cond_naive_adjacent_parity"], ":", color=opcr.OKABE_ITO["purple"], lw=1.6, label=r"Model proxy ($N=17$, odd)")
-ax.semilogy(de_sweep, conds["cond_devss"], "-", color=opcr.OKABE_ITO["blue"], lw=2.0, label="DEVSS model proxy")
-ax.semilogy(de_sweep, conds["cond_eeme"], "-.", color=opcr.OKABE_ITO["green"], lw=1.9, label="EEME model proxy")
+cra.panel_label(ax, "c")
+ax.axhspan(80.0, 140.0, color=cra.OKABE_ITO["green"], alpha=0.12, lw=0, label="1D Laplacian baseline")
+ax.semilogy(de_sweep, conds["cond_naive"], "--", color=cra.OKABE_ITO["red"], lw=1.8, label=r"Model proxy ($N=16$, even)")
+ax.semilogy(de_sweep, conds["cond_naive_adjacent_parity"], ":", color=cra.OKABE_ITO["purple"], lw=1.6, label=r"Model proxy ($N=17$, odd)")
+ax.semilogy(de_sweep, conds["cond_devss"], "-", color=cra.OKABE_ITO["blue"], lw=2.0, label="DEVSS model proxy")
+ax.semilogy(de_sweep, conds["cond_eeme"], "-.", color=cra.OKABE_ITO["green"], lw=1.9, label="EEME model proxy")
 ax.set_xlabel("Deborah number $De$ (-)")
 ax.set_ylabel(r"Model condition number $\kappa(\mathbf{A})$ (-)")
 ax.set_title(r"1D model operator proxy ($\beta = 0$)")
@@ -490,7 +490,7 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Common Continuous $L_2(0,1)$ Field-Norm Comparison Across All Four Schemes:** Evaluate `opcr.hyperbolic_stress_continuous_l2_error(N, de=2.0, scheme=s)` for $s \in \{\text{galerkin}, \text{su}, \text{supg}, \text{dg}\}$ at $N = 40$ and $80$, verifying $O(h^1)$ for SU vs. $O(h^2)$ for SUPG and DG in the identical continuous norm, and confirm that an invalid scheme name raises `ValueError`.
+1. **Common Continuous $L_2(0,1)$ Field-Norm Comparison Across All Four Schemes:** Evaluate `cra.hyperbolic_stress_continuous_l2_error(N, de=2.0, scheme=s)` for $s \in \{\text{galerkin}, \text{su}, \text{supg}, \text{dg}\}$ at $N = 40$ and $80$, verifying $O(h^1)$ for SU vs. $O(h^2)$ for SUPG and DG in the identical continuous norm, and confirm that an invalid scheme name raises `ValueError`.
 2. **Inflow Layer Accuracy at Small Deborah Number ($De = 0.05$):** Compare continuous $L_2(0,1)$ errors of SU, SUPG, and DG at $De = 0.05, N = 20$.
 3. **Solvent Viscosity ($\beta > 0$) Regularization in the 1D Model Operator Proxy:** Sweep $\beta \in \{0.0, 0.1, 0.59\}$ in `eeme_vs_devss_condition_numbers` at $De = 1.0$ and verify how $\beta > 0$ removes the $N = 16$ parity spike.
 
@@ -521,20 +521,20 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 orders_cont = {}
 for s in ("su", "supg", "dg"):
-    e40 = opcr.hyperbolic_stress_continuous_l2_error(40, de=2.0, scheme=s)
-    e80 = opcr.hyperbolic_stress_continuous_l2_error(80, de=2.0, scheme=s)
+    e40 = cra.hyperbolic_stress_continuous_l2_error(40, de=2.0, scheme=s)
+    e80 = cra.hyperbolic_stress_continuous_l2_error(80, de=2.0, scheme=s)
     orders_cont[s] = float(np.log2(e40 / e80))
     print(f"{s.upper():6s} continuous L2(0,1): e40 = {e40:.3e}, e80 = {e80:.3e}, order = {orders_cont[s]:.3f}")
 
@@ -542,7 +542,7 @@ assert orders_cont["su"] < 1.15 and orders_cont["supg"] > 1.95 and orders_cont["
 
 bad_rejected = False
 try:
-    opcr.solve_hyperbolic_stress_1d(20, de=1.0, scheme="invalid_scheme")
+    cra.solve_hyperbolic_stress_1d(20, de=1.0, scheme="invalid_scheme")
 except ValueError:
     bad_rejected = True
 assert bad_rejected""",
@@ -555,9 +555,9 @@ assert bad_rejected""",
 At $De = 0.05, N = 20$ ($h = 0.05 = De$), consistent SUPG and upwind DG both outperform inconsistent SU in continuous $L_2(0,1)$ norm."""),
             (
                 "code",
-                r"""e_su = opcr.hyperbolic_stress_continuous_l2_error(20, de=0.05, scheme="su")
-e_sp = opcr.hyperbolic_stress_continuous_l2_error(20, de=0.05, scheme="supg")
-e_dg = opcr.hyperbolic_stress_continuous_l2_error(20, de=0.05, scheme="dg")
+                r"""e_su = cra.hyperbolic_stress_continuous_l2_error(20, de=0.05, scheme="su")
+e_sp = cra.hyperbolic_stress_continuous_l2_error(20, de=0.05, scheme="supg")
+e_dg = cra.hyperbolic_stress_continuous_l2_error(20, de=0.05, scheme="dg")
 print(f"De=0.05, N=20 continuous L2: SU = {e_su:.4e}, SUPG = {e_sp:.4e}, DG = {e_dg:.4e}")
 assert e_sp < e_su and e_dg < e_su""",
             ),
@@ -571,12 +571,12 @@ When $\beta > 0$, $-\beta\nabla^2$ bounds the smallest singular value away from 
             (
                 "code",
                 r"""for b in [0.0, 0.1, 0.59]:
-    r = opcr.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=b)
+    r = cra.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=b)
     print(f"beta = {b:.2f}: cond_naive(N=16) = {r['cond_naive'][0]:.1f}, cond_naive(N=17) = {r['cond_naive_adjacent_parity'][0]:.1f}")
 
-c0 = float(opcr.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=0.0)["cond_naive"][0])
-c1 = float(opcr.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=0.1)["cond_naive"][0])
-c2 = float(opcr.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=0.59)["cond_naive"][0])
+c0 = float(cra.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=0.0)["cond_naive"][0])
+c1 = float(cra.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=0.1)["cond_naive"][0])
+c2 = float(cra.eeme_vs_devss_condition_numbers(np.array([1.0]), beta=0.59)["cond_naive"][0])
 assert c0 > 2.5 * max(c1, c2)""",
             ),
         ],
@@ -657,29 +657,29 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 # 1. GLL quadrature exactness (degree 14 <= 15) and differentiation matrix D at N = 8
-xi, w, D = opcr.legendre_diff_matrix(8)
+xi, w, D = cra.legendre_diff_matrix(8)
 quad_err = abs(float(np.sum(w * xi**14)) - 2.0 / 15.0)
 deriv_err = float(np.max(np.abs(D @ (xi**5) - 5.0 * xi**4)))
 print(f"GLL N = 8: integral error on xi^14 = {quad_err:.2e}, max derivative error on xi^5 = {deriv_err:.2e}")
 assert quad_err < 1e-14 and deriv_err < 1e-13
 
 # 2. Low-order N = 4 verification: smooth c_upw -> 0+ limit vs distinct strong GLL collocation
-_, tau_pg0, A_pg0, _ = opcr.spectral_petrov_galerkin_1d(4, de=2.0, upwind_coeff=0.0, return_system=True)
-_, tau_pg_eps = opcr.lust_hyperbolic_1d(4, de=2.0, upwind_coeff=1e-12)
-_, tau_col4 = opcr.gll_hyperbolic_collocation_1d(4, de=2.0)
+_, tau_pg0, A_pg0, _ = cra.spectral_petrov_galerkin_1d(4, de=2.0, upwind_coeff=0.0, return_system=True)
+_, tau_pg_eps = cra.lust_hyperbolic_1d(4, de=2.0, upwind_coeff=1e-12)
+_, tau_col4 = cra.gll_hyperbolic_collocation_1d(4, de=2.0)
 jump_zero_stab = float(np.max(np.abs(tau_pg_eps - tau_pg0)))
 diff_gal_vs_colloc = float(np.max(np.abs(tau_pg0 - tau_col4)))
 print(f"N = 4 weak PG c=1e-12 vs weak Galerkin c=0 jump = {jump_zero_stab:.2e} (continuous limit)")
@@ -688,7 +688,7 @@ assert jump_zero_stab < 1e-13 and diff_gal_vs_colloc > 1e-3
 
 # 3. Staggered P_N - P_{N-2} Stokes LBB inf-sup constant beta_N
 for N in [4, 6, 8]:
-    res = opcr.sem_stokes_pn_pn2_inf_sup(N)
+    res = cra.sem_stokes_pn_pn2_inf_sup(N)
     print(f"Staggered P_{N} - P_{N-2} Stokes: interior vel DOFs = {res['A'].shape[0]:3d}, GL pres DOFs = {res['Mp'].shape[0]:2d}, beta_{N} = {res['beta_N']:.4f}")
     assert res["beta_N"] > 0.30""",
             ),
@@ -702,23 +702,23 @@ We now compare **strong GLL collocation**, **exact-quadrature weak Galerkin ($c_
                 r"""orders = np.arange(4, 18, 2)
 colloc_errs, weak_gal_errs, pg_errs = [], [], []
 for N in orders:
-    x_c, t_c = opcr.gll_hyperbolic_collocation_1d(int(N), de=2.0)
-    _, t_wg = opcr.lust_hyperbolic_1d(int(N), de=2.0, upwind_coeff=0.0)
-    _, t_pg = opcr.lust_hyperbolic_1d(int(N), de=2.0, upwind_coeff=0.5)
-    ex = opcr.exact_hyperbolic_stress_1d(x_c, 2.0)
+    x_c, t_c = cra.gll_hyperbolic_collocation_1d(int(N), de=2.0)
+    _, t_wg = cra.lust_hyperbolic_1d(int(N), de=2.0, upwind_coeff=0.0)
+    _, t_pg = cra.lust_hyperbolic_1d(int(N), de=2.0, upwind_coeff=0.5)
+    ex = cra.exact_hyperbolic_stress_1d(x_c, 2.0)
     colloc_errs.append(float(np.max(np.abs(t_c - ex))))
     weak_gal_errs.append(float(np.max(np.abs(t_wg - ex))))
     pg_errs.append(float(np.max(np.abs(t_pg - ex))))
     print(f"  N = {N:2d}: strong GLL colloc = {colloc_errs[-1]:.2e} | weak Galerkin (c=0) = {weak_gal_errs[-1]:.2e} | spectral SUPG (c=0.5) = {pg_errs[-1]:.2e}")
 assert colloc_errs[-1] < 5e-12 and weak_gal_errs[-1] < 5e-12 and pg_errs[-1] < 5e-12
 
-X_gh, Y_gh = opcr.cylinder_channel_curvilinear_patch(n_order=8, radius=1.0, half_height=2.0)
-jac_gh = opcr.gordon_hall_jacobian_2d(X_gh, Y_gh)
+X_gh, Y_gh = cra.cylinder_channel_curvilinear_patch(n_order=8, radius=1.0, half_height=2.0)
+jac_gh = cra.gordon_hall_jacobian_2d(X_gh, Y_gh)
 print(f"Gordon-Hall N=8 signed Jacobian range: [{jac_gh['min_J']:.5f}, {jac_gh['max_J']:.5f}], orientation_preserving = {jac_gh['is_orientation_preserving']}")
 assert jac_gh["is_orientation_preserving"] and jac_gh["min_J"] > 0.39
 J_gh = jac_gh["J"]
 
-xi_v6, _ = opcr.gll_nodes_and_weights(6)
+xi_v6, _ = cra.gll_nodes_and_weights(6)
 xi_p4 = np.polynomial.legendre.leggauss(5)[0]
 XV6, YV6 = np.meshgrid(xi_v6, xi_v6)
 XP4, YP4 = np.meshgrid(xi_p4, xi_p4)
@@ -726,28 +726,28 @@ XP4, YP4 = np.meshgrid(xi_p4, xi_p4)
 fig, axes = plt.subplots(1, 3, figsize=(14.2, 4.1), gridspec_kw={"width_ratios": [1.0, 1.34, 0.92]})
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
-ax.axhline(1e-12, color=opcr.GREY_LIGHT, ls=":", lw=0.9)
-ax.semilogy(orders, colloc_errs, "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="Strong GLL collocation")
-ax.semilogy(orders, weak_gal_errs, "^:", color=opcr.OKABE_ITO["green"], lw=1.6, ms=4.6, label="Weak Galerkin ($c_{\\mathrm{upw}}=0$)")
-ax.semilogy(orders, pg_errs, "s--", color=opcr.OKABE_ITO["red"], lw=1.7, ms=4.4, label="Spectral SUPG ($c_{\\mathrm{upw}}=0.5$)")
+cra.panel_label(ax, "a")
+ax.axhline(1e-12, color=cra.GREY_LIGHT, ls=":", lw=0.9)
+ax.semilogy(orders, colloc_errs, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="Strong GLL collocation")
+ax.semilogy(orders, weak_gal_errs, "^:", color=cra.OKABE_ITO["green"], lw=1.6, ms=4.6, label="Weak Galerkin ($c_{\\mathrm{upw}}=0$)")
+ax.semilogy(orders, pg_errs, "s--", color=cra.OKABE_ITO["red"], lw=1.7, ms=4.4, label="Spectral SUPG ($c_{\\mathrm{upw}}=0.5$)")
 ax.set_xlabel("Polynomial degree $N$ (-)")
 ax.set_ylabel(r"Max nodal stress error $\|\tau_N - \tau_{\mathrm{ex}}\|_\infty$ (-)")
 ax.set_title("Spectral $p$-convergence ($De=2$)")
 ax.legend(loc="upper right", fontsize=7.1)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
-opcr.style_flow_axes(ax)
+cra.panel_label(ax, "b")
+cra.style_flow_axes(ax)
 pcm = ax.pcolormesh(X_gh, Y_gh, J_gh, shading="gouraud", cmap="GnBu", alpha=0.88)
 for i in range(X_gh.shape[0]):
-    ax.plot(X_gh[i, :], Y_gh[i, :], color=opcr.INK, lw=0.65, alpha=0.65)
+    ax.plot(X_gh[i, :], Y_gh[i, :], color=cra.INK, lw=0.65, alpha=0.65)
 for j in range(X_gh.shape[1]):
-    ax.plot(X_gh[:, j], Y_gh[:, j], color=opcr.INK, lw=0.65, alpha=0.65)
-ax.plot(X_gh[:, 0], Y_gh[:, 0], color=opcr.OKABE_ITO["red"], lw=2.4, label="Exact cylinder arc ($R=1$)")
+    ax.plot(X_gh[:, j], Y_gh[:, j], color=cra.INK, lw=0.65, alpha=0.65)
+ax.plot(X_gh[:, 0], Y_gh[:, 0], color=cra.OKABE_ITO["red"], lw=2.4, label="Exact cylinder arc ($R=1$)")
 th_cyl = np.linspace(0.0, 0.5 * np.pi, 80)
 ax.fill(np.append(np.cos(th_cyl), 0.0), np.append(np.sin(th_cyl), 0.0), color="#E6E6E6", zorder=4)
-ax.text(0.36, 0.34, "Solid\ncylinder", ha="center", va="center", fontsize=8.0, color=opcr.GREY_DARK, zorder=5)
+ax.text(0.36, 0.34, "Solid\ncylinder", ha="center", va="center", fontsize=8.0, color=cra.GREY_DARK, zorder=5)
 ax.set_aspect("equal")
 ax.set_xlim(0.0, 4.0)
 ax.set_ylim(0.0, 2.0)
@@ -755,16 +755,16 @@ ax.set_xlabel("Streamwise coordinate $x / R$ (-)")
 ax.set_ylabel("Cross-stream $y / R$ (-)")
 ax.set_title("Gordon–Hall $N=8$ & signed Jacobian")
 ax.legend(loc="upper right", fontsize=7.6)
-opcr.add_field_colorbar(ax, pcm, label="Signed Jacobian $J$ (-)")
+cra.add_field_colorbar(ax, pcm, label="Signed Jacobian $J$ (-)")
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
-opcr.style_flow_axes(ax)
+cra.panel_label(ax, "c")
+cra.style_flow_axes(ax)
 for g in xi_v6:
-    ax.axhline(g, color=opcr.GREY_LIGHT, lw=0.55, zorder=1)
-    ax.axvline(g, color=opcr.GREY_LIGHT, lw=0.55, zorder=1)
-ax.plot(XV6.ravel(), YV6.ravel(), "o", ms=4.2, color=opcr.OKABE_ITO["blue"], zorder=3, label="GLL $\\mathbf{u}$ ($P_6$)")
-ax.plot(XP4.ravel(), YP4.ravel(), "o", ms=5.2, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.3, zorder=4, label="GL $p$ ($P_4$)")
+    ax.axhline(g, color=cra.GREY_LIGHT, lw=0.55, zorder=1)
+    ax.axvline(g, color=cra.GREY_LIGHT, lw=0.55, zorder=1)
+ax.plot(XV6.ravel(), YV6.ravel(), "o", ms=4.2, color=cra.OKABE_ITO["blue"], zorder=3, label="GLL $\\mathbf{u}$ ($P_6$)")
+ax.plot(XP4.ravel(), YP4.ravel(), "o", ms=5.2, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.3, zorder=4, label="GL $p$ ($P_4$)")
 ax.set_aspect("equal")
 ax.set_xlim(-1.12, 1.12)
 ax.set_ylim(-1.12, 1.36)
@@ -832,18 +832,18 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 for N in [6, 12, 18, 26]:
-    xi, _, D = opcr.legendre_diff_matrix(N)
+    xi, _, D = cra.legendre_diff_matrix(N)
     err = float(np.max(np.abs(D @ np.exp(-3.0 * xi**2) - (-6.0 * xi * np.exp(-3.0 * xi**2)))))
     print(f"N = {N:2d}: max nodal derivative error = {err:.3e}")
 
@@ -857,14 +857,14 @@ assert err < 1e-10""",
 Parameterizing $\xi \in [-1, 1]$ outward along $r \in [1, 2]$ and $\eta \in [-1, 1]$ counterclockwise along $\theta \in [0, \pi/2]$ gives exact analytical Jacobian $J = \frac{\Delta r}{2}\frac{\Delta\theta}{2} r = \frac{\pi}{8} r \in [\frac{\pi}{8}, \frac{\pi}{4}] > 0$ (`min_J > 0` without taking magnitudes)."""),
             (
                 "code",
-                r"""xi, _ = opcr.gll_nodes_and_weights(10)
+                r"""xi, _ = cra.gll_nodes_and_weights(10)
 bottom = lambda s: (1.5 + 0.5 * s, np.zeros_like(s, dtype=float))
 top = lambda s: (np.zeros_like(s, dtype=float), 1.5 + 0.5 * s)
 left = lambda t: (np.cos(0.25 * np.pi * (t + 1.0)), np.sin(0.25 * np.pi * (t + 1.0)))
 right = lambda t: (2.0 * np.cos(0.25 * np.pi * (t + 1.0)), 2.0 * np.sin(0.25 * np.pi * (t + 1.0)))
 
-X, Y = opcr.gordon_hall_map(xi, xi, bottom, top, left, right)
-jac = opcr.gordon_hall_jacobian_2d(X, Y)
+X, Y = cra.gordon_hall_map(xi, xi, bottom, top, left, right)
+jac = cra.gordon_hall_jacobian_2d(X, Y)
 area_exact = 0.75 * np.pi
 print(f"Signed min_J = {jac['min_J']:.6f} (>0), spectral area = {jac['area']:.12f}, |err| = {abs(jac['area'] - area_exact):.2e}")
 assert jac["is_orientation_preserving"] and abs(jac["area"] - area_exact) < 1e-8""",
@@ -878,14 +878,14 @@ Using consistent $(N+3)$-point Gauss–Legendre quadrature on both sides of $c_{
             ),
             (
                 "code",
-                r"""_, t0 = opcr.lust_hyperbolic_1d(4, de=2.0, upwind_coeff=0.0)
-jumps = [float(np.max(np.abs(opcr.lust_hyperbolic_1d(4, de=2.0, upwind_coeff=c)[1] - t0))) for c in (1e-4, 1e-8, 1e-12)]
+                r"""_, t0 = cra.lust_hyperbolic_1d(4, de=2.0, upwind_coeff=0.0)
+jumps = [float(np.max(np.abs(cra.lust_hyperbolic_1d(4, de=2.0, upwind_coeff=c)[1] - t0))) for c in (1e-4, 1e-8, 1e-12)]
 print("N=4 zero-stabilization jumps at c = [1e-4, 1e-8, 1e-12]:", [f"{j:.2e}" for j in jumps])
 assert jumps[2] < 1e-13 and jumps[1] < 1e-3 * jumps[0]
 
 for N in range(4, 25):
-    x, t = opcr.lust_hyperbolic_1d(N, de=0.1, upwind_coeff=0.5)
-    err = float(np.max(np.abs(t - opcr.exact_hyperbolic_stress_1d(x, 0.1))))
+    x, t = cra.lust_hyperbolic_1d(N, de=0.1, upwind_coeff=0.5)
+    err = float(np.max(np.abs(t - cra.exact_hyperbolic_stress_1d(x, 0.1))))
     if err < 1e-6:
         print(f"Minimum degree for < 1e-6 at De = 0.1: N = {N} (err = {err:.2e})")
         break
@@ -968,32 +968,32 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
-opcr.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.set_plot_style()
 
 # (1) Scale-invariant Uzawa / Schur-complement PCG across 15 decades of forcing scale + zero load
-sem = opcr.sem_stokes_pn_pn2_inf_sup(6)
+sem = cra.sem_stokes_pn_pn2_inf_sup(6)
 f_base = np.sin(np.arange(sem["A"].shape[0], dtype=float) + 1.0)
 for scale in (1.0, 1e-10, 1e-15, 0.0):
-    pcg_s = opcr.uzawa_schur_pcg(sem["A"], sem["B"], sem["Mp"], scale * f_base)
+    pcg_s = cra.uzawa_schur_pcg(sem["A"], sem["B"], sem["Mp"], scale * f_base)
     print(
         f"Schur-PCG scale={scale:7.0e}: iters={pcg_s['iterations']:2d}, converged={pcg_s['converged']}, "
         f"stop='{pcg_s['stop_reason']}', rel_div={pcg_s['divergence_rel_residual']:.2e}"
     )
     assert pcg_s["converged"] and pcg_s["divergence_rel_residual"] < 1e-10
-assert opcr.uzawa_schur_pcg(sem["A"], sem["B"], sem["Mp"], 1e-15 * f_base)["iterations"] == 17
+assert cra.uzawa_schur_pcg(sem["A"], sem["B"], sem["Mp"], 1e-15 * f_base)["iterations"] == 17
 
 # (2) Single-operator consistency (B1=I, B2=0) AND genuinely noncommuting [B1, B2] != 0 verification
-single_op = opcr.solve_split_linear_ode_theta(np.eye(1), np.zeros((1, 1)), np.zeros(1), np.array([1.0]), dt=0.05, t_end=1.0)
+single_op = cra.solve_split_linear_ode_theta(np.eye(1), np.zeros((1, 1)), np.zeros(1), np.array([1.0]), dt=0.05, t_end=1.0)
 assert single_op["end_error_l2"] < 2e-4
 
 B1_nc = np.array([[1.1, 0.5], [0.0, 2.0]])
@@ -1004,8 +1004,8 @@ dts = np.array([0.1, 0.05, 0.025, 0.0125])
 err_nc = []
 err_ucm = []
 for dt in dts:
-    r_nc = opcr.solve_split_linear_ode_theta(B1_nc, B2_nc, f_nc, y0_nc, dt=float(dt), t_end=1.0)
-    r_ucm = opcr.saramito_theta_ucm_startup(dt=float(dt), t_end=2.0, de=1.0)
+    r_nc = cra.solve_split_linear_ode_theta(B1_nc, B2_nc, f_nc, y0_nc, dt=float(dt), t_end=1.0)
+    r_ucm = cra.saramito_theta_ucm_startup(dt=float(dt), t_end=2.0, de=1.0)
     err_nc.append(float(r_nc["end_error_l2"]))
     err_ucm.append(float(np.max(np.abs(r_ucm["tau_xx"] - r_ucm["exact_xx"]))))
 orders_nc = np.log2(np.array(err_nc[:-1]) / np.array(err_nc[1:]))
@@ -1013,12 +1013,12 @@ print(f"Noncommuting ||[B1, B2]||_F = {r_nc['commutator_fro_norm']:.3f} -> obser
 assert np.all((orders_nc > 1.98) & (orders_nc < 2.03))
 
 # (3) K-BKZ memory quadrature: Lodge limit, signed/zero parity, and high-Wi split vs unsplit Laguerre
-lodge = opcr.kbkz_gauss_laguerre_shear(gamma_dot=2.0, lam=1.5, g0=1.0, alpha_psm=1e9)
-neg = opcr.kbkz_gauss_laguerre_shear(gamma_dot=-2.0, lam=1.5, g0=1.0, alpha_psm=14.38)
-pos = opcr.kbkz_gauss_laguerre_shear(gamma_dot=2.0, lam=1.5, g0=1.0, alpha_psm=14.38)
-zero = opcr.kbkz_gauss_laguerre_shear(gamma_dot=0.0, lam=1.5, g0=1.0, alpha_psm=14.38)
-hi_split = opcr.kbkz_gauss_laguerre_shear(gamma_dot=100.0, lam=1.0, g0=1.0, alpha_psm=14.38, pure_laguerre=False)
-hi_raw32 = opcr.kbkz_gauss_laguerre_shear(gamma_dot=100.0, lam=1.0, g0=1.0, alpha_psm=14.38, pure_laguerre=True)
+lodge = cra.kbkz_gauss_laguerre_shear(gamma_dot=2.0, lam=1.5, g0=1.0, alpha_psm=1e9)
+neg = cra.kbkz_gauss_laguerre_shear(gamma_dot=-2.0, lam=1.5, g0=1.0, alpha_psm=14.38)
+pos = cra.kbkz_gauss_laguerre_shear(gamma_dot=2.0, lam=1.5, g0=1.0, alpha_psm=14.38)
+zero = cra.kbkz_gauss_laguerre_shear(gamma_dot=0.0, lam=1.5, g0=1.0, alpha_psm=14.38)
+hi_split = cra.kbkz_gauss_laguerre_shear(gamma_dot=100.0, lam=1.0, g0=1.0, alpha_psm=14.38, pure_laguerre=False)
+hi_raw32 = cra.kbkz_gauss_laguerre_shear(gamma_dot=100.0, lam=1.0, g0=1.0, alpha_psm=14.38, pure_laguerre=True)
 print(f"Wi=100 PSM viscosity: split quadrature = {hi_split['eta']:.6e} vs unsplit 32-pt Laguerre = {hi_raw32['eta']:.6e} "
       f"(unsplit aliasing = {100*(hi_raw32['eta']-hi_split['eta'])/hi_split['eta']:+.2f}%)")
 assert np.isclose(lodge["tau_xy"], lodge["lodge_tau_xy"], rtol=1e-6)
@@ -1030,54 +1030,54 @@ assert np.isclose(neg["tau_xy"], -pos["tau_xy"], rtol=1e-12) and np.isclose(zero
             (
                 "code",
                 r"""gdots = np.geomspace(0.05, 200.0, 55)
-eta_5 = [opcr.kbkz_gauss_laguerre_shear(float(g), lam=1.0, g0=1.0, alpha_psm=5.0)["eta"] for g in gdots]
-eta_14 = [opcr.kbkz_gauss_laguerre_shear(float(g), lam=1.0, g0=1.0, alpha_psm=14.38)["eta"] for g in gdots]
-psi1_14 = [opcr.kbkz_gauss_laguerre_shear(float(g), lam=1.0, g0=1.0, alpha_psm=14.38)["psi1"] for g in gdots]
+eta_5 = [cra.kbkz_gauss_laguerre_shear(float(g), lam=1.0, g0=1.0, alpha_psm=5.0)["eta"] for g in gdots]
+eta_14 = [cra.kbkz_gauss_laguerre_shear(float(g), lam=1.0, g0=1.0, alpha_psm=14.38)["eta"] for g in gdots]
+psi1_14 = [cra.kbkz_gauss_laguerre_shear(float(g), lam=1.0, g0=1.0, alpha_psm=14.38)["psi1"] for g in gdots]
 
 pcg_orders = {}
 for n_ord in (4, 6, 8, 10, 12, 14):
-    s_n = opcr.sem_stokes_pn_pn2_inf_sup(n_ord)
+    s_n = cra.sem_stokes_pn_pn2_inf_sup(n_ord)
     rhs_n = np.sin(np.arange(s_n["A"].shape[0], dtype=float) + 1.0)
-    res_n = opcr.uzawa_schur_pcg(s_n["A"], s_n["B"], s_n["Mp"], rhs_n)
+    res_n = cra.uzawa_schur_pcg(s_n["A"], s_n["B"], s_n["Mp"], rhs_n)
     pcg_orders[n_ord] = res_n["residual_history"]
 
 fig, axes = plt.subplots(1, 3, figsize=(13.9, 4.1))
 
 ax = axes[0]
-opcr.panel_label(ax, "a")
+cra.panel_label(ax, "a")
 styles_pcg = {
-    4: ("o--", opcr.OKABE_ITO["cyan"], f"$P_4$–$P_2$ ({len(pcg_orders[4]) - 1})"),
-    6: ("s-", opcr.OKABE_ITO["blue"], f"$P_6$–$P_4$ ({len(pcg_orders[6]) - 1})"),
-    10: ("^-.", opcr.OKABE_ITO["orange"], f"$P_{{10}}$–$P_8$ ({len(pcg_orders[10]) - 1})"),
-    14: ("d-", opcr.OKABE_ITO["purple"], f"$P_{{14}}$–$P_{{12}}$ ({len(pcg_orders[14]) - 1})"),
+    4: ("o--", cra.OKABE_ITO["cyan"], f"$P_4$–$P_2$ ({len(pcg_orders[4]) - 1})"),
+    6: ("s-", cra.OKABE_ITO["blue"], f"$P_6$–$P_4$ ({len(pcg_orders[6]) - 1})"),
+    10: ("^-.", cra.OKABE_ITO["orange"], f"$P_{{10}}$–$P_8$ ({len(pcg_orders[10]) - 1})"),
+    14: ("d-", cra.OKABE_ITO["purple"], f"$P_{{14}}$–$P_{{12}}$ ({len(pcg_orders[14]) - 1})"),
 }
 for n_ord, (sty, col, lbl) in styles_pcg.items():
     ax.semilogy(pcg_orders[n_ord], sty, color=col, ms=3.8, lw=1.6, label=lbl)
-ax.axhline(1e-10, color=opcr.GREY_LIGHT, ls=":", lw=0.9)
+ax.axhline(1e-10, color=cra.GREY_LIGHT, ls=":", lw=0.9)
 ax.set_xlabel("Uzawa / Schur-PCG iteration $k$ (-)")
 ax.set_ylabel("Relative Schur residual (-)")
 ax.set_title(r"$M_p^{-1}$ Schur-PCG across $P_N$–$P_{N-2}$")
 ax.legend(loc="upper right", fontsize=7.4)
 
 ax = axes[1]
-opcr.panel_label(ax, "b")
-ax.loglog(dts, err_nc, "o-", color=opcr.OKABE_ITO["red"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label=r"Noncommuting $[\mathbf{B}_1,\mathbf{B}_2]\neq\mathbf{0}$")
-ax.loglog(dts, err_ucm, "s--", color=opcr.OKABE_ITO["blue"], lw=1.7, ms=4.8, label="UCM startup shear")
-opcr.slope_triangle(ax, 0.022, 1.5e-5, 0.42, 2.0, label="$O(\\Delta t^2)$", color=opcr.OKABE_ITO["red"])
+cra.panel_label(ax, "b")
+ax.loglog(dts, err_nc, "o-", color=cra.OKABE_ITO["red"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label=r"Noncommuting $[\mathbf{B}_1,\mathbf{B}_2]\neq\mathbf{0}$")
+ax.loglog(dts, err_ucm, "s--", color=cra.OKABE_ITO["blue"], lw=1.7, ms=4.8, label="UCM startup shear")
+cra.slope_triangle(ax, 0.022, 1.5e-5, 0.42, 2.0, label="$O(\\Delta t^2)$", color=cra.OKABE_ITO["red"])
 ax.set_xticks([0.0125, 0.025, 0.05, 0.1])
-opcr.plain_log_ticks(ax.xaxis)
+cra.plain_log_ticks(ax.xaxis)
 ax.set_xlabel(r"Time step $\Delta t$ (-)")
 ax.set_ylabel("Splitting error norm (-)")
 ax.set_title(r"Alternating $\theta$-splitting ($2.00$ order)")
 ax.legend(loc="upper left", fontsize=7.3)
 
 ax = axes[2]
-opcr.panel_label(ax, "c")
-ax.loglog(gdots, eta_14, "-", color=opcr.OKABE_ITO["blue"], lw=2.0, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
-ax.loglog(gdots, eta_5, ":", color=opcr.OKABE_ITO["cyan"], lw=1.8, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=5.0$)")
-ax.loglog(gdots, psi1_14, "--", color=opcr.OKABE_ITO["green"], lw=2.0, label=r"$\Psi_1(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
-opcr.slope_triangle(ax, 4.0, 0.50, 0.35, -1.0, label="local $-1$", color=opcr.OKABE_ITO["blue"])
-opcr.slope_triangle(ax, 45.0, 0.018, 0.38, -1.7, label=r"$\sim \ln Wi / Wi^2$", color=opcr.GREY_DARK)
+cra.panel_label(ax, "c")
+ax.loglog(gdots, eta_14, "-", color=cra.OKABE_ITO["blue"], lw=2.0, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
+ax.loglog(gdots, eta_5, ":", color=cra.OKABE_ITO["cyan"], lw=1.8, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=5.0$)")
+ax.loglog(gdots, psi1_14, "--", color=cra.OKABE_ITO["green"], lw=2.0, label=r"$\Psi_1(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
+cra.slope_triangle(ax, 4.0, 0.50, 0.35, -1.0, label="local $-1$", color=cra.OKABE_ITO["blue"])
+cra.slope_triangle(ax, 45.0, 0.018, 0.38, -1.7, label=r"$\sim \ln Wi / Wi^2$", color=cra.GREY_DARK)
 ax.set_xlabel(r"Weissenberg number $Wi = \dot\gamma\lambda$ (-)")
 ax.set_ylabel(r"$\eta$ ($\mathrm{Pa\,s}$), $\Psi_1$ ($\mathrm{Pa\,s}^2$)")
 ax.set_title("K-BKZ split memory quadrature")
@@ -1097,7 +1097,7 @@ plt.show()""",
                 "md",
                 r"""## 5. Conceptual Exploration & Self-Check Questions
 
-> **Self-Check Question 1:** Why did unsplit 32-point Gauss–Laguerre quadrature overpredict $\eta(Wi=100)$ by $+9.05\%$ while being exact to $10^{-15}$ at $Wi = 0$?
+> **Self-Check Question 1:** Why did unsplit 32-point Gauss–Laguerre quadrature overpredict $\eta(Wi=100)$ by +9.05% while being exact to $10^{-15}$ at $Wi = 0$?
 >
 > **Answer:** $N$-point Gauss–Laguerre nodes are roots of $L_{32}(x)$ spaced across $x \in [0.044, 112]$ to integrate smooth functions against $e^{-x}$ on $[0, \infty)$. When $Wi = 100$ and $\alpha_{\text{PSM}} = 14.38$, the PSM Lorentzian $\alpha_{\text{PSM}} / (\alpha_{\text{PSM}} + Wi^2 x^2)$ drops to half height already at $x_{1/2} = \sqrt{14.38}/100 \approx 0.0379$—smaller than the *first* Gauss–Laguerre node. Splitting $[0, \infty)$ at multiples of $\sqrt{\alpha_{\text{PSM}}}/Wi$ restores $< 10^{-13}$ accuracy.
 
@@ -1140,26 +1140,26 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("../..").resolve()
-if (ROOT / "op_computational_rheology").exists() and str(ROOT) not in sys.path:
+if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-elif importlib.util.find_spec("op_computational_rheology") is None:
+elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/op-computational-rheology.git@v0.3.1"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
     )
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
-print(f"Loaded op_computational_rheology v{opcr.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 n = 40
 d = 1.0 + 49.0 * (np.linspace(0.0, 1.0, n) ** 2)
 A = np.diag(d) - 0.8 * np.eye(n, k=-1) - 0.4 * np.eye(n, k=1)
 M_inv = np.diag(1.0 / np.diag(A))
 b = np.ones(n)
 
-g_un = opcr.gmres_restart(A, b, M_inv=None, restart=8)
-g_pr = opcr.gmres_restart(A, b, M_inv=M_inv, restart=8)
-g_sc = opcr.gmres_restart(A, 1e-14 * b, M_inv=M_inv, restart=8)
-g_zr = opcr.gmres_restart(A, np.zeros(n), M_inv=M_inv, restart=8)
+g_un = cra.gmres_restart(A, b, M_inv=None, restart=8)
+g_pr = cra.gmres_restart(A, b, M_inv=M_inv, restart=8)
+g_sc = cra.gmres_restart(A, 1e-14 * b, M_inv=M_inv, restart=8)
+g_zr = cra.gmres_restart(A, np.zeros(n), M_inv=M_inv, restart=8)
 
 rel_err = float(np.linalg.norm(g_sc["x"] - np.linalg.solve(A, 1e-14 * b)) / np.linalg.norm(1e-14 * b))
 print(f"GMRES(8): unprec cycles={g_un['cycles']}, Jacobi cycles={g_pr['cycles']} (scaled 1e-14 cycles={g_sc['cycles']}, zero cycles={g_zr['cycles']})")
@@ -1176,11 +1176,11 @@ Verifying $\mathbf{B}_2 = \mathbf{0}$ tests first-order and second-order consist
                 "code",
                 r"""B1 = np.array([[1.1, 0.5], [0.0, 2.0]])
 B2 = np.array([[0.4, 0.0], [0.8, 0.1]])
-e_c1 = opcr.solve_split_linear_ode_theta(B1, np.zeros((2, 2)), [0.0, 0.0], [1.0, -1.0], dt=0.05, t_end=1.0)["end_error_l2"]
-e_c2 = opcr.solve_split_linear_ode_theta(B1, np.zeros((2, 2)), [0.0, 0.0], [1.0, -1.0], dt=0.025, t_end=1.0)["end_error_l2"]
+e_c1 = cra.solve_split_linear_ode_theta(B1, np.zeros((2, 2)), [0.0, 0.0], [1.0, -1.0], dt=0.05, t_end=1.0)["end_error_l2"]
+e_c2 = cra.solve_split_linear_ode_theta(B1, np.zeros((2, 2)), [0.0, 0.0], [1.0, -1.0], dt=0.025, t_end=1.0)["end_error_l2"]
 
-e_n1 = opcr.solve_split_linear_ode_theta(B1, B2, [0.1, -0.4], [1.0, -1.0], dt=0.05, t_end=1.0)["end_error_l2"]
-e_n2 = opcr.solve_split_linear_ode_theta(B1, B2, [0.1, -0.4], [1.0, -1.0], dt=0.025, t_end=1.0)["end_error_l2"]
+e_n1 = cra.solve_split_linear_ode_theta(B1, B2, [0.1, -0.4], [1.0, -1.0], dt=0.05, t_end=1.0)["end_error_l2"]
+e_n2 = cra.solve_split_linear_ode_theta(B1, B2, [0.1, -0.4], [1.0, -1.0], dt=0.025, t_end=1.0)["end_error_l2"]
 ord_single = float(np.log2(e_c1 / e_c2))
 ord_noncomm = float(np.log2(e_n1 / e_n2))
 print(f"Single-operator (B2=0) order = {ord_single:.4f}, Noncommuting [B1, B2]!=0 order = {ord_noncomm:.4f}")
@@ -1199,7 +1199,7 @@ Comparing `kbkz_gauss_laguerre_shear` against `scipy.integrate.quad` on $\int_0^
 
 for wi in [25.0, 100.0, 1000.0]:
     ex_eta, _ = quad(lambda x: np.exp(-x) * 14.38 * x / (14.38 + (wi * x) ** 2), 0.0, np.inf, limit=400, epsabs=1e-14, epsrel=1e-13)
-    kb = opcr.kbkz_gauss_laguerre_shear(wi, lam=1.0, g0=1.0, alpha_psm=14.38)
+    kb = cra.kbkz_gauss_laguerre_shear(wi, lam=1.0, g0=1.0, alpha_psm=14.38)
     rel_err = abs(kb["eta"] - ex_eta) / ex_eta
     print(f"Wi = {wi:6.1f}: eta = {kb['eta']:.6e}, adaptive quad = {ex_eta:.6e}, rel_err = {rel_err:.2e}")
     assert rel_err < 1e-10""",

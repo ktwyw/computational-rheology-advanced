@@ -43,16 +43,30 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
         full_text = "\n".join(_cell_source(c) for c in cells)
         assert "assert " in full_text, f"{nb_path.name} has no quantitative assert check"
         assert "assert True" not in full_text, f"{nb_path.name} contains a vacuous assert True"
-        assert "@v0.3.1" in full_text, f"{nb_path.name} does not pin @v0.3.1 in its Colab install URL"
+        assert "@v0.4.0" in full_text, f"{nb_path.name} does not pin @v0.4.0 in its Colab install URL"
         assert r"\operatorname" not in full_text, (
             f"{nb_path.name} contains \\operatorname (unsupported by GitHub MathJax)"
         )
         assert re.search(r"(?<!\\)!(?!=)", full_text) is None, (
             f"{nb_path.name} contains exclamation-mark prose"
         )
+        math_re = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
         for cell in cells:
             if cell.get("cell_type") == "markdown":
-                for line in _cell_source(cell).splitlines():
+                md_src = _cell_source(cell)
+                no_code = re.sub(r"```.*?```", "", md_src, flags=re.S)
+                no_inline = re.sub(r"`[^`]*`", "", no_code)
+                for m in math_re.finditer(no_inline):
+                    body = m.group(1) if m.group(1) is not None else m.group(2)
+                    assert "%" not in body, f"{nb_path.name} has '%' inside math: {m.group(0)}"
+                    assert "\\tag{" not in body, f"{nb_path.name} has manual \\tag{{}}: {m.group(0)}"
+                    if m.group(2) is not None:
+                        s, e = m.start(), m.end()
+                        prev_ch = no_inline[s - 1] if s > 0 else " "
+                        next_ch = no_inline[e] if e < len(no_inline) else " "
+                        assert prev_ch not in '/>"', f"{nb_path.name} has opening '$' preceded by {prev_ch!r}: {m.group(0)}"
+                        assert not next_ch.isalnum(), f"{nb_path.name} has closing '$' followed by {next_ch!r}: {m.group(0)}"
+                for line in md_src.splitlines():
                     if line.lstrip().startswith("|"):
                         for m in re.finditer(r"\$([^$]+)\$", line):
                             assert re.search(r"(?<!\\)\|", m.group(1)) is None, (
@@ -106,12 +120,45 @@ def test_markdown_docs_and_readme_github_mathjax_and_table_rendering() -> None:
         ROOT / "docs" / "notation.md",
         ROOT / "docs" / "references.md",
     ]
+    math_re = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
     for md_p in md_paths:
         text = md_p.read_text(encoding="utf-8")
         assert r"\operatorname" not in text, f"{md_p.name} contains \\operatorname"
+        no_code = re.sub(r"```.*?```", "", text, flags=re.S)
+        no_inline = re.sub(r"`[^`]*`", "", no_code)
+        for m in math_re.finditer(no_inline):
+            body = m.group(1) if m.group(1) is not None else m.group(2)
+            assert "%" not in body, f"{md_p.name} has '%' inside math: {m.group(0)}"
+            assert "\\tag{" not in body, f"{md_p.name} has manual \\tag{{}}: {m.group(0)}"
+            if m.group(2) is not None:
+                s, e = m.start(), m.end()
+                prev_ch = no_inline[s - 1] if s > 0 else " "
+                next_ch = no_inline[e] if e < len(no_inline) else " "
+                assert prev_ch not in '/>"', f"{md_p.name} has opening '$' preceded by {prev_ch!r}: {m.group(0)}"
+                assert not next_ch.isalnum(), f"{md_p.name} has closing '$' followed by {next_ch!r}: {m.group(0)}"
         for lineno, line in enumerate(text.splitlines(), 1):
             if line.lstrip().startswith("|"):
                 for m in re.finditer(r"\$([^$]+)\$", line):
                     assert "|" not in m.group(1), (
                         f"{md_p.name}:{lineno} has '|' inside GFM table math (use \\lvert/\\rvert or \\lVert/\\rVert): ${m.group(1)}$"
                     )
+
+    legacy_tokens = [
+        "op" + "_computational_rheology",
+        "op" + "-computational-rheology",
+        "eng" + "sim",
+        "eng" + "materials",
+    ]
+    for path in sorted(ROOT.rglob("*")):
+        if (
+            path.is_file()
+            and ".git" not in path.parts
+            and "__pycache__" not in path.parts
+            and "_build" not in path.parts
+            and path.name != "CHANGELOG.md"
+            and path != Path(__file__).resolve()
+            and path.suffix in {".py", ".md", ".toml", ".yml", ".cff", ".ipynb"}
+        ):
+            txt_low = path.read_text(encoding="utf-8", errors="ignore").lower()
+            for tok in legacy_tokens:
+                assert tok not in txt_low, f"Stale legacy token {tok!r} found in {path.relative_to(ROOT)}"

@@ -1,4 +1,4 @@
-"""op_computational_rheology: Advanced Computational Rheology in Python (After Owens & Phillips, 2002)."""
+"""computational_rheology_advanced: Advanced Computational Rheology in Python."""
 
 from __future__ import annotations
 
@@ -93,7 +93,7 @@ from .spectral_elements import (
     uzawa_schur_pcg,
 )
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 
 _PLOTTING_NAMES = {
     "OKABE_ITO",
@@ -117,8 +117,8 @@ def __getattr__(name: str):
             from . import plotting as _plotting
         except ModuleNotFoundError as exc:
             raise ModuleNotFoundError(
-                f"Accessing 'op_computational_rheology.{name}' requires optional plotting dependencies "
-                "(matplotlib). Install with: pip install 'op-computational-rheology[book]'"
+                f"Accessing 'computational_rheology_advanced.{name}' requires optional plotting dependencies "
+                "(matplotlib). Install with: pip install 'computational-rheology-advanced[book]'"
             ) from exc
         return getattr(_plotting, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

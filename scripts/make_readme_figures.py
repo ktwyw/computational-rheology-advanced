@@ -15,29 +15,29 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import op_computational_rheology as opcr
+import computational_rheology_advanced as cra
 
 
 def build_checks_overview(out_path: Path) -> None:
-    opcr.set_plot_style()
+    cra.set_plot_style()
     fig, axes = plt.subplots(1, 3, figsize=(13.4, 3.85))
 
     # Panel (a): Ch 4 — 1D Hyperbolic Stress Transport h-convergence in common continuous L2(0,1) norm
     ax = axes[0]
-    opcr.panel_label(ax, "a")
+    cra.panel_label(ax, "a")
     n_list = [10, 20, 40, 80]
     h_vals = 1.0 / np.array(n_list, dtype=float)
     errs = {s: [] for s in ("su", "supg", "dg")}
     for n in n_list:
         for s in errs:
-            errs[s].append(float(opcr.hyperbolic_stress_continuous_l2_error(n, de=2.0, scheme=s)))
-    ax.loglog(h_vals, errs["su"], "s--", color=opcr.OKABE_ITO["orange"], lw=1.8, ms=4.6, label="Inconsistent SU ($O(h)$)")
-    ax.loglog(h_vals, errs["supg"], "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.3, ms=5.2, label="Consistent SUPG ($O(h^2)$)")
-    ax.loglog(h_vals, errs["dg"], "^-", color=opcr.OKABE_ITO["green"], lw=2.0, ms=5.0, label="Lesaint–Raviart DG ($O(h^2)$)")
-    opcr.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=opcr.OKABE_ITO["orange"])
-    opcr.slope_triangle(ax, 0.025, 3.8e-5, 0.30, 2.0, label="$O(h^2)$", color=opcr.OKABE_ITO["green"])
+            errs[s].append(float(cra.hyperbolic_stress_continuous_l2_error(n, de=2.0, scheme=s)))
+    ax.loglog(h_vals, errs["su"], "s--", color=cra.OKABE_ITO["orange"], lw=1.8, ms=4.6, label="Inconsistent SU ($O(h)$)")
+    ax.loglog(h_vals, errs["supg"], "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.3, ms=5.2, label="Consistent SUPG ($O(h^2)$)")
+    ax.loglog(h_vals, errs["dg"], "^-", color=cra.OKABE_ITO["green"], lw=2.0, ms=5.0, label="Lesaint–Raviart DG ($O(h^2)$)")
+    cra.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=cra.OKABE_ITO["orange"])
+    cra.slope_triangle(ax, 0.025, 3.8e-5, 0.30, 2.0, label="$O(h^2)$", color=cra.OKABE_ITO["green"])
     ax.set_xticks([0.0125, 0.025, 0.05, 0.1])
-    opcr.plain_log_ticks(ax.xaxis)
+    cra.plain_log_ticks(ax.xaxis)
     ax.set_xlabel("Element size $h / L$ (-)")
     ax.set_ylabel(r"Continuous $L_2(0,1)$ stress error (-)")
     ax.set_title("Hyperbolic stress FEM/DG (Ch. 4)")
@@ -45,34 +45,34 @@ def build_checks_overview(out_path: Path) -> None:
 
     # Panel (b): Ch 5 & Ch 10 — Exponential Spectral p-Convergence (1D spectral SUPG/LUST) & Enriched SUPG-EE p-Adaptivity
     ax = axes[1]
-    opcr.panel_label(ax, "b")
+    cra.panel_label(ax, "b")
     orders = np.arange(4, 18, 2)
     lust_errs = [
         float(
             np.max(
                 np.abs(
-                    opcr.lust_hyperbolic_1d(int(n), de=2.0, upwind_coeff=0.5)[1]
-                    - opcr.exact_hyperbolic_stress_1d(opcr.lust_hyperbolic_1d(int(n), de=2.0, upwind_coeff=0.5)[0], 2.0)
+                    cra.lust_hyperbolic_1d(int(n), de=2.0, upwind_coeff=0.5)[1]
+                    - cra.exact_hyperbolic_stress_1d(cra.lust_hyperbolic_1d(int(n), de=2.0, upwind_coeff=0.5)[0], 2.0)
                 )
             )
         )
         for n in orders
     ]
     edges = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
-    hist = opcr.p_adaptive_sem_loop(
+    hist = cra.p_adaptive_sem_loop(
         edges,
         0.2,
         lambda x: 1.0 + np.sin(2.0 * np.pi * x),
-        lambda x: opcr.exact_hyperbolic_stress_1d(x, 0.2),
+        lambda x: cra.exact_hyperbolic_stress_1d(x, 0.2),
         initial_order=2,
         n_adapt_steps=5,
     )
     dofs_ad = [h["total_dof"] for h in hist]
     true_ad = [h["global_true_error"] for h in hist]
     est_ad = [h["global_est_error"] for h in hist]
-    ax.semilogy(orders + 1, lust_errs, "o-", color=opcr.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.35, ms=5.2, label="1-elem spectral SUPG (LUST 1D)")
-    ax.semilogy(dofs_ad, true_ad, "^-", color=opcr.OKABE_ITO["green"], lw=1.9, ms=5.0, label="4-elem $p$-adaptive true $L_2$")
-    ax.semilogy(dofs_ad, est_ad, "s--", color=opcr.OKABE_ITO["red"], lw=1.7, mfc="white", mew=1.3, ms=4.6, label=r"Enriched SUPG-EE ($\theta_{\mathrm{eff}}\approx 1$)")
+    ax.semilogy(orders + 1, lust_errs, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.35, ms=5.2, label="1-elem spectral SUPG (LUST 1D)")
+    ax.semilogy(dofs_ad, true_ad, "^-", color=cra.OKABE_ITO["green"], lw=1.9, ms=5.0, label="4-elem $p$-adaptive true $L_2$")
+    ax.semilogy(dofs_ad, est_ad, "s--", color=cra.OKABE_ITO["red"], lw=1.7, mfc="white", mew=1.3, ms=4.6, label=r"Enriched SUPG-EE ($\theta_{\mathrm{eff}}\approx 1$)")
     ax.set_xlabel("Total 1D GLL degrees of freedom (-)")
     ax.set_ylabel("Stress error norm (-)")
     ax.set_title(r"Spectral $p$-convergence & SUPG-EE (Ch. 5, 10)")
@@ -80,20 +80,20 @@ def build_checks_overview(out_path: Path) -> None:
 
     # Panel (c): Ch 12 — Transient Viscoelastic D2Q9 LBM vs Exact Waters & King (1970) Analytical Series
     ax = axes[2]
-    opcr.panel_label(ax, "c")
-    lbm_od = opcr.lbm_d2q9_viscoelastic_poiseuille(ny=21, n_steps=3500, nu_s=0.1, nu_p=0.1, lam=30.0)
-    lbm_wk = opcr.lbm_d2q9_viscoelastic_poiseuille(ny=21, n_steps=3500, nu_s=0.05, nu_p=0.15, lam=150.0)
+    cra.panel_label(ax, "c")
+    lbm_od = cra.lbm_d2q9_viscoelastic_poiseuille(ny=21, n_steps=3500, nu_s=0.1, nu_p=0.1, lam=30.0)
+    lbm_wk = cra.lbm_d2q9_viscoelastic_poiseuille(ny=21, n_steps=3500, nu_s=0.05, nu_p=0.15, lam=150.0)
     steps = np.arange(1, 3501, dtype=float)
-    wk_od = opcr.waters_king_startup_exact(steps, H=21.0, nu_s=0.1, nu_p=0.1, lam=30.0)
-    wk_hi = opcr.waters_king_startup_exact(steps, H=21.0, nu_s=0.05, nu_p=0.15, lam=150.0)
+    wk_od = cra.waters_king_startup_exact(steps, H=21.0, nu_s=0.1, nu_p=0.1, lam=30.0)
+    wk_hi = cra.waters_king_startup_exact(steps, H=21.0, nu_s=0.05, nu_p=0.15, lam=150.0)
     uc_150 = lbm_wk["u_center_hist"] / wk_hi["u_steady_center"]
     uc_30 = lbm_od["u_center_hist"] / wk_od["u_steady_center"]
-    ax.axhline(1.0, color=opcr.GREY_DARK, ls=":", lw=1.0)
-    ax.fill_between(steps, 1.0, uc_150, where=(uc_150 > 1.0), color=opcr.OKABE_ITO["red"], alpha=0.15, lw=0)
-    ax.plot(steps, wk_hi["u_ratio"], "-", color=opcr.INK, lw=1.8, label=r"Exact Waters–King ($\lambda=150$)")
-    ax.plot(steps[::125], uc_150[::125], "o", ms=4.6, mfc="white", mec=opcr.OKABE_ITO["red"], mew=1.3, label=r"D2Q9 LBM ($\lambda=150, \beta=0.25$)")
-    ax.plot(steps, wk_od["u_ratio"], "--", color=opcr.OKABE_ITO["green"], lw=1.7, label=r"Overdamped ($\lambda=30, \beta=0.50$)")
-    ax.plot(steps[::200], uc_30[::200], "s", ms=4.2, mfc="white", mec=opcr.OKABE_ITO["green"], mew=1.2)
+    ax.axhline(1.0, color=cra.GREY_DARK, ls=":", lw=1.0)
+    ax.fill_between(steps, 1.0, uc_150, where=(uc_150 > 1.0), color=cra.OKABE_ITO["red"], alpha=0.15, lw=0)
+    ax.plot(steps, wk_hi["u_ratio"], "-", color=cra.INK, lw=1.8, label=r"Exact Waters–King ($\lambda=150$)")
+    ax.plot(steps[::125], uc_150[::125], "o", ms=4.6, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.3, label=r"D2Q9 LBM ($\lambda=150, \beta=0.25$)")
+    ax.plot(steps, wk_od["u_ratio"], "--", color=cra.OKABE_ITO["green"], lw=1.7, label=r"Overdamped ($\lambda=30, \beta=0.50$)")
+    ax.plot(steps[::200], uc_30[::200], "s", ms=4.2, mfc="white", mec=cra.OKABE_ITO["green"], mew=1.2)
     ax.set_xlabel("Lattice time step $t$ (lu)")
     ax.set_ylabel(r"Centerline $u_c(t) / u_{c,\infty}$ (-)")
     ax.set_title("D2Q9 LBM vs. Waters–King (Ch. 12)")
@@ -106,7 +106,7 @@ def build_checks_overview(out_path: Path) -> None:
 
 
 def build_curriculum_map(out_path: Path) -> None:
-    opcr.set_plot_style()
+    cra.set_plot_style()
     fig, ax = plt.subplots(figsize=(11.6, 6.2))
     ax.set_xlim(0.0, 12.0)
     ax.set_ylim(0.0, 8.3)
@@ -169,8 +169,8 @@ def build_curriculum_map(out_path: Path) -> None:
         )
         ax.add_patch(card)
         ax.plot([x0 + 0.12, x0 + col_w - 0.12], [y0 + row_h - 0.44, y0 + row_h - 0.44], color=fg, lw=0.8, alpha=0.45)
-        ax.text(x0 + 0.16, y0 + row_h - 0.25, title, ha="left", va="center", fontsize=8.8, fontweight="bold", color=opcr.INK)
-        ax.text(x0 + 0.16, y0 + 0.80, desc, ha="left", va="center", fontsize=8.1, color=opcr.GREY_DARK)
+        ax.text(x0 + 0.16, y0 + row_h - 0.25, title, ha="left", va="center", fontsize=8.8, fontweight="bold", color=cra.INK)
+        ax.text(x0 + 0.16, y0 + 0.80, desc, ha="left", va="center", fontsize=8.1, color=cra.GREY_DARK)
         ax.text(x0 + 0.16, y0 + 0.34, func_str, ha="left", va="center", fontsize=7.5, family="monospace", color=fg, fontweight="bold")
 
     fig.tight_layout()

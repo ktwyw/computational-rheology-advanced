@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "op-computational-rheology"
-version = "0.3.1"
-description = "Advanced computational rheology in Python after Owens & Phillips (2002): viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
+name = "computational-rheology-advanced"
+version = "0.4.0"
+description = "Advanced Computational Rheology in Python: viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -17,8 +17,8 @@ keywords = [
     "spectral-element-method",
     "finite-element-method",
     "viscoelastic-flow",
-    "owens-phillips",
     "non-newtonian",
+    "fluid-mechanics",
     "jupyter-book",
     "python",
 ]
@@ -26,6 +26,11 @@ dependencies = [
     "numpy>=1.24",
     "scipy>=1.10",
 ]
+
+[project.urls]
+Homepage = "https://ktwyw.github.io/computational-rheology-advanced/"
+Repository = "https://github.com/ktwyw/computational-rheology-advanced"
+"Author Profile" = "https://research.nu.edu.kz/en/persons/yanwei-wang/"
 
 [project.optional-dependencies]
 book = [
@@ -42,11 +47,12 @@ test = [
     "matplotlib>=3.7",
     "nbformat>=5.9",
     "nbclient>=0.8",
+    "pyflakes",
 ]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["op_computational_rheology*"]
+include = ["computational_rheology_advanced*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

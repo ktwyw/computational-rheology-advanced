@@ -1,16 +1,16 @@
 # Data and Text License
 
 All original explanatory text, narrative markdown, equations, figures, and
-exercises authored in `op-computational-rheology` are licensed under the
+exercises authored in `computational-rheology-advanced` are licensed under the
 **Creative Commons Attribution 4.0 International (CC BY 4.0)** license.
 
-All Python source code in `op_computational_rheology/`, `scripts/`, `tests/`,
+All Python source code in `computational_rheology_advanced/`, `scripts/`, `tests/`,
 and code cells inside `notebooks/` and `solutions/` is licensed under the
 **MIT License** (see `LICENSE`).
 
 ## Third-Party Reference Benchmark Tables
 
-Numerical reference benchmark values quoted in `op_computational_rheology/constants_benchmarks.py`
+Numerical reference benchmark values quoted in `computational_rheology_advanced/constants_benchmarks.py`
 and plotted as literature comparison markers (specifically Tables 3.1, 4.1,
 9.1, 9.2, 9.6, 10.1, and 10.2) originate from R. G. Owens & T. N. Phillips,
 *Computational Rheology* (Imperial College Press, 2002; ISBN 1-86094-186-9)
