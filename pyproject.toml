@@ -1,14 +1,15 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "computational-rheology-advanced"
-version = "0.4.0"
-description = "Advanced Computational Rheology in Python: viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
+version = "0.5.0"
+description = "Computational Rheology: Advanced (Volume III of the Computational Rheology Trilogy) — viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE", "DATA_LICENSE.md"]
 authors = [
     { name = "Yanwei Wang", email = "wangyanwei@gmail.com" }
 ]
@@ -30,17 +31,19 @@ dependencies = [
 [project.urls]
 Homepage = "https://ktwyw.github.io/computational-rheology-advanced/"
 Repository = "https://github.com/ktwyw/computational-rheology-advanced"
+Issues = "https://github.com/ktwyw/computational-rheology-advanced/issues"
 "Author Profile" = "https://research.nu.edu.kz/en/persons/yanwei-wang/"
 
 [project.optional-dependencies]
 book = [
     "matplotlib>=3.7",
-    "sympy>=1.10",
     "nbformat>=5.9",
     "nbclient>=0.8",
     "jupyterlab",
+    "jupyter-book>=2.0",
     "nbconvert",
     "ipykernel",
+    "pillow>=10.0",
 ]
 test = [
     "pytest",
@@ -48,6 +51,8 @@ test = [
     "nbformat>=5.9",
     "nbclient>=0.8",
     "pyflakes",
+    "ruff>=0.8",
+    "markdown-it-py>=3.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -58,3 +63,17 @@ include = ["computational_rheology_advanced*"]
 testpaths = ["tests"]
 pythonpath = [".", "tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["notebooks", "solutions", "_build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E731"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]
+"scripts/nb_specs_*.py" = ["W291"]
+"tests/*.py" = ["E402"]

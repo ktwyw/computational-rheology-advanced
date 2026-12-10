@@ -5,30 +5,38 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   minimal-core-wheel:
     name: Minimal NumPy/SciPy wheel (no matplotlib/cycler)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Build wheel and verify NumPy/SciPy core in isolated venv
         run: |
           python -m pip install --upgrade pip build
-          python -m build --wheel
+          python -m build --wheel --outdir /tmp/dist
           python -m venv /tmp/min_env
           /tmp/min_env/bin/python -m pip install --upgrade pip
-          /tmp/min_env/bin/pip install dist/*.whl
+          /tmp/min_env/bin/pip install /tmp/dist/computational_rheology_advanced-*.whl
           cd /tmp
           /tmp/min_env/bin/python -c '
           import importlib.util, sys
           assert importlib.util.find_spec("matplotlib") is None, "matplotlib must not be installed"
           import computational_rheology_advanced as cra
+          assert cra.__version__ == "0.5.0"
           assert "matplotlib" not in sys.modules
           assert "computational_rheology_advanced.plotting" not in sys.modules
+          try:
+              _ = cra.use_style
+          except ModuleNotFoundError:
+              pass
+          else:
+              raise AssertionError("cra.use_style must raise ModuleNotFoundError without matplotlib")
           a = cra.solve_stokes_corner_eigenvalue()
           assert abs(a - 0.544483736782) < 1e-11
           print("Minimal import OK:", cra.__version__, a, cra.__file__)
@@ -38,8 +46,8 @@ jobs:
     name: Isolated [test] extra with NumPy 1.26 & SciPy 1.12
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.10"
       - name: Install supported NumPy 1.x / SciPy 1.12 and isolated [test] extra
@@ -52,22 +60,36 @@ jobs:
           pytest -q
 
   test-and-execute:
-    name: Unit tests & fresh notebook execution (Python ${{ matrix.python-version }})
+    name: Unit tests, static checks & notebook verification (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install package with book and test dependencies
-        run: python -m pip install -e ".[book,test]"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[book,test]"
+      - name: Static analysis (pyflakes & ruff)
+        run: |
+          python -m pyflakes computational_rheology_advanced tests scripts
+          ruff check computational_rheology_advanced tests scripts
       - name: Run quantitative and structural test suite
         run: pytest -q
-      - name: Static analysis (pyflakes)
-        run: python -m pyflakes computational_rheology_advanced tests scripts
+      - name: Source distribution (sdist) packaging & test verification (Python 3.12)
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install build
+          python -m build --sdist --outdir /tmp/sdist_dist
+          mkdir -p /tmp/sdist_check
+          tar -xzf /tmp/sdist_dist/*.tar.gz -C /tmp/sdist_check
+          cd /tmp/sdist_check/computational_rheology_advanced-*
+          pytest -q
       - name: Freshly execute all 24 notebooks in disposable directory
         if: matrix.python-version == '3.12'
         run: python scripts/build_all_notebooks.py --out-root /tmp/cra_fresh_build

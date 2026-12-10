@@ -1,4 +1,4 @@
-"""computational_rheology_advanced: Advanced Computational Rheology in Python."""
+"""computational_rheology_advanced: Computational Rheology: Advanced — Volume III of the Computational Rheology Trilogy."""
 
 from __future__ import annotations
 
@@ -93,9 +93,19 @@ from .spectral_elements import (
     uzawa_schur_pcg,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 _PLOTTING_NAMES = {
+    "plotting",
+    "JOSEY_RGB",
+    "JOSEY_COLORS",
+    "JOSEY_CMAP",
+    "JOSEY_CMAP_R",
+    "COLORS",
+    "LINE_CYCLE",
+    "PALETTE",
+    "palette",
+    "use_style",
     "OKABE_ITO",
     "INK",
     "GREY_DARK",
@@ -111,21 +121,42 @@ _PLOTTING_NAMES = {
 
 
 def __getattr__(name: str):
-    """Lazily load Matplotlib/cycler plotting helpers so the core NumPy+SciPy package imports cleanly."""
+    """Lazily load Matplotlib plotting helpers so the core NumPy+SciPy package imports cleanly."""
     if name in _PLOTTING_NAMES:
+        import importlib
+
         try:
-            from . import plotting as _plotting
+            _plotting = importlib.import_module(f"{__name__}.plotting")
         except ModuleNotFoundError as exc:
             raise ModuleNotFoundError(
                 f"Accessing 'computational_rheology_advanced.{name}' requires optional plotting dependencies "
                 "(matplotlib). Install with: pip install 'computational-rheology-advanced[book]'"
             ) from exc
-        return getattr(_plotting, name)
+        if name == "plotting":
+            globals()["plotting"] = _plotting
+            return _plotting
+        val = getattr(_plotting, name)
+        globals()[name] = val
+        return val
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))
 
 
 __all__ = [
     "__version__",
+    "plotting",
+    "JOSEY_RGB",
+    "JOSEY_COLORS",
+    "JOSEY_CMAP",
+    "JOSEY_CMAP_R",
+    "COLORS",
+    "LINE_CYCLE",
+    "PALETTE",
+    "palette",
+    "use_style",
     "OKABE_ITO",
     "INK",
     "GREY_DARK",

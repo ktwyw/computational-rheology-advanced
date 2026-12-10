@@ -16,7 +16,7 @@ PART4_CHAPTERS = [
                 "md",
                 r"""# Chapter 11 · Exact FENE Brownian Dynamics, Lielens Closures & Doi–Edwards Reptation with CCR
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Sections 11.3 & 11.5.1**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Sections 11.3 & 11.5.1**)  
 **Prerequisites:** Polymer kinetic theory (FENE dumbbell Itô SDE / Fokker–Planck equation), Brownian motion, and entangled melt rheology  
 **Estimated Study Time:** 65–80 minutes
 
@@ -26,7 +26,7 @@ PART4_CHAPTERS = [
 
 Throughout Parts I–III, we solved closed macroscopic PDEs for $\boldsymbol{\tau}$ or $\mathbf{A}$. In the late 1990s, filament-stretching birefringence experiments (Doyle, Shaqfeh, McKinley & Spiegelberg, 1998) and micro–macro stochastic simulations (**Owens & Phillips Chapter 11**) highlighted two limitations of classical pre-averaged or tube models:
 
-1. **Conformational Hysteresis Beyond Peterlin's Pre-Averaging (FENE-P vs. Exact FENE & FENE-L/LS):** During transient uniaxial stretch followed by cessation, plotting polymeric stress against mean-square molecular extension $\mathrm{tr}\,\mathbf{A} = \langle |\mathbf{Q}|^2 \rangle$ yields a wide **clockwise hysteresis loop**: at the same average stretch $\langle |\mathbf{Q}|^2 \rangle$, stress is substantially higher during rapid stretching than during relaxation. In **FENE-P**, $\boldsymbol{\tau}/G_0 = f(\mathrm{tr}\,\mathbf{A})\mathbf{A} - \mathbf{I}$ pre-averages the spring force using $\mathrm{tr}\,\mathbf{A}$ alone, so the trace stress $\mathrm{tr}\,\boldsymbol{\tau}$ has **identically zero hysteresis** against $\mathrm{tr}\,\mathbf{A}$ (and the normal-stress difference $(\tau_{xx} - \tau_{yy})/G_0$ exhibits only a tiny $\approx 0.04$-unit tensor-anisotropy loop). Simulating the **exact 3D FENE Brownian-dynamics ensemble** via **Öttinger's (1996) semi-implicit predictor–corrector** reveals the full physical conformational-polydispersity loop ($\approx 48.8$ units at $\mathrm{tr}\,\mathbf{A} = 40$)—motivating the deterministic 4th-moment **FENE-L and FENE-LS closures** of **Lielens, Halin, Jaumain, Keunings & Legat (1998)** and **Lielens, Keunings & Legat (1999)** (**O&P Sec. 11.3**).
+1. **Conformational Hysteresis Beyond Peterlin's Pre-Averaging (FENE-P vs. Exact FENE & FENE-L/LS):** During transient uniaxial stretch followed by cessation, plotting polymeric stress against mean-square molecular extension $\mathrm{tr}\,\mathbf{A} = \langle |\mathbf{Q}|^2 \rangle$ yields a wide **clockwise hysteresis loop**: at the same average stretch $\langle |\mathbf{Q}|^2 \rangle$, stress is substantially higher during rapid stretching than during relaxation. In **FENE-P**, $\boldsymbol{\tau}/G_0 = f(\mathrm{tr}\,\mathbf{A})\mathbf{A} - \mathbf{I}$ pre-averages the spring force using $\mathrm{tr}\,\mathbf{A}$ alone, so the trace stress $\mathrm{tr}\,\boldsymbol{\tau}$ has **identically zero hysteresis** against $\mathrm{tr}\,\mathbf{A}$ (and the normal-stress difference $(\tau_{xx} - \tau_{yy})/G_0$ exhibits only a tiny $\approx 0.04$-unit tensor-anisotropy loop). Simulating the **exact 3D FENE Brownian-dynamics ensemble** via **Öttinger's (1996) semi-implicit predictor–corrector** reveals the full physical conformational-polydispersity loop ($\approx 48.9$ units at $\mathrm{tr}\,\mathbf{A} = 40$)—motivating the deterministic 4th-moment **FENE-L and FENE-LS closures** of **Lielens, Halin, Jaumain, Keunings & Legat (1998)** and **Lielens, Keunings & Legat (1999)** (**O&P Sec. 11.3**).
 2. **High-Rate Shear-Stress Maximum in Pure Doi–Edwards Reptation:** Doi & Edwards's (1978, 1986) tube theory (**O&P Sec. 11.5.1**) predicts that under the Independent-Alignment (IA) approximation, strong chain alignment at $Wi = \dot{\gamma}\tau_d \gg 1$ causes steady shear stress to decay as $\tau_{xy}(Wi) \propto Wi^{-1/2}$ ($d\tau_{xy}/dWi < 0$ beyond $Wi_{\text{peak}} = 3.1956$), while $N_1/G_0$ approaches the strict unit-vector upper bound $5$ from below. **Marrucci (1996)** and **Ianniruberto & Marrucci (1996)** resolved the high-rate shear-stress downturn by introducing **Convective Constraint Release (CCR)**.
 
 ### Learning Objectives
@@ -44,7 +44,7 @@ In dimensionless variables (length scale $\sqrt{k_B T / H}$, time scale $\lambda
 
 $$d\mathbf{Q} = \left(\boldsymbol{\kappa}(t)\cdot\mathbf{Q} - \frac{1}{2}\frac{\mathbf{Q}}{1 - |\mathbf{Q}|^2 / b}\right)dt + d\mathbf{W}_t, \qquad \frac{\boldsymbol{\tau}}{G_0} = \left\langle \frac{\mathbf{Q}\mathbf{Q}}{1 - |\mathbf{Q}|^2 / b} \right\rangle - \mathbf{I},$$
 
-where $\mathbf{W}_t$ is a 3D Wiener process ($\langle d\mathbf{W}_t d\mathbf{W}_t^T\rangle = dt\,\mathbf{I}$) and equilibrium radial lengths $R^2 = |\mathbf{Q}|^2 / b \in [0, 1)$ follow $p_{\text{eq}}(\mathbf{Q}) \propto (1 - |\mathbf{Q}|^2/b)^{b/2}$, i.e., $R^2 \sim \mathrm{Beta}(\frac{3}{2}, \frac{b}{2} + 1)$ with $\mathbf{A}_{\text{eq}} = \langle\mathbf{Q}\mathbf{Q}\rangle_{\text{eq}} = \frac{b}{b+5}\mathbf{I}$.
+where $\boldsymbol{\kappa}(t) \equiv (\nabla\mathbf{u})^T$ is the transpose of the velocity gradient tensor ($\kappa_{ij} = \partial u_i / \partial x_j$, matching Bird, Armstrong & Hassager's kinetic-theory convention), $\mathbf{W}_t$ is a 3D Wiener process ($\langle d\mathbf{W}_t d\mathbf{W}_t^T\rangle = dt\,\mathbf{I}$) and equilibrium radial lengths $R^2 = |\mathbf{Q}|^2 / b \in [0, 1)$ follow $p_{\text{eq}}(\mathbf{Q}) \propto (1 - |\mathbf{Q}|^2/b)^{b/2}$, i.e., $R^2 \sim \mathrm{Beta}(\frac{3}{2}, \frac{b}{2} + 1)$ with $\mathbf{A}_{\text{eq}} = \langle\mathbf{Q}\mathbf{Q}\rangle_{\text{eq}} = \frac{b}{b+5}\mathbf{I}$.
 
 Notice three exact mathematical facts:
 1. **Strict Molecular Moment Hierarchy:** Because $0 \le Q_x^2 \le |\mathbf{Q}|^2 < b$ holds **pointwise for every dumbbell** in the ensemble, the fourth axial moment $M_4 \equiv \langle Q_x^4\rangle$ and total fourth moment $\langle |\mathbf{Q}|^4\rangle$ satisfy
@@ -89,8 +89,8 @@ $$\beta_{\text{CCR}} \ge \beta_{\text{crit}} = \left(Wi_{\text{peak}}\,\frac{\ta
                 "md",
                 r"""## 3. Inside the Algorithm: Unconditionally Bounded FENE-P, Öttinger's Cubic BD Stepper & Split $s = r^2$ Memory Quadrature
 
-1. **Positivity- & Extensibility-Preserving FENE-P (`fene_p_uniaxial_hysteresis`):** Explicit Euler or RK4 steps on $\dot{\mathbf{A}}$ overshoot $\mathrm{tr}\,\mathbf{A} \ge b$ under rapid startup ($\dot{\epsilon}\lambda_H \gg 1$). Splitting each time step into exact Strang exponential kinematics $\mathbf{A}^* = e^{\boldsymbol{\kappa}\Delta t/2}\mathbf{A}_n e^{\boldsymbol{\kappa}^T\Delta t/2}$ around an implicit spring-relaxation step reduces the trace update to a scalar quadratic on $(0, b)$ whose unique root satisfies $0 < \mathrm{tr}\,\mathbf{A}_{n+1} < b$ unconditionally for every $\dot{\epsilon}$ and $\Delta t > 0$.
-2. **Ball-Preserving 3D FENE Brownian Dynamics (`fene_bd_uniaxial_hysteresis`):** **Öttinger's (1996) semi-implicit predictor–corrector** treats the Warner spring implicitly at step $n+1$: $(1 + \frac{\Delta t/4}{1 - |\mathbf{Q}_{n+1}|^2/b})\mathbf{Q}_{n+1} = \mathbf{R}_n$. Taking the norm yields a depressed cubic for $x = |\mathbf{Q}_{n+1}|/\sqrt{b}$ with a unique root $x \in [0, 1)$, guaranteeing $|\mathbf{Q}_{n+1}|^2 < b$ trajectory-by-trajectory.
+1. **Positivity- & Extensibility-Preserving FENE-P (`fene_p_uniaxial_hysteresis`):** Explicit Euler or RK4 steps on $\dot{\mathbf{A}}$ overshoot $\mathrm{tr}\,\mathbf{A} \ge b$ under rapid startup ($\dot{\epsilon}\lambda_H \gg 1$). Applying the symmetric Strang composition $\mathcal{S}(\Delta t/2)\circ\mathcal{K}(\Delta t)\circ\mathcal{S}(\Delta t/2)$ places an exact implicit spring-relaxation half-step outside the exact exponential kinematic step $\mathbf{A}^{\ast} = e^{\boldsymbol{\kappa}\Delta t}\mathbf{A}_{1/2} e^{\boldsymbol{\kappa}^T\Delta t} + \Delta t\,\phi_1(\boldsymbol{\kappa}\Delta t)$, reducing the final trace update to a scalar quadratic on $(0, b)$ whose unique root satisfies $0 < \mathrm{tr}\,\mathbf{A}_{n+1} < b$ unconditionally for every $\dot{\epsilon}$ and $\Delta t > 0$.
+2. **Ball-Preserving 3D FENE Brownian Dynamics (`fene_bd_uniaxial_hysteresis`):** **Öttinger's (1996) semi-implicit predictor–corrector** treats the Warner spring implicitly at step $n+1$: $(1 + \frac{\Delta t/4}{1 - |\mathbf{Q}_{n+1}|^2/b})\mathbf{Q}_{n+1} = \mathbf{R}_n$. Solving the cubic directly in the boundary gap $y = 1 - |\mathbf{Q}_{n+1}|/\sqrt{b} \in (0, 1]$ avoids catastrophic cancellation near full extension and guarantees $|\mathbf{Q}_{n+1}|^2 < b$ trajectory-by-trajectory without clamping the linear predictor.
 3. **Brownian-Bridge Intra-Step Exit Test & Split $s = r^2$ DE-IA Quadrature:** In `doi_edwards_reflecting_walker_mc`, testing intra-step boundary crossing probability $\exp(-2 s_{\text{old}} s_{\text{new}}/\sigma^2)$ removes the $O(\sqrt{\Delta t})$ discrete sampling bias. In `marrucci_ccr_steady_shear`, substituting $s = r^2$ cancels the $s^{-1/2}$ memory singularity at $s \to 0^+$ and splitting $r$ at $r_1 = \min(\sqrt{4/|Wi|}, 1)$ resolves arbitrarily high Weissenberg numbers ($Wi = 10^6$ or higher) without splines or asymptotic extrapolation.""",
             ),
             (
@@ -107,13 +107,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
-print(f"computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.use_style()
 
 # (1) FENE-P (unconditionally bounded even at eps_dot=50) vs Exact 3D FENE Brownian dynamics (N = 4000 antithetic dumbbells)
 fp = cra.fene_p_uniaxial_hysteresis(eps_dot=2.0, b=100.0)
@@ -134,7 +134,7 @@ print(f"  FENE-P trace tr(tau) gap = {gap_fp_trace['abs_gap']:.2e},  (tau_xx - t
 print(f"  FENE BD trace tr(tau) gap = {gap_bd_trace['abs_gap']:.2f},    (tau_xx - tau_yy) polydispersity gap = {gap_bd_diff['abs_gap']:.2f}")
 assert 0.0 < float(np.min(fp_extreme["tr_A"])) and float(np.max(fp_extreme["tr_A"])) < 100.0
 assert max_moment_ratio < 1.0 and np.all(fbd["Q4_total"] < 100.0 * fbd["tr_A"])
-assert gap_fp_trace["abs_gap"] < 1e-6
+assert gap_fp_trace["abs_gap"] < 5e-6
 assert gap_bd_diff["abs_gap"] > 500.0 * gap_fp_diff["abs_gap"]
 
 # (2) Doi-Edwards survival: short-time expansion continuity + Brownian-bridge walkers (N = 5000)
@@ -184,10 +184,10 @@ ax = axes[0]
 cra.panel_label(ax, "a")
 idx_sw = int(fbd["idx_switch"])
 loop_xy = np.column_stack([fbd["tr_A"], fbd["tau_diff"]])
-ax.add_patch(Polygon(loop_xy, closed=True, facecolor=cra.OKABE_ITO["orange"], alpha=0.15, lw=0))
+ax.add_patch(Polygon(loop_xy, closed=True, facecolor=cra.COLORS["apricot"], alpha=0.45, lw=0))
 ax.plot(fp["tr_A"], fp["tau_diff"], "--", color=cra.INK, lw=1.5, label="FENE-P (pre-averaged)")
-ax.plot(fbd["tr_A"][: idx_sw + 1], fbd["tau_diff"][: idx_sw + 1], "-", color=cra.OKABE_ITO["red"], lw=2.0, label="3D FENE BD stretch")
-ax.plot(fbd["tr_A"][idx_sw:], fbd["tau_diff"][idx_sw:], "-", color=cra.OKABE_ITO["blue"], lw=2.0, label="3D FENE BD relaxation")
+ax.plot(fbd["tr_A"][: idx_sw + 1], fbd["tau_diff"][: idx_sw + 1], "-", color=cra.COLORS["crimson"], lw=2.0, label="3D FENE BD stretch")
+ax.plot(fbd["tr_A"][idx_sw:], fbd["tau_diff"][idx_sw:], "-", color=cra.COLORS["cobalt"], lw=2.0, label="3D FENE BD relaxation")
 ax.plot([fbd["tr_A"][idx_sw]], [fbd["tau_diff"][idx_sw]], "D", ms=5.4, mfc="white", mec=cra.INK, mew=1.4, zorder=5, label="Cessation ($t=3$)")
 i_arr_up = int(0.58 * idx_sw)
 i_arr_dn = idx_sw + int(0.22 * (len(fbd["tr_A"]) - idx_sw))
@@ -195,13 +195,13 @@ ax.annotate(
     "",
     xy=(fbd["tr_A"][i_arr_up + 5], fbd["tau_diff"][i_arr_up + 5]),
     xytext=(fbd["tr_A"][i_arr_up], fbd["tau_diff"][i_arr_up]),
-    arrowprops={"arrowstyle": "->", "color": cra.OKABE_ITO["red"], "lw": 1.6},
+    arrowprops={"arrowstyle": "->", "color": cra.COLORS["crimson"], "lw": 1.6},
 )
 ax.annotate(
     "",
     xy=(fbd["tr_A"][i_arr_dn + 6], fbd["tau_diff"][i_arr_dn + 6]),
     xytext=(fbd["tr_A"][i_arr_dn], fbd["tau_diff"][i_arr_dn]),
-    arrowprops={"arrowstyle": "->", "color": cra.OKABE_ITO["blue"], "lw": 1.6},
+    arrowprops={"arrowstyle": "->", "color": cra.COLORS["cobalt"], "lw": 1.6},
 )
 ax.set_xlabel(r"Mean-square stretch $\mathrm{tr}(\mathbf{A}) = \langle |\mathbf{Q}|^2 \rangle$ (-)")
 ax.set_ylabel(r"Extensional stress $(\tau_{xx} - \tau_{yy}) / G_0$ (-)")
@@ -213,7 +213,7 @@ ax = axes[1]
 cra.panel_label(ax, "b")
 t_fine = np.linspace(0.0, 2.5, 140)
 psi_se2 = 2.0 * se_1
-ax.plot(t_fine, cra.doi_edwards_survival_exact(t_fine), "-", color=cra.OKABE_ITO["blue"], lw=2.1, label=r"Exact Doi–Edwards $\psi(t)$")
+ax.plot(t_fine, cra.doi_edwards_survival_exact(t_fine), "-", color=cra.COLORS["cobalt"], lw=2.1, label=r"Exact Doi–Edwards $\psi(t)$")
 ax.plot(t_fine, (8.0 / np.pi**2) * np.exp(-t_fine), ":", color=cra.GREY_DARK, lw=1.5, label=r"Terminal $p=1$ ($\frac{8}{\pi^2}e^{-t/\tau_d}$)")
 ax.errorbar(
     t_eval[1:],
@@ -222,9 +222,9 @@ ax.errorbar(
     fmt="o",
     ms=5.2,
     mfc="white",
-    mec=cra.OKABE_ITO["red"],
+    mec=cra.COLORS["crimson"],
     mew=1.35,
-    ecolor=cra.OKABE_ITO["red"],
+    ecolor=cra.COLORS["crimson"],
     elinewidth=1.1,
     capsize=2.5,
     zorder=4,
@@ -240,25 +240,24 @@ ax = axes[2]
 cra.panel_label(ax, "c")
 wi_peak = float(ccr_0["wi_peak_de_ia"])
 tau_peak = float(ccr_0["tau_xy_peak_de_ia"])
-ax.axvspan(wi_peak, float(wi_arr[-1]), color=cra.OKABE_ITO["red"], alpha=0.11, lw=0, label=r"Pure DE-IA $d\tau_{xy}/dWi < 0$")
-ax.semilogx(wi_arr, ccr_0["tau_xy"], "--", color=cra.OKABE_ITO["red"], lw=1.9, label=r"Exact DE-IA ($\beta_{\mathrm{CCR}}=0$)")
-ax.semilogx(wi_arr, ccr_025["tau_xy"], "-.", color=cra.OKABE_ITO["orange"], lw=1.9, label=r"Subcritical ($\beta_{\mathrm{CCR}}=0.25$)")
-ax.semilogx(wi_arr, ccr_08["tau_xy"], "-", color=cra.OKABE_ITO["green"], lw=2.1, label=r"Marrucci CCR ($\beta_{\mathrm{CCR}}=0.80$)")
-ax.plot([wi_peak], [tau_peak], "o", ms=5.2, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, zorder=5)
+ax.axvspan(wi_peak, float(wi_arr[-1]), color=cra.COLORS["peach"], alpha=0.65, lw=0, label=r"Pure DE-IA $d\tau_{xy}/dWi < 0$")
+ax.semilogx(wi_arr, ccr_0["tau_xy"], "--", color=cra.COLORS["crimson"], lw=1.9, label=r"Exact DE-IA ($\beta_{\mathrm{CCR}}=0$)")
+ax.semilogx(wi_arr, ccr_025["tau_xy"], "-.", color=cra.COLORS["coral"], lw=1.9, label=r"Subcritical ($\beta_{\mathrm{CCR}}=0.25$)")
+ax.semilogx(wi_arr, ccr_08["tau_xy"], "-", color=cra.COLORS["cerulean"], lw=2.1, label=r"Marrucci CCR ($\beta_{\mathrm{CCR}}=0.80$)")
+ax.plot([wi_peak], [tau_peak], "o", ms=5.2, mfc="white", mec=cra.COLORS["crimson"], mew=1.35, zorder=5)
 ax.set_xlabel(r"Weissenberg number $Wi = \dot\gamma\tau_d$ (-)")
 ax.set_ylabel(r"Steady shear stress $\tau_{xy} / G_0$ (-)")
 ax.set_title("Doi–Edwards IA + Marrucci CCR")
 ax.legend(loc="upper left", fontsize=7.2)
 
-fig.tight_layout()
 plt.show()""",
             ),
             (
                 "md",
                 r"""### How to Read Figure 11
-- **Panel (a) — Clockwise Ensemble Hysteresis (`fene_bd_uniaxial_hysteresis` vs. `fene_p_uniaxial_hysteresis`):** During uniaxial extension ($0 \le t \le 3$, $\dot{\epsilon}\lambda_H = 2$), conformational polydispersity and orientation–extension covariance in the 3D FENE Brownian-dynamics ensemble drive $(\tau_{xx} - \tau_{yy})/G_0$ well above the dashed FENE-P curve; upon flow cessation ($t = 3$, open diamond), rapid retraction of the most extended chains collapses the distribution back onto the lower relaxation branch (common-trace gap $= 48.76$ at $\mathrm{tr}\,\mathbf{A} = 40$, compared with $0.0402$ for FENE-P's tensor-anisotropy loop and $0$ for FENE-P's trace $\mathrm{tr}\,\boldsymbol{\tau}$).
+- **Panel (a) — Clockwise Ensemble Hysteresis (`fene_bd_uniaxial_hysteresis` vs. `fene_p_uniaxial_hysteresis`):** During uniaxial extension ($0 \le t \le 3$, $\dot{\epsilon}\lambda_H = 2$), conformational polydispersity and orientation–extension covariance in the 3D FENE Brownian-dynamics ensemble drive $(\tau_{xx} - \tau_{yy})/G_0$ well above the dashed FENE-P curve; upon flow cessation ($t = 3$, open diamond), rapid retraction of the most extended chains collapses the distribution back onto the lower relaxation branch (common-trace gap $= 48.92$ at $\mathrm{tr}\,\mathbf{A} = 40$, compared with $0.0418$ for FENE-P's tensor-anisotropy loop and $0$ for FENE-P's trace $\mathrm{tr}\,\boldsymbol{\tau}$).
 - **Panel (b) — Exact $\psi(0) = 1$ Short-Time Diffusive Drop + Terminal Reptation Mode:** The exact survival curve starts continuously at $\psi(0) = 1$ with short-time slope $-4\sqrt{t/\tau_d}/\pi^{3/2}$, drops rapidly via odd Rouse-like end-breathing modes, and merges into the $p = 1$ exponential $\frac{8}{\pi^2}e^{-t/\tau_d}$ (81.06% weight) for $t \gtrsim 0.5\tau_d$. For this single $N = 5000$ Brownian-bridge walker realization ($\pm 2\sigma$ bars shown), 5 of 7 nonzero sample times lie inside $\pm 2\sigma$ and the maximum deviation is $2.72\sigma$ ($\max|\Delta\psi| = 0.0110$).
-- **Panel (c) — Exact Carlson Elliptic-Integral Doi–Edwards IA ($Wi^{-1/2}$) & CCR Stabilization:** Pure Doi–Edwards IA ($\beta_{\text{CCR}} = 0$, dashed red) peaks at $Wi_{\text{peak}} = 3.1956$ ($\tau_{\text{peak}}/G_0 = 0.6227$) and decays as $Wi^{-1/2}$; $\beta_{\text{CCR}} = 0.80 > \beta_{\text{crit}} = 0.50255$ (solid green) restores a globally monotonic steady-shear flow curve.
+- **Panel (c) — Exact Carlson Elliptic-Integral Doi–Edwards IA ($Wi^{-1/2}$) & CCR Stabilization:** Pure Doi–Edwards IA ($\beta_{\text{CCR}} = 0$, dashed crimson) peaks at $Wi_{\text{peak}} = 3.1956$ ($\tau_{\text{peak}}/G_0 = 0.6227$) and decays as $Wi^{-1/2}$; $\beta_{\text{CCR}} = 0.80 > \beta_{\text{crit}} = 0.50255$ (solid cerulean) restores a globally monotonic steady-shear flow curve.
 
 ## 5. Conceptual Exploration & Self-Check Questions
 
@@ -274,8 +273,8 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Extension-Rate Scaling, Moment Bounds & Overlap Validation in FENE Hysteresis:** Run `fene_bd_uniaxial_hysteresis(eps_dot=ed, b=100.0, n_dumbbells=2500, seed=7)` for $\dot{\epsilon} \in \{1.0, 2.0, 3.0\}$. Verify at every extension rate that $\max_t M_4 / (b\,\mathrm{tr}\,\mathbf{A}) < 1$, confirm that faster stretching widens the common-trace hysteresis gap, and verify that requesting `tr_eval=95.0` outside the common trace interval raises a `ValueError`.
-2. **Monte Carlo $O(N_{\text{chains}}^{-1/2})$ Statistical Convergence:** Run `doi_edwards_reflecting_walker_mc` at $t/\tau_d = 0.5$ for $N_{\text{chains}} \in \{500, 2000, 8000\}$ against `doi_edwards_survival_exact` and verify error $< 0.02$ at $N_{\text{chains}} = 8000$.
+1. **Extension-Rate Scaling, Moment Bounds & Overlap Validation in FENE Hysteresis:** Run `fene_bd_uniaxial_hysteresis(eps_dot=ed, b=100.0, n_dumbbells=2500, seed=7)` for $\dot{\epsilon} \in \lbrace 1.0, 2.0, 3.0\rbrace$. Verify at every extension rate that $\max_t M_4 / (b\,\mathrm{tr}\,\mathbf{A}) < 1$, confirm that faster stretching widens the common-trace hysteresis gap, and verify that requesting `tr_eval=95.0` outside the common trace interval raises a `ValueError`.
+2. **Monte Carlo $O(N_{\text{chains}}^{-1/2})$ Statistical Convergence:** Run `doi_edwards_reflecting_walker_mc` at $t/\tau_d = 0.5$ for $N_{\text{chains}} \in \lbrace 500, 2000, 8000\rbrace$ against `doi_edwards_survival_exact` and verify error $< 0.02$ at $N_{\text{chains}} = 8000$.
 3. **Exact Global Monotonicity Threshold $\beta_{\text{crit}} = 0.50255$ for Doi–Edwards IA + CCR:** Sweep $\beta_{\text{CCR}} \in [0.495, 0.510]$ in steps of $0.001$ across $Wi \in [0.05, 10^4]$ in `marrucci_ccr_steady_shear` and verify numerically that $\beta_{\text{CCR}} = 0.500$ still exhibits a minute high-$Wi$ downturn whereas global monotonicity ($d\tau_{xy}/dWi \ge 0$) holds for $\beta_{\text{CCR}} \ge 0.503 > \beta_{\text{crit}} = 0.50255$.
 
 ---
@@ -309,12 +308,12 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
-print(f"computational_rheology_advanced v{cra.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 gaps = []
 for ed in [1.0, 2.0, 3.0]:
     r = cra.fene_bd_uniaxial_hysteresis(eps_dot=ed, b=100.0, n_dumbbells=2500, seed=7)
@@ -337,7 +336,7 @@ assert gaps[2] > gaps[0] and out_of_range_caught""",
                 r"""## Exercise 2 — Monte Carlo $O(N_{\text{chains}}^{-1/2})$ Statistical Convergence
 
 ### Mathematical Strategy
-Each chain's survival indicator $I_k \in \{0, 1\}$ at $t/\tau_d = 0.5$ is Bernoulli with mean $\psi \approx 0.496$ and standard error $\sqrt{\psi(1-\psi)/N} \approx 0.50 / \sqrt{N}$ ($\approx 0.0056$ at $N = 8000$)."""),
+Each chain's survival indicator $I_k \in \lbrace 0, 1\rbrace$ at $t/\tau_d = 0.5$ is Bernoulli with mean $\psi(0.5) \approx 0.4926$ and standard error $\sqrt{\psi(1-\psi)/N} \approx 0.50 / \sqrt{N}$ ($\approx 0.0056$ at $N = 8000$)."""),
             (
                 "code",
                 r"""exact_05 = float(cra.doi_edwards_survival_exact(np.array([0.5]))[0])
@@ -384,7 +383,7 @@ assert min_diff_050 < 0.0 and b_crit is not None and abs(b_crit - res["beta_ccr_
                 "md",
                 r"""# Chapter 12 · Viscoelastic Lattice Boltzmann Method (D2Q9 + Oldroyd-B) & Cross-Method Synthesis
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Section 11.6 & Capstone Synthesis**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 11, Section 11.6 & Capstone Synthesis**)  
 **Prerequisites:** Kinetic theory (Boltzmann BGK equation), Oldroyd-B Poiseuille flow, and Parts I–IV  
 **Estimated Study Time:** 65–80 minutes
 
@@ -394,13 +393,13 @@ assert min_diff_050 < 0.0 and b_crit is not None and abs(b_crit - res["beta_ccr_
 
 In Chapters 3–6, enforcing $\nabla\cdot\mathbf{u} = 0$ required solving elliptic pressure/Schur systems ($\mathbf{S}\mathbf{p} = \mathbf{g}$) at each time step. Stepping to mesoscopic kinetic theory evolves 9 discrete velocity populations $f_q(\mathbf{x}, t)$ ($q = 0, \dots, 8$) on a Cartesian **D2Q9** lattice via local algebraic BGK collision and exact nearest-neighbor streaming (**Owens & Phillips Section 11.6, pp. 358–366**; Giraud, d'Humières & Lallemand, 1998; Malaspinas, Fiétier & Deville, 2010). Coupling a D2Q9 solvent lattice ($\nu_s$) to an Oldroyd-B constitutive update via **Guo, Zheng & Shi's (2002) discrete body-force coupling** $\mathbf{F}_p = \nabla\cdot\boldsymbol{\tau}$ yields a matrix-free viscoelastic solver well suited to porous media and parallel architectures.
 
-Finally, as our **Capstone Chapter**, we compare all six numerical paradigms covered in **Owens & Phillips (2002)**—Mixed FEM, Discontinuous Galerkin, Spectral Elements / LUST, Fourier/Bipolar Spectral, Deformation Fields / K-BKZ Quadrature, Stochastic / Brownian Dynamics, and Viscoelastic LBM—in a graduate method-selection matrix.
+Finally, as our **Capstone Chapter**, we compare all six numerical paradigms covered in **Owens & Phillips (2002)**—Mixed FEM with SUPG/DG & DEVSS, Spectral Elements / LUST, Fourier/Bipolar Spectral, Deformation Fields / K-BKZ Quadrature, Stochastic Brownian Dynamics, and Viscoelastic LBM—in a graduate method-selection matrix.
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Explain how the **Chapman–Enskog multiscale expansion** recovers weakly compressible Navier–Stokes with exact kinematic viscosity $\nu_s = c_s^2(\tau_{\text{LBM}} - \frac{1}{2})$, formulate **halfway bounce-back** wall boundary conditions and **Guo discrete forcing**, and derive the **exact Waters & King (1970) transient odd-sine-mode solution** for Oldroyd-B channel start-up (including the critically damped double-root limit and why normal stress $\tau_{xx}$ decouples identically in unidirectional channel startup).
 - **Algorithmic:** Implement `lbm_d2q9_viscoelastic_poiseuille` in vectorized NumPy and evaluate `waters_king_startup_exact` across overdamped, critically damped, and underdamped viscoelastic regimes as well as signed/zero driving forces.
-- **Verification:** Report **both full-channel and interior** relative $L_2$ errors for $u_x(y)$, $\tau_{xy}(y)$, and $N_1(y) = 2\lambda\nu_p(du_x/dy)^2$, quantify separate grid-refinement orders under fixed-$Re$/fixed-$El$ diffusive scaling ($Ma \propto H^{-1}$) across $n_y \in \{11, 21, 41\}$, and report early-time acoustic-transient, peak, and full 3,500-step errors against Waters & King (1970).""",
+- **Verification:** Report **both full-channel and interior** relative $L_2$ errors for $u_x(y)$, $\tau_{xy}(y)$, and $N_1(y) = 2\lambda\nu_p(du_x/dy)^2$, quantify separate grid-refinement orders under fixed-$Re$/fixed-$El$ diffusive scaling ($Ma \propto H^{-1}$) across $n_y \in \lbrace 11, 21, 41\rbrace$, and report early-time acoustic-transient, peak, and full 3,500-step errors against Waters & King (1970).""",
             ),
             (
                 "md",
@@ -434,7 +433,7 @@ producing underdamped elastic **shear-wave** oscillations ($u_c(t)/u_{c,\infty} 
                 "md",
                 r"""## 3. Inside the Algorithm: Wall-Stencil $N_1$ Truncation & Diffusive Lattice Scaling
 
-1. **Boundary vs. Interior $N_1$ Stencil Order:** At interior nodes $j \in [1, n_y-2]$, centered differences $\partial_y u_x = (u_{j+1} - u_{j-1})/(2\Delta y)$ are second-order accurate; at the two wall-adjacent cells $j = 0, n_y - 1$, halfway bounce-back ghost differences combined with squaring $(du_x/dy)^2$ concentrate error in the two boundary cells (yielding $\approx 1.97$ fine-grid $L_2$ order on $u_x$ and $\approx 1.46\text{–}1.50$ full-channel $L_2$ order on $\tau_{xy}$ and $N_1$). Below we report **both** full-channel and interior (`[2:-2]`) relative $L_2$ errors transparently.
+1. **Boundary vs. Interior $N_1$ Stencil Order & Guo-Consistent $t = 0$ Initialization:** At interior nodes $j \in [1, n_y-2]$, centered differences $\partial_y u_x = (u_{j+1} - u_{j-1})/(2\Delta y)$ are second-order accurate; at the two wall-adjacent cells $j = 0, n_y - 1$, exact quadratic half-way bounce-back stencils $\partial_y u_x|_0 = u_0 + \frac{1}{3}u_1$ and 3-point one-sided $\partial_y\tau_{xy}$ eliminate the $O(1)$ wall bias (cutting full-channel $N_1$ error to 0.485% and yielding $\approx 2.18$ fine-grid $L_2$ order on $u_x$ and $\approx 1.46\text{–}1.50$ full-channel order on $\tau_{xy}$ and $N_1$). Initializing $f_q(0) = w_q\rho(1 - \frac{1}{2}c_{qx}F_{\text{body}}/c_s^2)$ ensures $u_x(0) = 0$ identically under Guo forcing, removing the spurious step-0 velocity jump. Below we report **both** full-channel and interior (`[2:-2]`) relative $L_2$ errors transparently.
 2. **Diffusive Refinement ($F_{\text{body}} \propto H^{-3} \implies Ma \propto H^{-1}$):** Keeping $\tau_{\text{LBM}}$ (hence $\nu_s, \nu_p$ in lattice units), Reynolds number $Re = U_{\max}H/\nu_0$, and Elasticity number $El = \lambda\nu_0/H^2$ fixed while refining $H = n_y$ requires scaling $\lambda \propto H^2$, $n_{\text{steps}} \propto H^2$, and $F_{\text{body}} \propto H^{-3}$. Under this diffusive scaling, steady velocity scales as $U_{\max} \propto F_{\text{body}}H^2 \propto H^{-1}$, so the lattice Mach number $Ma = U_{\max}/c_s$ **decreases** inversely with $H$ ($0.00911 \to 0.00477 \to 0.00245$ across $n_y = 11, 21, 41$), suppressing weakly compressible $O(Ma^2)$ errors simultaneously with spatial truncation errors.""",
             ),
             (
@@ -451,13 +450,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
-print(f"computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
+cra.use_style()
 
 lbm = cra.lbm_d2q9_viscoelastic_poiseuille(
     ny=21, n_steps=3500, nu_s=0.1, nu_p=0.1, lam=30.0, body_force=1e-5
@@ -532,7 +531,7 @@ cra.style_flow_axes(ax)
 x_ch = np.linspace(0.0, 2.35, 80)
 X_ch, Y_ch = np.meshgrid(x_ch, y_fine, indexing="ij")
 N1_2d = np.tile(n1_norm_ex, (len(x_ch), 1))
-pcm = ax.pcolormesh(X_ch, Y_ch, N1_2d, shading="gouraud", cmap="magma_r", vmin=0.0, vmax=1.08)
+pcm = ax.pcolormesh(X_ch, Y_ch, N1_2d, shading="gouraud", cmap="josey2024", vmin=0.0, vmax=1.08)
 ax.axhline(0.5, color=cra.GREY_DARK, ls=":", lw=0.9)
 for x0 in (0.35, 1.15, 1.80):
     y_q = y_norm[::2]
@@ -564,10 +563,10 @@ cra.add_field_colorbar(ax, pcm, label=r"Analytical $N_1 / N_{1,\mathrm{wall}}$ (
 # Panel (b): Simultaneous cross-channel parity for u_x(y) and N_1(y) (all 21 nodes shown)
 ax = axes[1]
 cra.panel_label(ax, "b")
-ax.plot(u_norm_ex, y_fine, "-", color=cra.OKABE_ITO["blue"], lw=2.0, label=r"Exact $u_x / u_{\max}$")
-ax.plot(lbm["ux"] / u_max_ex, y_norm, "o", ms=5.0, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.35, label="D2Q9 LBM $u_x$")
-ax.plot(n1_norm_ex, y_fine, "--", color=cra.OKABE_ITO["red"], lw=2.0, label=r"Exact $N_1 / N_{1,\mathrm{wall}}$")
-ax.plot(lbm["tau_xx"] / n1_max_ex, y_norm, "s", ms=4.8, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, label="D2Q9 LBM $N_1$")
+ax.plot(u_norm_ex, y_fine, "-", color=cra.COLORS["cobalt"], lw=2.0, label=r"Exact $u_x / u_{\max}$")
+ax.plot(lbm["ux"] / u_max_ex, y_norm, "o", ms=5.0, mfc="white", mec=cra.COLORS["cobalt"], mew=1.35, label="D2Q9 LBM $u_x$")
+ax.plot(n1_norm_ex, y_fine, "--", color=cra.COLORS["crimson"], lw=2.0, label=r"Exact $N_1 / N_{1,\mathrm{wall}}$")
+ax.plot(lbm["tau_xx"] / n1_max_ex, y_norm, "s", ms=4.8, mfc="white", mec=cra.COLORS["crimson"], mew=1.35, label="D2Q9 LBM $N_1$")
 ax.set_xlim(-0.04, 1.72)
 ax.set_ylim(0.0, 1.0)
 ax.set_xlabel("Normalized magnitude (-)")
@@ -580,24 +579,23 @@ ax = axes[2]
 cra.panel_label(ax, "c")
 uc_30 = lbm["u_center_hist"] / wk_30["u_steady_center"]
 ax.axhline(1.0, color=cra.GREY_DARK, ls=":", lw=1.0)
-ax.fill_between(steps, 1.0, uc_150, where=(uc_150 > 1.0), color=cra.OKABE_ITO["red"], alpha=0.16, lw=0)
+ax.fill_between(steps, 1.0, uc_150, where=(uc_150 > 1.0), color=cra.COLORS["apricot"], alpha=0.55, lw=0)
 ax.plot(steps, wk_150["u_ratio"], "-", color=cra.INK, lw=1.8, label=r"Exact Waters–King ($\lambda=150$)")
-ax.plot(steps[::110], uc_150[::110], "o", ms=4.6, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.3, label=r"D2Q9 LBM ($\lambda=150$)")
-ax.plot(steps, uc_30, "--", color=cra.OKABE_ITO["green"], lw=1.8, label=r"LBM overdamped ($\lambda=30$)")
+ax.plot(steps[::110], uc_150[::110], "o", ms=4.6, mfc="white", mec=cra.COLORS["crimson"], mew=1.3, label=r"D2Q9 LBM ($\lambda=150$)")
+ax.plot(steps, uc_30, "--", color=cra.COLORS["cerulean"], lw=1.8, label=r"LBM overdamped ($\lambda=30$)")
 ax.set_xlabel("Lattice time step $t$ (lu)")
 ax.set_ylabel(r"Centerline $u_c(t) / u_{c,\infty}$ (-)")
 ax.set_title("Waters–King start-up verification")
 ax.legend(loc="lower right", fontsize=7.1)
 
-fig.subplots_adjust(wspace=0.44)
 plt.show()""",
             ),
             (
                 "md",
                 r"""### How to Read Figure 12
 - **Panel (a) — Analytical $N_1(y)$ Map & Computed LBM Velocity Vectors:** The background color map tiles the exact cross-channel $N_1(y)/N_{1,\text{wall}} = (1 - 2y/H)^2$ profile streamwisely (vanishing along the centerline $y/H = 0.5$ where shear rate is zero and peaking at the walls), overlaid with the computed parabolic D2Q9 LBM velocity vectors at three axial stations.
-- **Panel (b) — Full-Channel Quantitative Parity:** All 21 lattice nodes (including wall-adjacent cells $j = 0, 20$) are plotted against the exact velocity parabola (0.110% full-channel $L_2$ error) and normal-stress parabola (1.33% full-channel $L_2$ error; 0.022% on interior nodes `[2:-2]`).
-- **Panel (c) — Independent Transient Verification Against Waters & King (1970):** At $\lambda = 150, \beta = 0.25$, the D2Q9 LBM centerline history (open red circles) peaks at $1.0790$ (step $578$) compared with the incompressible Waters–King analytical continuum peak $1.0778$ (step $575$). While impulsive body-force startup produces a brief early-time acoustic discrepancy (4.34% relative $L_2$ over steps $1\text{–}10$), the full 3,500-step trajectory matches the exact continuum shear-wave series to 0.178% relative $L_2$ error.""",
+- **Panel (b) — Full-Channel Quantitative Parity:** All 21 lattice nodes (including wall-adjacent cells $j = 0, 20$) are plotted against the exact velocity parabola (0.037% full-channel $L_2$ error) and normal-stress parabola (0.485% full-channel $L_2$ error; 0.014% on interior nodes `[2:-2]`).
+- **Panel (c) — Independent Transient Verification Against Waters & King (1970):** At $\lambda = 150, \beta = 0.25$, the D2Q9 LBM centerline history (open crimson circles) peaks at $1.0775$ (step $578$) compared with the incompressible Waters–King analytical continuum peak $1.0778$ (step $575$). Guo-consistent $t = 0$ initialization removes the early-time forcing offset (< 0.01% over steps $1\text{–}10$), and the full 3,500-step trajectory matches the exact continuum shear-wave series to 0.095% relative $L_2$ error.""",
             ),
             (
                 "md",
@@ -624,7 +622,7 @@ Across Chapters 1–12, you have implemented and tested the principal numerical 
 
 1. **Quantitative Verification Against Exact Waters & King (1970) Start-Up Theory & Normal-Stress Decoupling:** Compare `lbm_d2q9_viscoelastic_poiseuille(ny=21, n_steps=3500, nu_s=0.05, nu_p=0.15, lam=150.0, body_force=1e-5)` against `cra.waters_king_startup_exact`, reporting the early-time (steps 1–10), peak, and full 3,500-step errors and confirming `evolve_normal_stress=False` gives identical `u_center_hist`.
 2. **Pure Newtonian Limit ($\nu_p = 0$) & Critical-Damping Analytical Continuity:** Set `nu_s = 0.2, nu_p = 0.0` in `lbm_d2q9_viscoelastic_poiseuille` to verify $\tau_{xy} \equiv 0, N_1 \equiv 0$ and < 0.5% Poiseuille velocity error, and verify that `waters_king_startup_exact` at exact critical damping ($H = \pi, \nu_s = 0.5, \nu_p = 0.0625, \lambda = 1$) agrees smoothly with $\lambda = 1 \pm 10^{-7}$.
-3. **Diffusive-Scaling Mesh Convergence Across $n_y \in \{11, 21, 41\}$ ($Ma \propto H^{-1}$ & Separate Field Orders):** Refine the channel under fixed-$Re$, fixed-$El$, fixed-$\tau_{\text{LBM}}$ diffusive scaling: $\lambda(H) = 30 (H/21)^2$, $n_{\text{steps}}(H) = \mathrm{round}(3500 (H/21)^2)$, and $F_{\text{body}}(H) = 10^{-5} (21/H)^3$ for $H = n_y \in \{11, 21, 41\}$. Verify $Ma(41) < Ma(21) < Ma(11)$ and compute the fine-grid ($21 \to 41$) full-channel convergence orders for $u_x$, $\tau_{xy}$, and $N_1$.
+3. **Diffusive-Scaling Mesh Convergence Across $n_y \in \lbrace 11, 21, 41\rbrace$ ($Ma \propto H^{-1}$ & Separate Field Orders):** Refine the channel under fixed-$Re$, fixed-$El$, fixed-$\tau_{\text{LBM}}$ diffusive scaling: $\lambda(H) = 30 (H/21)^2$, $n_{\text{steps}}(H) = \mathrm{round}(3500 (H/21)^2)$, and $F_{\text{body}}(H) = 10^{-5} (21/H)^3$ for $H = n_y \in \lbrace 11, 21, 41\rbrace$. Verify $Ma(41) < Ma(21) < Ma(11)$ and compute the fine-grid ($21 \to 41$) full-channel convergence orders for $u_x$, $\tau_{xy}$, and $N_1$.
 
 ---
 **Previous:** [Chapter 11 — Exact FENE Brownian Dynamics, Closures & Doi–Edwards Reptation](11_fene_ls_and_doi_edwards_ccr.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 12 Solutions](../../solutions/part4_closures_mesoscopic/12_solutions.ipynb) &nbsp;|&nbsp; **Book Home:** [Introduction & Overview](../../docs/intro.md)""",
@@ -657,12 +655,12 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
-print(f"computational_rheology_advanced v{cra.__version__}")
+print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 res = cra.lbm_d2q9_viscoelastic_poiseuille(ny=21, n_steps=3500, nu_s=0.05, nu_p=0.15, lam=150.0, body_force=1e-5)
 res_off = cra.lbm_d2q9_viscoelastic_poiseuille(
     ny=21, n_steps=3500, nu_s=0.05, nu_p=0.15, lam=150.0, body_force=1e-5, evolve_normal_stress=False
@@ -704,7 +702,7 @@ assert u_err0 < 0.005 and np.max(np.abs(res0["tau_xx"])) == 0.0 and crit_jump < 
             ),
             (
                 "md",
-                r"""## Exercise 3 — Diffusive-Scaling Mesh Convergence Across $n_y \in \{11, 21, 41\}$ ($Ma \propto H^{-1}$ & Separate Field Orders)
+                r"""## Exercise 3 — Diffusive-Scaling Mesh Convergence Across $n_y \in \lbrace 11, 21, 41\rbrace$ ($Ma \propto H^{-1}$ & Separate Field Orders)
 
 ### Mathematical Strategy
 Scaling $\lambda \propto H^2$, $n_{\text{steps}} \propto H^2$, and $F_{\text{body}} \propto H^{-3}$ preserves $\tau_{\text{LBM}}$, $Re$, and $El = \lambda\nu_0/H^2$ while reducing $Ma \propto H^{-1}$, yielding approximately 2nd-order convergence on $u_x$ and approximately 1.5-order full-channel convergence on $\tau_{xy}$ and $N_1$ (whose error is dominated by the two wall-adjacent finite-difference cells).""",

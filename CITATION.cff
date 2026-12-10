@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this software or open book, please cite it as below."
 type: software
-title: "Advanced Computational Rheology in Python"
-version: "0.4.0"
-date-released: "2026-12-09"
+title: "Computational Rheology: Advanced"
+version: "0.5.0"
+date-released: "2026-12-10"
 license:
   - "MIT"
   - "CC-BY-4.0"
@@ -16,3 +16,25 @@ authors:
     website: "https://research.nu.edu.kz/en/persons/yanwei-wang/"
     orcid: "https://orcid.org/0000-0002-8488-9833"
     affiliation: "School of Engineering, Nazarbayev University, Astana, Kazakhstan"
+keywords:
+  - computational rheology
+  - spectral element method
+  - mixed finite elements
+  - viscoelastic flow
+  - non-Newtonian fluid mechanics
+  - a posteriori error estimation
+  - lattice Boltzmann method
+  - education
+abstract: >-
+  Volume III of the Computational Rheology Trilogy: an open book of 24 executed
+  Jupyter notebooks (12 chapters and 12 worked solutions) and a pure-NumPy/SciPy
+  package (computational_rheology_advanced), grounded in R. G. Owens and T. N.
+  Phillips, Computational Rheology (Imperial College Press, 2002). Covers
+  viscoelastic PDE change of type, corner singularities, Tikhonov/GCV and
+  Davies-Anderssen spectrum localization, LBB-stable mixed FEM, SUPG/DG/DEVSS/EEME
+  hyperbolic stress transport, GLL spectral elements (P_N-P_{N-2}, Gordon-Hall,
+  LUST), Schur-PCG, GMRES, alternating Glowinski-Saramito theta-splitting, K-BKZ
+  memory quadrature, curvilinear benchmarks (confined cylinder, falling sphere
+  negative wake, eccentric bipolar journal bearing), enriched SUPG-EE p-adaptive
+  SEM, 3D FENE Brownian dynamics, Doi-Edwards reptation with Marrucci CCR, and
+  viscoelastic D2Q9 Lattice Boltzmann flow verified against Waters-King start-up.

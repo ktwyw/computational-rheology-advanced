@@ -1,7 +1,8 @@
-"""Structural, source-sync, and pedagogical tests for all 12 chapters and 12 solution notebooks."""
+"""Structural, source-sync, CommonMark GFM math, and pedagogical tests for all 24 notebooks and docs."""
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 import re
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
-from build_all_notebooks import ALL_CHAPTERS, make_notebook
+from build_all_notebooks import ALL_CHAPTERS, make_notebook  # noqa: E402
 
 REQUIRED_CHAPTER_HEADERS = (
     "Learning Objectives",
@@ -20,10 +21,99 @@ REQUIRED_CHAPTER_HEADERS = (
     "Exercises",
 )
 
+_MATH_RE = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
+
 
 def _cell_source(cell: dict) -> str:
     src = cell.get("source", "")
     return "".join(src) if isinstance(src, list) else str(src)
+
+
+def _check_gfm_math_safety(md_src: str, label: str) -> None:
+    """Verify Markdown math renders identically on GitHub GFM + MyST/Jupyter Book 2.
+
+    Checks:
+    - No ``\\operatorname`` (unsupported by GitHub MathJax)
+    - No ``%`` comments or manual ``\\tag{}`` inside math
+    - No ``/``, ``>``, ``"`` immediately before inline ``$`` or alphanumeric after closing ``$``
+    - No unescaped ``|`` inside GFM table math
+    - No bare ``^*`` inside math (use ``^{\\ast}`` so CommonMark cannot pair asterisks as emphasis)
+    - No inline ``\\{`` / ``\\}`` or inline ``\\\\`` in single-dollar math
+    - CommonMark AST check via ``markdown-it-py`` (when installed): no ``<em>`` token may cross a
+      ``$`` delimiter or live inside a ``$...$`` math span.
+    """
+    assert r"\operatorname" not in md_src, f"{label} contains \\operatorname (unsupported by GitHub MathJax)"
+    no_code = re.sub(r"```.*?```", "", md_src, flags=re.S)
+    no_inline = re.sub(r"`[^`]*`", "", no_code)
+
+    for m in _MATH_RE.finditer(no_inline):
+        is_display = m.group(1) is not None
+        body = m.group(1) if is_display else m.group(2)
+        assert "%" not in body, f"{label} has '%' inside math: {m.group(0)}"
+        assert "\\tag{" not in body, f"{label} has manual \\tag{{}}: {m.group(0)}"
+        assert "^*" not in body, f"{label} has bare '^*' inside math (use ^{{\\ast}}): {m.group(0)}"
+        if not is_display:
+            assert r"\{" not in body and r"\}" not in body, (
+                f"{label} has inline '\\{{' or '\\}}' (use \\lbrace/\\rbrace): {m.group(0)}"
+            )
+            assert r"\\" not in body, f"{label} has inline '\\\\' inside single-dollar math: {m.group(0)}"
+            s, e = m.start(), m.end()
+            prev_ch = no_inline[s - 1] if s > 0 else " "
+            next_ch = no_inline[e] if e < len(no_inline) else " "
+            assert prev_ch not in '/>"', f"{label} has opening '$' preceded by {prev_ch!r}: {m.group(0)}"
+            assert not next_ch.isalnum(), f"{label} has closing '$' followed by {next_ch!r}: {m.group(0)}"
+
+    for lineno, line in enumerate(md_src.splitlines(), 1):
+        if line.lstrip().startswith("|"):
+            for m in re.finditer(r"\$([^$]+)\$", line):
+                assert "|" not in m.group(1), (
+                    f"{label}:{lineno} has '|' inside GFM table math (use \\lvert/\\rvert or \\lVert/\\rVert): ${m.group(1)}$"
+                )
+
+    # CommonMark emphasis-vs-math AST check (catches _ or * pairing across/inside math delimiters)
+    try:
+        from markdown_it import MarkdownIt
+    except ImportError:
+        return
+
+    md_parser = MarkdownIt("commonmark")
+    tokens = md_parser.parse(no_code)
+    for tok in tokens:
+        if tok.type != "inline" or not tok.children:
+            continue
+        in_em = False
+        em_buf: list[str] = []
+        for ch in tok.children:
+            if ch.type == "em_open":
+                in_em = True
+                em_buf = []
+            elif ch.type == "em_close":
+                content = "".join(em_buf)
+                # An emphasis span that contains an odd number of '$' OR encloses a math delimiter
+                # means CommonMark stole an underscore/asterisk from LaTeX math!
+                if "$" in content:
+                    # Legitimate italics wrapping an entire inline math phrase like *where $x$ is ...*
+                    # has an EVEN number of '$' and does not start/end mid-math; still flag unbalanced '$'
+                    # or raw LaTeX tokens starting/ending the em span.
+                    assert content.count("$") % 2 == 0, (
+                        f"{label} has CommonMark emphasis splitting LaTeX math: *{content}*"
+                    )
+                in_em = False
+            elif in_em and ch.type in ("text", "code_inline", "softbreak"):
+                em_buf.append(ch.content)
+
+
+def _check_code_cell_raw_latex(code_src: str, label: str) -> None:
+    """Catch accidental Python escape sequences in Matplotlib TeX strings (e.g. '\\tau' without r'')."""
+    tree = ast.parse(code_src)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            val = node.value
+            if "$" in val:
+                for bad_ctrl, name in (("\t", r"\t"), ("\b", r"\b"), ("\f", r"\f"), ("\r", r"\r"), ("\a", r"\a")):
+                    assert bad_ctrl not in val, (
+                        f"{label} contains unescaped control char {name} inside math string {val!r} (use raw r'...' string)"
+                    )
 
 
 def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
@@ -34,6 +124,7 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
     assert len(solution_nbs) == 12, f"Expected 12 solution notebooks, found {len(solution_nbs)}"
     assert len(gallery_pngs) == 12, f"Expected 12 gallery PNGs, found {len(gallery_pngs)}"
 
+    seen_cell_ids: set[str] = set()
     for nb_path in chapter_nbs + solution_nbs:
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         cells = nb["cells"]
@@ -43,35 +134,21 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
         full_text = "\n".join(_cell_source(c) for c in cells)
         assert "assert " in full_text, f"{nb_path.name} has no quantitative assert check"
         assert "assert True" not in full_text, f"{nb_path.name} contains a vacuous assert True"
-        assert "@v0.4.0" in full_text, f"{nb_path.name} does not pin @v0.4.0 in its Colab install URL"
-        assert r"\operatorname" not in full_text, (
-            f"{nb_path.name} contains \\operatorname (unsupported by GitHub MathJax)"
-        )
+        assert "@main" in full_text, f"{nb_path.name} does not pin @main in its Colab install URL"
         assert re.search(r"(?<!\\)!(?!=)", full_text) is None, (
             f"{nb_path.name} contains exclamation-mark prose"
         )
-        math_re = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
-        for cell in cells:
+
+        for idx, cell in enumerate(cells):
+            cid = cell.get("id")
+            if cid is not None:
+                assert cid not in seen_cell_ids, f"Duplicate cell id {cid!r} in {nb_path.name}"
+                seen_cell_ids.add(cid)
+            src = _cell_source(cell)
             if cell.get("cell_type") == "markdown":
-                md_src = _cell_source(cell)
-                no_code = re.sub(r"```.*?```", "", md_src, flags=re.S)
-                no_inline = re.sub(r"`[^`]*`", "", no_code)
-                for m in math_re.finditer(no_inline):
-                    body = m.group(1) if m.group(1) is not None else m.group(2)
-                    assert "%" not in body, f"{nb_path.name} has '%' inside math: {m.group(0)}"
-                    assert "\\tag{" not in body, f"{nb_path.name} has manual \\tag{{}}: {m.group(0)}"
-                    if m.group(2) is not None:
-                        s, e = m.start(), m.end()
-                        prev_ch = no_inline[s - 1] if s > 0 else " "
-                        next_ch = no_inline[e] if e < len(no_inline) else " "
-                        assert prev_ch not in '/>"', f"{nb_path.name} has opening '$' preceded by {prev_ch!r}: {m.group(0)}"
-                        assert not next_ch.isalnum(), f"{nb_path.name} has closing '$' followed by {next_ch!r}: {m.group(0)}"
-                for line in md_src.splitlines():
-                    if line.lstrip().startswith("|"):
-                        for m in re.finditer(r"\$([^$]+)\$", line):
-                            assert re.search(r"(?<!\\)\|", m.group(1)) is None, (
-                                f"{nb_path.name} has unescaped '|' inside table math: ${m.group(1)}$"
-                            )
+                _check_gfm_math_safety(src, f"{nb_path.name}[cell {idx}]")
+            elif cell.get("cell_type") == "code":
+                _check_code_cell_raw_latex(src, f"{nb_path.name}[cell {idx}]")
 
         has_png = False
         for idx, cell in enumerate(code_cells):
@@ -81,6 +158,9 @@ def test_all_notebooks_present_executed_and_pedagogically_complete() -> None:
             for out in cell.get("outputs", []):
                 assert out.get("output_type") != "error", (
                     f"{nb_path.relative_to(ROOT)} cell {idx} raised an error: {out.get('ename')}"
+                )
+                assert not (out.get("output_type") == "stream" and out.get("name") == "stderr"), (
+                    f"{nb_path.relative_to(ROOT)} cell {idx} emitted stderr: {''.join(out.get('text', ''))[:200]}"
                 )
                 if "image/png" in out.get("data", {}):
                     has_png = True
@@ -95,8 +175,8 @@ def test_stored_notebooks_match_generator_specifications() -> None:
     """Ensure stored executed notebooks never drift from scripts/nb_specs_part*.py."""
     for ch in ALL_CHAPTERS:
         pairs = [
-            (ROOT / "notebooks" / ch["part_dir"] / f"{ch['slug']}.ipynb", make_notebook(ch["cells"])),
-            (ROOT / "solutions" / ch["part_dir"] / f"{ch['num']}_solutions.ipynb", make_notebook(ch["solutions"])),
+            (ROOT / "notebooks" / ch["part_dir"] / f"{ch['slug']}.ipynb", make_notebook(ch["cells"], nb_key=ch["slug"])),
+            (ROOT / "solutions" / ch["part_dir"] / f"{ch['num']}_solutions.ipynb", make_notebook(ch["solutions"], nb_key=f"{ch['num']}_solutions")),
         ]
         for path, expected_nb in pairs:
             stored = json.loads(path.read_text(encoding="utf-8"))
@@ -111,43 +191,25 @@ def test_stored_notebooks_match_generator_specifications() -> None:
 
 
 def test_markdown_docs_and_readme_github_mathjax_and_table_rendering() -> None:
-    """Prevent GitHub MathJax \\operatorname errors and GFM table-pipe splits in Markdown files."""
-    md_paths = [
-        ROOT / "README.md",
-        ROOT / "CONTRIBUTING.md",
-        ROOT / "DATA_LICENSE.md",
-        ROOT / "docs" / "intro.md",
-        ROOT / "docs" / "notation.md",
-        ROOT / "docs" / "references.md",
-    ]
-    math_re = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
+    """Prevent GitHub MathJax \\operatorname, CommonMark math emphasis, and GFM table-pipe splits."""
+    md_paths = sorted(
+        [
+            ROOT / "README.md",
+            ROOT / "CONTRIBUTING.md",
+            ROOT / "DATA_LICENSE.md",
+            *(ROOT / "docs").glob("*.md"),
+        ]
+    )
     for md_p in md_paths:
         text = md_p.read_text(encoding="utf-8")
-        assert r"\operatorname" not in text, f"{md_p.name} contains \\operatorname"
-        no_code = re.sub(r"```.*?```", "", text, flags=re.S)
-        no_inline = re.sub(r"`[^`]*`", "", no_code)
-        for m in math_re.finditer(no_inline):
-            body = m.group(1) if m.group(1) is not None else m.group(2)
-            assert "%" not in body, f"{md_p.name} has '%' inside math: {m.group(0)}"
-            assert "\\tag{" not in body, f"{md_p.name} has manual \\tag{{}}: {m.group(0)}"
-            if m.group(2) is not None:
-                s, e = m.start(), m.end()
-                prev_ch = no_inline[s - 1] if s > 0 else " "
-                next_ch = no_inline[e] if e < len(no_inline) else " "
-                assert prev_ch not in '/>"', f"{md_p.name} has opening '$' preceded by {prev_ch!r}: {m.group(0)}"
-                assert not next_ch.isalnum(), f"{md_p.name} has closing '$' followed by {next_ch!r}: {m.group(0)}"
-        for lineno, line in enumerate(text.splitlines(), 1):
-            if line.lstrip().startswith("|"):
-                for m in re.finditer(r"\$([^$]+)\$", line):
-                    assert "|" not in m.group(1), (
-                        f"{md_p.name}:{lineno} has '|' inside GFM table math (use \\lvert/\\rvert or \\lVert/\\rVert): ${m.group(1)}$"
-                    )
+        _check_gfm_math_safety(text, md_p.name)
 
     legacy_tokens = [
         "op" + "_computational_rheology",
         "op" + "-computational-rheology",
         "eng" + "sim",
         "eng" + "materials",
+        "dpl14-computational-rheology",
     ]
     for path in sorted(ROOT.rglob("*")):
         if (

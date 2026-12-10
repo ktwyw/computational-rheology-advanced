@@ -1,6 +1,6 @@
 # References
 
-Primary textbook and peer-reviewed sources cited across Chapters 1–12 of *Advanced Computational Rheology in Python*:
+Primary textbook and peer-reviewed sources cited across Chapters 1–12 of *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy):
 
 ## Primary Textbook
 

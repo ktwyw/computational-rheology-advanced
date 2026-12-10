@@ -1,8 +1,8 @@
 # Jupyter Book 2 (mystmd) configuration
 version: 1
 project:
-  title: "Advanced Computational Rheology in Python"
-  description: "An open book of 12 chapters (24 executed Jupyter notebooks with worked solutions) on viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
+  title: "Computational Rheology: Advanced"
+  description: "Volume III of the Computational Rheology Trilogy — an open book of 12 chapters (24 executed Jupyter notebooks with worked solutions) on viscoelastic PDE theory, mixed FEM, spectral elements (SEM), curvilinear benchmarks, a posteriori p-adaptivity, and mesoscopic melts."
   keywords:
     - computational-rheology
     - spectral-element-method
@@ -16,7 +16,8 @@ project:
       email: wangyanwei@gmail.com
       url: https://research.nu.edu.kz/en/persons/yanwei-wang/
       orcid: 0000-0002-8488-9833
-      affiliation: School of Engineering, Nazarbayev University, Astana, Kazakhstan
+      affiliations:
+        - School of Engineering, Nazarbayev University, Astana, Kazakhstan
   github: https://github.com/ktwyw/computational-rheology-advanced
   license:
     content: CC-BY-4.0
@@ -70,4 +71,4 @@ project:
 site:
   template: book-theme
   options:
-    logo_text: "Advanced Computational Rheology in Python"
+    logo_text: "Computational Rheology: Advanced"

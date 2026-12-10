@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+import sys
+
 import numpy as np
 import pytest
 
-import computational_rheology_advanced as cra
-from reference_checks import CHECK_SPECS, CheckFn
+_TESTS_DIR = Path(__file__).resolve().parent
+if str(_TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TESTS_DIR))
+
+import computational_rheology_advanced as cra  # noqa: E402
+from reference_checks import CHECK_SPECS, CheckFn  # noqa: E402
 
 
 @pytest.mark.parametrize(
@@ -25,6 +32,7 @@ def test_reference_datasets_and_labelled_interpolants() -> None:
     # Table 9.1 (p. 264): exact column reconstruction (Fan MIX0, Alves SMART FV M120, Owens LUST, Caola DEVSS-G/DG)
     t91 = cra.CYLINDER_CHANNEL_TABLE_9_1
     assert "Cd_Chauviere_DG" not in t91
+    assert not t91["De"].flags.writeable
     idx_f07 = int(np.where(np.isclose(t91["De_Fan_MIX0"], 0.7))[0][0])
     idx_a07 = int(np.where(np.isclose(t91["De_Alves_SMART_FV"], 0.7))[0][0])
     idx_e07 = int(np.where(np.isclose(t91["De_Alves_Extrap_FV"], 0.7))[0][0])
@@ -54,10 +62,14 @@ def test_reference_datasets_and_labelled_interpolants() -> None:
 
     # Table 9.6 (p. 295): full-table verification across all 7 rows for Fx, Fy, and torque C
     t96 = cra.JOURNAL_BEARING_TABLE_9_6
+    assert np.isclose(t96["rho_kg_m3"], 820.0)
     for i, de_val in enumerate(t96["De"]):
         jb = cra.solve_reynolds_bearing_spectral(64, eps=0.5, de=float(de_val))
         if float(de_val) > 0.0:
             assert abs(jb["Fx_N_per_m"] - t96["Fx_N_per_m"][i]) / t96["Fx_N_per_m"][i] < 0.025
+        else:
+            assert abs(jb["Wx"]) < 1e-12
+            assert abs(jb["Fx_N_per_m"]) < 1e-10 * abs(jb["Fy_N_per_m"])
         assert abs(jb["Fy_N_per_m"] - t96["Fy_N_per_m"][i]) / t96["Fy_N_per_m"][i] < 0.025
         assert abs(jb["C_Nm_per_m"] - t96["C_Nm_per_m"][i]) / t96["C_Nm_per_m"][i] < 0.025
 
@@ -70,6 +82,8 @@ def test_reference_datasets_and_labelled_interpolants() -> None:
         t101["velocity_error_pct"] + t101["pressure_error_pct"] + t101["stress_error_pct"], 100.0
     )
     assert np.all((t102["supg_ee_Nref8"] >= 0.82) & (t102["supg_ee_Nref8"] <= 1.02))
+    assert t102["effectivity_index"] is not t102["supg_ee_Nref8"]
+    assert not t102["effectivity_index"].flags.writeable
 
 
 def test_audit_edge_cases_and_contract_guards() -> None:
@@ -165,7 +179,7 @@ def test_audit_edge_cases_and_contract_guards() -> None:
     wk_zero = cra.waters_king_startup_exact(np.array([0.0, 10.0]), body_force=0.0)
     assert np.all(wk_zero["u_center"] == 0.0) and np.all(wk_zero["u_ratio"] == 0.0)
 
-    # v0.3.1 out-of-regime solver guards & even-grid LBM centerline interpolation
+    # Out-of-regime solver guards & even-grid LBM centerline interpolation
     non_spd = cra.steady_ucm_change_of_type(1.0, 0.0, -2.0, 0.0, 0.0, rho=1.0, eta_p=1.0, lam=1.0)
     assert non_spd["pde_type"] == "non_evolutionary" and not non_spd["is_spd_admissible"]
     with pytest.raises(ValueError):
@@ -175,7 +189,7 @@ def test_audit_edge_cases_and_contract_guards() -> None:
 
     w_full = cra.cylinder_wake_stress_profile(np.linspace(1.0, 5.0, 401), de=0.95)
     w_sub = cra.cylinder_wake_stress_profile(np.linspace(2.0, 5.0, 301), de=0.95)
-    assert abs(float(w_sub["tau_xx"][0]) - float(w_full["tau_xx"][100])) < 1e-3
+    assert abs(float(w_sub["tau_xx"][0]) - float(w_full["tau_xx"][100])) < 1e-4
     w_de0 = cra.cylinder_wake_stress_profile(np.linspace(1.0, 4.0, 101), de=0.0, beta=0.59)
     assert np.allclose(w_de0["tau_xx"], 2.0 * 0.41 * w_de0["du_dx"])
     with pytest.raises(ValueError):

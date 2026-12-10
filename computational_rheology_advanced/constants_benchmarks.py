@@ -215,6 +215,7 @@ JOURNAL_BEARING_TABLE_9_6 = {
     "R_B_m": 0.03129,
     "c_m": 4.0e-5,
     "eta_Pa_s": 5.0e-3,
+    "rho_kg_m3": 820.0,
     "Omega_rad_s": 250.0,
     "lambda_s": np.array([0.0, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.5e-3, 2.0e-3], dtype=float),
     "De": 250.0 * np.array([0.0, 1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3, 1.5e-3, 2.0e-3], dtype=float),
@@ -263,4 +264,24 @@ SUPG_EE_TABLE_10_2 = {
     "galerkin_Nref7": np.array([0.98, 0.99, 0.99, 0.96, 0.90], dtype=float),
     "owens98_local_Nref7": np.array([2.98, 2.79, 2.51, 3.78, 6.57], dtype=float),
 }
-SUPG_EE_TABLE_10_2["effectivity_index"] = SUPG_EE_TABLE_10_2["supg_ee_Nref8"]
+SUPG_EE_TABLE_10_2["effectivity_index"] = SUPG_EE_TABLE_10_2["supg_ee_Nref8"].copy()
+
+
+def _freeze_arrays(obj: object) -> None:
+    if isinstance(obj, np.ndarray):
+        obj.setflags(write=False)
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            _freeze_arrays(val)
+
+
+for _tbl in (
+    MAKROLON_PARAMS,
+    FLUID_S1_TABLE_4_1,
+    CYLINDER_CHANNEL_TABLE_9_1,
+    SPHERE_TUBE_TABLE_9_2,
+    JOURNAL_BEARING_TABLE_9_6,
+    SUPG_EE_TABLE_10_1,
+    SUPG_EE_TABLE_10_2,
+):
+    _freeze_arrays(_tbl)

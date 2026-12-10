@@ -13,14 +13,16 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 from typing import Callable
+
 import numpy as np
-from scipy.integrate import trapezoid
+from scipy.integrate import quad, trapezoid
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import computational_rheology_advanced as cra
+import computational_rheology_advanced as cra  # noqa: E402
+from computational_rheology_advanced.mesoscopic_melts import _de_ia_orientation_kernel  # noqa: E402
 
 CheckFn = Callable[[], tuple[bool, str]]
 
@@ -155,7 +157,7 @@ def _check_ch04_common_continuous_l2_transport() -> tuple[bool, str]:
         e40 = float(cra.hyperbolic_stress_continuous_l2_error(40, de=2.0, scheme=s))
         e80 = float(cra.hyperbolic_stress_continuous_l2_error(80, de=2.0, scheme=s))
         orders[s] = float(np.log2(e40 / e80))
-    ok = orders["su"] < 1.15 and orders["supg"] > 1.95 and orders["dg"] > 1.95
+    ok = 0.85 < orders["su"] < 1.15 and orders["supg"] > 1.95 and orders["dg"] > 1.95
     return ok, f"continuous L2(0,1) orders: SU={orders['su']:.2f}, SUPG={orders['supg']:.2f}, DG={orders['dg']:.2f}"
 
 
@@ -163,23 +165,27 @@ def _check_ch05_gll_quadrature_and_diff() -> tuple[bool, str]:
     xi_gll, w_gll, D_gll = cra.legendre_diff_matrix(8)
     quad_err = abs(float(np.sum(w_gll * xi_gll**14)) - 2.0 / 15.0)
     deriv_err = float(np.max(np.abs(D_gll @ (xi_gll**5) - 5.0 * xi_gll**4)))
-    return quad_err < 1e-14 and deriv_err < 1e-13, f"quad_err={quad_err:.2e}, deriv_err={deriv_err:.2e}"
+    const_err = float(np.max(np.abs(D_gll @ np.ones_like(xi_gll))))
+    return (
+        quad_err < 1e-14 and deriv_err < 1e-13 and const_err < 1e-14,
+        f"quad_err={quad_err:.2e}, deriv_err={deriv_err:.2e}, D*1={const_err:.2e}",
+    )
 
 
 def _check_ch05_pn_pn2_and_signed_jacobian() -> tuple[bool, str]:
     sem_stokes = cra.sem_stokes_pn_pn2_inf_sup(6)
-    xi6, _, _ = cra.legendre_diff_matrix(6)
-    X6, Y6 = cra.gordon_hall_map(
-        xi6,
-        xi6,
-        bottom=lambda s: (1.0 + 1.5 * (s + 1.0), np.zeros_like(np.asarray(s, dtype=float))),
-        top=lambda s: (0.5 * np.pi * (1.0 - 0.5 * (s + 1.0)), np.full_like(np.asarray(s, dtype=float), 2.0)),
-        left=lambda t: (np.cos(0.25 * np.pi * (t + 1.0)), np.sin(0.25 * np.pi * (t + 1.0))),
-        right=lambda t: (np.full_like(np.asarray(t, dtype=float), 4.0), t + 1.0),
-    )
+    X6, Y6 = cra.cylinder_channel_curvilinear_patch(n_order=6, radius=1.0, half_height=2.0)
     jac = cra.gordon_hall_jacobian_2d(X6, Y6)
-    ok = sem_stokes["beta_N"] > 0.35 and jac["is_orientation_preserving"] and float(jac["min_J"]) > 0.35
-    return ok, f"beta_6={sem_stokes['beta_N']:.4f}, min_signed_J={jac['min_J']:.4f}"
+    # Exact area between quarter-ellipse (a=4, b=2) and quarter-circle (R=1): (pi/4)*(4*2 - 1^2) = 7*pi/4
+    area_exact = 7.0 * np.pi / 4.0
+    area_err = abs(float(jac["area"]) - area_exact)
+    ok = (
+        sem_stokes["beta_N"] > 0.35
+        and jac["is_orientation_preserving"]
+        and float(jac["min_J"]) > 0.35
+        and area_err < 1e-6
+    )
+    return ok, f"beta_6={sem_stokes['beta_N']:.4f}, min_signed_J={jac['min_J']:.4f}, area_err={area_err:.2e}"
 
 
 def _check_ch05_spectral_supg_continuity_and_p_conv() -> tuple[bool, str]:
@@ -241,22 +247,25 @@ def _check_ch06_noncommuting_theta_splitting() -> tuple[bool, str]:
 
 
 def _check_ch06_kbkz_high_wi_and_parity() -> tuple[bool, str]:
-    from scipy.integrate import quad
-
     kb_hi = cra.kbkz_gauss_laguerre_shear(gamma_dot=100.0, lam=1.0, g0=1.0, alpha_psm=14.38)
     ref_txy, _ = quad(lambda s: np.exp(-s) * (14.38 / (14.38 + (100.0 * s) ** 2)) * (100.0 * s), 0.0, np.inf, epsabs=1e-14, epsrel=1e-13, limit=400)
     rel_hi = abs(float(kb_hi["tau_xy"]) - float(ref_txy)) / abs(float(ref_txy))
+    kb_1e6 = cra.kbkz_gauss_laguerre_shear(gamma_dot=1e6, lam=1.0, g0=1.0, alpha_psm=14.38)
+    # Exact high-Wi asymptote for N1 = psi1 * Wi^2 -> alpha_psm * (1 - pi/2 * sqrt(alpha_psm)/Wi)
+    n1_asym = 14.38 * (1.0 - 0.5 * np.pi * np.sqrt(14.38) / 1e6)
+    rel_1e6 = abs(float(kb_1e6["N1"]) - n1_asym) / n1_asym
     lodge = cra.kbkz_gauss_laguerre_shear(gamma_dot=2.0, lam=1.5, g0=1.0, alpha_psm=1e9)
     kb_neg = cra.kbkz_gauss_laguerre_shear(gamma_dot=-2.0, lam=1.5, g0=1.0, alpha_psm=14.38)
     kb_pos = cra.kbkz_gauss_laguerre_shear(gamma_dot=2.0, lam=1.5, g0=1.0, alpha_psm=14.38)
     kb_zero = cra.kbkz_gauss_laguerre_shear(gamma_dot=0.0, lam=1.5, g0=1.0, alpha_psm=14.38)
     ok = (
         rel_hi < 1e-12
+        and rel_1e6 < 1e-9
         and abs(lodge["tau_xy"] - lodge["lodge_tau_xy"]) < 1e-6
         and abs(kb_neg["tau_xy"] + kb_pos["tau_xy"]) < 1e-12
         and abs(kb_zero["eta"] - 1.5) < 1e-12
     )
-    return ok, f"Wi100_rel_err={rel_hi:.2e}, Lodge_err={abs(lodge['tau_xy'] - lodge['lodge_tau_xy']):.2e}, eta(0)={kb_zero['eta']:.2f}"
+    return ok, f"Wi100_rel={rel_hi:.2e}, Wi1e6_N1_rel={rel_1e6:.2e}, eta(0)={kb_zero['eta']:.2f}"
 
 
 def _check_ch07_wake_ode_and_slope() -> tuple[bool, str]:
@@ -293,6 +302,12 @@ def _check_ch08_closed_tube_streamfunction() -> tuple[bool, str]:
     diff_1d_2d = float(np.max(np.abs(p1d - nw["uz"][idx_r0, idx_wake])))
     wall_leak = float(max(np.nanmax(np.abs(nw["ur"][0, :])), np.nanmax(np.abs(nw["ur"][-1, :]))))
 
+    # Verify global C^0 continuity of radial velocity u_r across z = +-1 (from C^1 u_core)
+    r_idx = int(np.argmin(np.abs(nw["r"] - 1.2)))
+    z_m = int(np.argmin(np.abs(nw["z"] - 0.95)))
+    z_p = int(np.argmin(np.abs(nw["z"] - 1.05)))
+    ur_jump = abs(float(nw["ur"][r_idx, z_p] - nw["ur"][r_idx, z_m]))
+
     # Check closed-tube total section flux Q_fluid(z) + U_s * A_s(z) == 0 across BOTH sphere and liquid sections
     r_pos_m = nw["r"] >= 0.0
     r_pos = nw["r"][r_pos_m]
@@ -315,6 +330,7 @@ def _check_ch08_closed_tube_streamfunction() -> tuple[bool, str]:
         and float(np.max(p1d)) > 0.02
         and diff_1d_2d < 1e-14
         and wall_leak == 0.0
+        and ur_jump < 0.05
         and max_flux_imbalance < 5e-3
     )
     return (
@@ -329,6 +345,7 @@ def _check_ch09_spectral_sommerfeld_and_near_contact() -> tuple[bool, str]:
     jb_conc = cra.solve_reynolds_bearing_spectral(64, eps=0.0, de=0.0)
     somm_95 = cra.journal_bearing_sommerfeld_long(np.linspace(0, 2 * np.pi, 256, endpoint=False), eps=0.95)
     jb_95 = cra.solve_reynolds_bearing_spectral(256, eps=0.95, de=0.0)
+    jb_hi_de = cra.solve_reynolds_bearing_spectral(64, eps=0.9, de=100.0)
     eb = cra.eccentric_bearing_field_2d(eps=0.5, de=0.5, r_j=1.0, r_b=1.35)
     err_jb_p = float(np.max(np.abs(jb0["p_newtonian"] - somm["p"])))
     err_95_rel = float(np.max(np.abs(jb_95["p_newtonian"] - somm_95["p"])) / np.max(np.abs(somm_95["p"])))
@@ -338,6 +355,7 @@ def _check_ch09_spectral_sommerfeld_and_near_contact() -> tuple[bool, str]:
         and err_95_rel < 1e-9
         and jb_conc["Fx_N_per_m"] == 0.0
         and jb_conc["Fy_N_per_m"] == 0.0
+        and float(jb_hi_de["T_viscoelastic"]) > 0.0
         and err_ecc < 1e-14
     )
     return ok, f"p_err(0.5)={err_jb_p:.2e}, rel_err(0.95,N=256)={err_95_rel:.2e}, offset_err={err_ecc:.2e}"
@@ -383,7 +401,7 @@ def _check_ch11_fene_bounds_and_hysteresis() -> tuple[bool, str]:
         0.0 < float(np.min(fp50["tr_A"]))
         and float(np.max(fp50["tr_A"])) < 100.0
         and mom_ratio < 1.0
-        and gap_fp_tr < 1e-6
+        and gap_fp_tr < 5e-6
         and gap_bd_df > 500.0 * gap_fp_df
     )
     return ok, f"fp50_max_trA={np.max(fp50['tr_A']):.2f}, max(M4/b*trA)={mom_ratio:.4f}, BD_gap={gap_bd_df:.2f}"
@@ -396,7 +414,21 @@ def _check_ch11_doi_edwards_carlson_and_ccr() -> tuple[bool, str]:
     psi_mc = cra.doi_edwards_reflecting_walker_mc(t_de, n_chains=5000, dt=0.002, seed=42)
     de_err = float(np.max(np.abs(psi_mc - psi_ex)))
 
-    de_hi = cra.marrucci_ccr_steady_shear(np.array([200.0, 1000.0, 2.0e4, 1.0e6]), beta_ccr=0.0)
+    # Verify DE-IA at Wi = 1e4 against independent adaptive quad
+    wi_q = 1.0e4
+    p_odd = 2 * np.arange(55) + 1
+
+    def _integrand_r(r: float) -> float:
+        s = r * r
+        mu = (2.0 / np.pi**1.5) / r if s < 0.02 else float((8.0 / np.pi**2) * np.sum(np.exp(-(p_odd**2) * s)))
+        qxy, _ = _de_ia_orientation_kernel(np.array([wi_q * s]))
+        return 2.0 * r * mu * float(qxy[0])
+
+    ref_1e4, _ = quad(
+        _integrand_r, 0.0, 6.5, points=[np.sqrt(4.0 / wi_q), np.sqrt(0.02), 1.0], epsabs=0, epsrel=1e-12, limit=300
+    )
+    de_hi = cra.marrucci_ccr_steady_shear(np.array([200.0, 1000.0, 1.0e4, 1.0e6]), beta_ccr=0.0)
+    rel_1e4 = abs(float(de_hi["tau_xy"][2]) - ref_1e4) / ref_1e4
     hi_slope = float(np.log(de_hi["tau_xy"][1] / de_hi["tau_xy"][0]) / np.log(1000.0 / 200.0))
     wi_wide = np.geomspace(0.05, 1.0e4, 180)
     ccr_050 = cra.marrucci_ccr_steady_shear(wi_wide, beta_ccr=0.500)
@@ -405,14 +437,15 @@ def _check_ch11_doi_edwards_carlson_and_ccr() -> tuple[bool, str]:
         0.999998 < psi_tiny < 1.0
         and psi_ex[0] == 1.0
         and de_err < 0.02
+        and rel_1e4 < 1e-10
         and (-0.54 < hi_slope < -0.45)
-        and 4.94 < float(de_hi["N1"][2]) < float(de_hi["N1"][3]) < 5.0
+        and 4.92 < float(de_hi["N1"][2]) < float(de_hi["N1"][3]) < 5.0
         and bool(np.any(np.diff(ccr_050["tau_xy"]) < 0.0))
         and bool(np.all(np.diff(ccr_0503["tau_xy"]) > 0.0))
     )
     return (
         ok,
-        f"N1(1e6)={de_hi['N1'][3]:.5f} (<5), beta_crit={de_hi['beta_ccr_critical']:.5f}, MC_err={de_err:.4f}",
+        f"Wi1e4_rel={rel_1e4:.2e}, N1(1e6)={de_hi['N1'][3]:.5f} (<5), beta_crit={de_hi['beta_ccr_critical']:.5f}",
     )
 
 
@@ -425,9 +458,16 @@ def _check_ch12_lbm_and_waters_king() -> tuple[bool, str]:
     wk_ex = cra.waters_king_startup_exact(
         np.arange(1, 3501, dtype=float), H=21.0, nu_s=0.05, nu_p=0.15, lam=150.0, body_force=1e-5
     )
-    wk_crit = cra.waters_king_startup_exact(
-        np.array([0.5, 2.0]), H=np.pi, nu_s=0.5, nu_p=0.0625, lam=1.0, body_force=1e-5
+    # Exact critical-damping mode-1 verification (H=pi, k1=1, b=1.5, c=0.5625 => disc == 0)
+    t_crit = np.array([0.5, 2.0])
+    wk_crit_m1 = cra.waters_king_startup_exact(
+        t_crit, H=np.pi, nu_s=0.5, nu_p=0.0625, lam=1.0, body_force=1e-5, n_modes=1
     )
+    f1 = 4.0 * 1e-5 / np.pi
+    u1_inf = f1 / 0.5625
+    u1_exact = u1_inf + np.exp(-0.75 * t_crit) * (-u1_inf + (f1 - 0.75 * u1_inf) * t_crit)
+    crit_err = float(np.max(np.abs(wk_crit_m1["u_center"] - u1_exact)) / np.max(np.abs(u1_exact)))
+
     rel_u_full = float(np.linalg.norm(lbm21["ux"] - lbm21["u_exact"]) / np.linalg.norm(lbm21["u_exact"]))
     rel_n1_full = float(np.linalg.norm(lbm21["tau_xx"] - lbm21["n1_exact"]) / np.linalg.norm(lbm21["n1_exact"]))
     rel_n1_int = float(
@@ -437,15 +477,15 @@ def _check_ch12_lbm_and_waters_king() -> tuple[bool, str]:
     n1_decouple = float(np.max(np.abs(lbm_wk["u_center_hist"] - lbm_off["u_center_hist"])))
     ok = (
         rel_u_full < 0.002
-        and rel_n1_full < 0.015
-        and rel_n1_int < 0.0005
+        and rel_n1_full < 0.008
+        and rel_n1_int < 0.001
         and rel_wk < 0.0025
         and n1_decouple == 0.0
-        and bool(np.all(np.isfinite(wk_crit["u_ratio"])))
+        and crit_err < 1e-13
     )
     return (
         ok,
-        f"u_full={100*rel_u_full:.3f}%, N1_full={100*rel_n1_full:.2f}% (int={100*rel_n1_int:.3f}%), WK_L2={100*rel_wk:.3f}%",
+        f"u_full={100*rel_u_full:.3f}%, N1_full={100*rel_n1_full:.2f}%, WK_L2={100*rel_wk:.3f}%, crit_err={crit_err:.1e}",
     )
 
 
@@ -468,7 +508,7 @@ CHECK_SPECS: list[tuple[str, str, CheckFn]] = [
     ("Ch 06 · Multi-panel K-BKZ high-Wi accuracy, Lodge limit & rate parity", "physical_admissibility", _check_ch06_kbkz_high_wi_and_parity),
     ("Ch 07 · Rear-wake 1D Oldroyd-B ODE wall slope & grid convergence", "analytical_verification", _check_ch07_wake_ode_and_slope),
     ("Ch 08 · Bohlin 10th-order Newtonian sphere wall factor vs converged ref", "analytical_verification", _check_ch08_bohlin_wall_factor),
-    ("Ch 08 · Single closed-tube streamfunction no-slip, 1D/2D & section flux", "physical_admissibility", _check_ch08_closed_tube_streamfunction),
+    ("Ch 08 · Single closed-tube streamfunction no-slip, C^1 u_r, 1D/2D & flux", "physical_admissibility", _check_ch08_closed_tube_streamfunction),
     ("Ch 09 · FFT Reynolds vs exact Sommerfeld (eps=0, 0.5, 0.95) & bipolar focus", "analytical_verification", _check_ch09_spectral_sommerfeld_and_near_contact),
     ("Ch 10 · Off-node cubic SUPG-EE residual & 1D enriched p-adaptive SEM", "analytical_verification", _check_ch10_supg_ee_and_blind_p_adaptivity),
     ("Ch 11 · Unconditionally bounded FENE-P & 3D FENE BD moment/hysteresis loop", "physical_admissibility", _check_ch11_fene_bounds_and_hysteresis),

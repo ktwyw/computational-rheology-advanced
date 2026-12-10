@@ -1,25 +1,28 @@
-"""Generate README overview figures:
+"""Generate README overview figures in the Computational Rheology Trilogy Josey 2024 style:
 1. docs/images/checks_overview.png — 3-panel showcase of independent analytical verifications
 2. docs/images/curriculum_map.png  — 12-tile visual architecture & method map grouped by Part I-IV
 """
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
-from matplotlib.patches import FancyBboxPatch
-import matplotlib.pyplot as plt
-import numpy as np
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import computational_rheology_advanced as cra
+import computational_rheology_advanced as cra  # noqa: E402
 
 
 def build_checks_overview(out_path: Path) -> None:
-    cra.set_plot_style()
+    cra.use_style()
     fig, axes = plt.subplots(1, 3, figsize=(13.4, 3.85))
 
     # Panel (a): Ch 4 — 1D Hyperbolic Stress Transport h-convergence in common continuous L2(0,1) norm
@@ -31,11 +34,11 @@ def build_checks_overview(out_path: Path) -> None:
     for n in n_list:
         for s in errs:
             errs[s].append(float(cra.hyperbolic_stress_continuous_l2_error(n, de=2.0, scheme=s)))
-    ax.loglog(h_vals, errs["su"], "s--", color=cra.OKABE_ITO["orange"], lw=1.8, ms=4.6, label="Inconsistent SU ($O(h)$)")
-    ax.loglog(h_vals, errs["supg"], "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.3, ms=5.2, label="Consistent SUPG ($O(h^2)$)")
-    ax.loglog(h_vals, errs["dg"], "^-", color=cra.OKABE_ITO["green"], lw=2.0, ms=5.0, label="Lesaint–Raviart DG ($O(h^2)$)")
-    cra.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=cra.OKABE_ITO["orange"])
-    cra.slope_triangle(ax, 0.025, 3.8e-5, 0.30, 2.0, label="$O(h^2)$", color=cra.OKABE_ITO["green"])
+    ax.loglog(h_vals, errs["su"], "s--", color=cra.COLORS["coral"], lw=1.8, ms=4.6, label="Inconsistent SU ($O(h)$)")
+    ax.loglog(h_vals, errs["supg"], "o-", color=cra.COLORS["cobalt"], lw=2.0, mfc="white", mew=1.3, ms=5.2, label="Consistent SUPG ($O(h^2)$)")
+    ax.loglog(h_vals, errs["dg"], "^-", color=cra.COLORS["cerulean"], lw=2.0, ms=5.0, label="Lesaint–Raviart DG ($O(h^2)$)")
+    cra.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=cra.COLORS["coral"])
+    cra.slope_triangle(ax, 0.025, 3.8e-5, 0.30, 2.0, label="$O(h^2)$", color=cra.COLORS["cerulean"])
     ax.set_xticks([0.0125, 0.025, 0.05, 0.1])
     cra.plain_log_ticks(ax.xaxis)
     ax.set_xlabel("Element size $h / L$ (-)")
@@ -47,17 +50,10 @@ def build_checks_overview(out_path: Path) -> None:
     ax = axes[1]
     cra.panel_label(ax, "b")
     orders = np.arange(4, 18, 2)
-    lust_errs = [
-        float(
-            np.max(
-                np.abs(
-                    cra.lust_hyperbolic_1d(int(n), de=2.0, upwind_coeff=0.5)[1]
-                    - cra.exact_hyperbolic_stress_1d(cra.lust_hyperbolic_1d(int(n), de=2.0, upwind_coeff=0.5)[0], 2.0)
-                )
-            )
-        )
-        for n in orders
-    ]
+    lust_errs = []
+    for n in orders:
+        x_n, t_n = cra.lust_hyperbolic_1d(int(n), de=2.0, upwind_coeff=0.5)
+        lust_errs.append(float(np.max(np.abs(t_n - cra.exact_hyperbolic_stress_1d(x_n, 2.0)))))
     edges = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
     hist = cra.p_adaptive_sem_loop(
         edges,
@@ -70,9 +66,9 @@ def build_checks_overview(out_path: Path) -> None:
     dofs_ad = [h["total_dof"] for h in hist]
     true_ad = [h["global_true_error"] for h in hist]
     est_ad = [h["global_est_error"] for h in hist]
-    ax.semilogy(orders + 1, lust_errs, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.35, ms=5.2, label="1-elem spectral SUPG (LUST 1D)")
-    ax.semilogy(dofs_ad, true_ad, "^-", color=cra.OKABE_ITO["green"], lw=1.9, ms=5.0, label="4-elem $p$-adaptive true $L_2$")
-    ax.semilogy(dofs_ad, est_ad, "s--", color=cra.OKABE_ITO["red"], lw=1.7, mfc="white", mew=1.3, ms=4.6, label=r"Enriched SUPG-EE ($\theta_{\mathrm{eff}}\approx 1$)")
+    ax.semilogy(orders + 1, lust_errs, "o-", color=cra.COLORS["cobalt"], lw=2.0, mfc="white", mew=1.35, ms=5.2, label="1-elem spectral SUPG (LUST 1D)")
+    ax.semilogy(dofs_ad, true_ad, "^-", color=cra.COLORS["cerulean"], lw=1.9, ms=5.0, label="4-elem $p$-adaptive true $L_2$")
+    ax.semilogy(dofs_ad, est_ad, "s--", color=cra.COLORS["crimson"], lw=1.7, mfc="white", mew=1.3, ms=4.6, label=r"Enriched SUPG-EE ($\theta_{\mathrm{eff}}\approx 1$)")
     ax.set_xlabel("Total 1D GLL degrees of freedom (-)")
     ax.set_ylabel("Stress error norm (-)")
     ax.set_title(r"Spectral $p$-convergence & SUPG-EE (Ch. 5, 10)")
@@ -89,34 +85,34 @@ def build_checks_overview(out_path: Path) -> None:
     uc_150 = lbm_wk["u_center_hist"] / wk_hi["u_steady_center"]
     uc_30 = lbm_od["u_center_hist"] / wk_od["u_steady_center"]
     ax.axhline(1.0, color=cra.GREY_DARK, ls=":", lw=1.0)
-    ax.fill_between(steps, 1.0, uc_150, where=(uc_150 > 1.0), color=cra.OKABE_ITO["red"], alpha=0.15, lw=0)
+    ax.fill_between(steps, 1.0, uc_150, where=(uc_150 > 1.0), color=cra.COLORS["apricot"], alpha=0.55, lw=0)
     ax.plot(steps, wk_hi["u_ratio"], "-", color=cra.INK, lw=1.8, label=r"Exact Waters–King ($\lambda=150$)")
-    ax.plot(steps[::125], uc_150[::125], "o", ms=4.6, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.3, label=r"D2Q9 LBM ($\lambda=150, \beta=0.25$)")
-    ax.plot(steps, wk_od["u_ratio"], "--", color=cra.OKABE_ITO["green"], lw=1.7, label=r"Overdamped ($\lambda=30, \beta=0.50$)")
-    ax.plot(steps[::200], uc_30[::200], "s", ms=4.2, mfc="white", mec=cra.OKABE_ITO["green"], mew=1.2)
+    ax.plot(steps[::125], uc_150[::125], "o", ms=4.6, mfc="white", mec=cra.COLORS["crimson"], mew=1.3, label=r"D2Q9 LBM ($\lambda=150, \beta=0.25$)")
+    ax.plot(steps, wk_od["u_ratio"], "--", color=cra.COLORS["cerulean"], lw=1.7, label=r"Overdamped ($\lambda=30, \beta=0.50$)")
+    ax.plot(steps[::200], uc_30[::200], "s", ms=4.2, mfc="white", mec=cra.COLORS["cerulean"], mew=1.2)
     ax.set_xlabel("Lattice time step $t$ (lu)")
     ax.set_ylabel(r"Centerline $u_c(t) / u_{c,\infty}$ (-)")
     ax.set_title("D2Q9 LBM vs. Waters–King (Ch. 12)")
     ax.legend(loc="lower right", fontsize=7.1)
 
-    fig.tight_layout()
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
     print(f"Saved {out_path.relative_to(ROOT)} ({out_path.stat().st_size // 1024} KB)")
 
 
 def build_curriculum_map(out_path: Path) -> None:
-    cra.set_plot_style()
-    fig, ax = plt.subplots(figsize=(11.6, 6.2))
+    cra.use_style()
+    fig, ax = plt.subplots(figsize=(11.6, 6.2), layout="none")
     ax.set_xlim(0.0, 12.0)
     ax.set_ylim(0.0, 8.3)
     ax.axis("off")
 
+    # Josey 2024 Part palette (cool-to-warm + plum accents)
     part_colors = [
-        ("#EBF5FB", "#0072B2", "Part I · Viscoelastic PDE Theory & Spectrum Localization (O&P Ch. 3–4)"),
-        ("#E8F8F5", "#009E73", "Part II · Mixed FEM, Spectral Elements & High-Order Solvers (O&P Ch. 5–7)"),
-        ("#FEF5E7", "#D55E00", "Part III · Curvilinear Benchmarks & A Posteriori Error Control (O&P Ch. 9–10)"),
-        ("#F5EEF8", "#CC79A7", "Part IV · Closures, Reptation & Mesoscopic Solvers (O&P Ch. 11)"),
+        ("#edf1f9", cra.COLORS["cobalt"], "Part I · Viscoelastic PDE Theory & Spectrum Localization (O&P Ch. 3–4)"),
+        ("#e8f3f8", cra.COLORS["cerulean"], "Part II · Mixed FEM, Spectral Elements & High-Order Solvers (O&P Ch. 5–7)"),
+        ("#fdf0eb", cra.COLORS["crimson"], "Part III · Curvilinear Benchmarks & A Posteriori Error Control (O&P Ch. 9–10)"),
+        ("#f5ecf5", cra.COLORS["plum"], "Part IV · Closures, Reptation & Mesoscopic Solvers (O&P Ch. 11)"),
     ]
 
     tiles = [
@@ -168,12 +164,12 @@ def build_curriculum_map(out_path: Path) -> None:
             facecolor=bg, edgecolor=fg, linewidth=1.35,
         )
         ax.add_patch(card)
-        ax.plot([x0 + 0.12, x0 + col_w - 0.12], [y0 + row_h - 0.44, y0 + row_h - 0.44], color=fg, lw=0.8, alpha=0.45)
+        ax.plot([x0 + 0.12, x0 + col_w - 0.12], [y0 + row_h - 0.44, y0 + row_h - 0.44], color=fg, lw=0.85, alpha=0.45)
         ax.text(x0 + 0.16, y0 + row_h - 0.25, title, ha="left", va="center", fontsize=8.8, fontweight="bold", color=cra.INK)
         ax.text(x0 + 0.16, y0 + 0.80, desc, ha="left", va="center", fontsize=8.1, color=cra.GREY_DARK)
         ax.text(x0 + 0.16, y0 + 0.34, func_str, ha="left", va="center", fontsize=7.5, family="monospace", color=fg, fontweight="bold")
 
-    fig.tight_layout()
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
     print(f"Saved {out_path.relative_to(ROOT)} ({out_path.stat().st_size // 1024} KB)")

@@ -14,19 +14,25 @@ from __future__ import annotations
 import numpy as np
 from scipy.linalg import eigh
 
+from ._validation import as_int_param, as_real_array, as_real_float
+
 
 # ---------------------------------------------------------------------------
 # Chapter 3: 1D Convection-Diffusion & 2D Mixed FEM LBB Stability
 # ---------------------------------------------------------------------------
 def exact_convection_diffusion_1d(x: np.ndarray, pe_global: float) -> np.ndarray:
-    """Exact solution of -1/Pe * u'' + u' = 0 on [0, 1] with u(0)=0, u(1)=1."""
-    x = np.asarray(x, dtype=float)
-    if abs(pe_global) < 1e-10:
-        return x.copy()
-    # Overflow-safe evaluation for large Pe
-    return np.exp(pe_global * (x - 1.0)) * (1.0 - np.exp(-pe_global * x)) / (
-        1.0 - np.exp(-pe_global)
-    )
+    """Exact solution of -1/Pe * u'' + u' = 0 on [0, 1] with u(0)=0, u(1)=1.
+
+    Uses signed ``np.expm1`` branches so evaluation is overflow- and cancellation-free
+    across arbitrarily large positive or negative Pe as well as Pe -> 0.
+    """
+    x_arr = as_real_array(x, "x")
+    pe = as_real_float(pe_global, "pe_global")
+    if pe == 0.0:
+        return x_arr.copy()
+    if pe > 0.0:
+        return np.exp(pe * (x_arr - 1.0)) * np.expm1(-pe * x_arr) / np.expm1(-pe)
+    return np.expm1(pe * x_arr) / np.expm1(pe)
 
 
 def solve_convection_diffusion_1d(
@@ -47,8 +53,8 @@ def solve_convection_diffusion_1d(
         Brooks-Hughes parameter alpha_opt = coth(Pe_h) - 1/Pe_h (Pe_h = Pe*h/2),
         SUPG recovers the exact nodal values; 'su' uses alpha = 1 (full upwind).
     """
-    if n_elem < 1:
-        raise ValueError("n_elem must be >= 1.")
+    n_elem = as_int_param(n_elem, "n_elem", minimum=1)
+    pe_global = as_real_float(pe_global, "pe_global")
     if pe_global <= 0.0:
         raise ValueError("pe_global must be > 0.")
     h = 1.0 / n_elem
@@ -63,7 +69,7 @@ def solve_convection_diffusion_1d(
         if pe_h < 1e-6:
             alpha = pe_h / 3.0
         else:
-            alpha = 1.0 / np.tanh(pe_h) - 1.0 / pe_h
+            alpha = 1.0 / float(np.tanh(pe_h)) - 1.0 / pe_h
     else:
         raise ValueError(f"Unknown scheme: {scheme!r}. Expected 'galerkin', 'su', or 'supg'.")
 
@@ -117,8 +123,11 @@ def assemble_stokes_mixed_2d(
     Enforces homogeneous Dirichlet velocity BCs on all four walls.
     Returns interior velocity stiffness A, divergence coupling B, and pressure mass M_p.
     """
-    if vel_order not in (1, 2):
+    if isinstance(vel_order, (bool, np.bool_)) or vel_order not in (1, 2):
         raise ValueError(f"Unsupported vel_order {vel_order!r}. Expected 1 (Q1-Q1) or 2 (Q2-Q1).")
+    min_n = 2 if vel_order == 1 else 1
+    nx = as_int_param(nx, "nx", minimum=min_n)
+    ny = as_int_param(ny, "ny", minimum=min_n)
     p_order = 1
     hx, hy = 1.0 / nx, 1.0 / ny
     nvx = vel_order * nx + 1
@@ -255,9 +264,10 @@ def subelement_bilinear_interpolation_error(
     note that this routine measures scalar interpolation accuracy rather than coupled
     mixed stress-velocity inf-sup stability.
     """
+    n_sub = as_int_param(n_sub, "n_sub", minimum=1)
     xi = np.linspace(-1.0, 1.0, n_sub + 1)
     X, Y = np.meshgrid(xi, xi, indexing="ij")
-    nodal_vals = tau_exact_fn(X, Y)
+    nodal_vals = np.asarray(tau_exact_fn(X, Y), dtype=float)
 
     q_pts, q_wts = _gauss_legendre_1d(3)
     h = 2.0 / n_sub
@@ -267,10 +277,10 @@ def subelement_bilinear_interpolation_error(
         for iy in range(n_sub):
             x0 = xi[ix]
             y0 = xi[iy]
-            v00 = nodal_vals[ix, iy]
-            v10 = nodal_vals[ix + 1, iy]
-            v01 = nodal_vals[ix, iy + 1]
-            v11 = nodal_vals[ix + 1, iy + 1]
+            v00 = float(nodal_vals[ix, iy])
+            v10 = float(nodal_vals[ix + 1, iy])
+            v01 = float(nodal_vals[ix, iy + 1])
+            v11 = float(nodal_vals[ix + 1, iy + 1])
             for qx, wx in zip(q_pts, q_wts):
                 s = 0.5 * (qx + 1.0)
                 x = x0 + s * h
@@ -278,20 +288,25 @@ def subelement_bilinear_interpolation_error(
                     t = 0.5 * (qy + 1.0)
                     y = y0 + t * h
                     interp = (
-                        (1 - s) * (1 - t) * v00
-                        + s * (1 - t) * v10
-                        + (1 - s) * t * v01
+                        (1.0 - s) * (1.0 - t) * v00
+                        + s * (1.0 - t) * v10
+                        + (1.0 - s) * t * v01
                         + s * t * v11
                     )
-                    exact = float(tau_exact_fn(x, y))
+                    exact = float(np.asarray(tau_exact_fn(x, y), dtype=float).item())
                     w = wx * wy * 0.25 * h * h
                     err_sq += w * (interp - exact) ** 2
                     ref_sq += w * exact**2
 
+    if ref_sq == 0.0:
+        rel_err = 0.0 if err_sq == 0.0 else float(np.inf)
+    else:
+        rel_err = float(np.sqrt(err_sq / ref_sq))
+
     return {
         "n_sub": n_sub,
         "n_stress_nodes": (n_sub + 1) ** 2,
-        "rel_l2_error": float(np.sqrt(err_sq / max(ref_sq, 1e-30))),
+        "rel_l2_error": rel_err,
         "X": X,
         "Y": Y,
         "nodal_vals": nodal_vals,
@@ -307,17 +322,28 @@ marchal_crochet_subelement_projection = subelement_bilinear_interpolation_error
 def exact_hyperbolic_stress_1d(
     x: np.ndarray, de: float, source_amp: float = 1.0
 ) -> np.ndarray:
-    """Exact solution of De * u * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)) on [0,1]."""
-    if de <= 0.0:
-        x_arr = np.asarray(x, dtype=float)
+    """Exact solution of De * dtau/dx + tau = source_amp * (1 + sin(2*pi*x)), tau(0) = 0 on [0, 1]."""
+    x_arr = as_real_array(x, "x")
+    de = as_real_float(de, "de")
+    source_amp = as_real_float(source_amp, "source_amp")
+    if de < 0.0:
+        raise ValueError("Deborah number de must be >= 0.")
+    if de == 0.0:
         return source_amp * (1.0 + np.sin(2.0 * np.pi * x_arr))
-    x = np.asarray(x, dtype=float)
+
     k = 2.0 * np.pi
-    exp_term = np.exp(-x / de)
-    const_part = 1.0 - exp_term
-    sin_part = (
-        np.sin(k * x) - k * de * np.cos(k * x) + k * de * exp_term
-    ) / (1.0 + (k * de) ** 2)
+    kde = k * de
+    em1 = np.expm1(-x_arr / de)
+    const_part = -em1
+    # Use 1 - cos(k*x) = 2 * sin^2(k*x / 2) and exp(-x/de) - 1 = em1 to eliminate
+    # catastrophic cancellation as de -> inf:
+    # -k*de*cos(kx) + k*de*exp(-x/de) = k*de * (2*sin^2(kx/2) + em1)
+    trig_num = 2.0 * (np.sin(0.5 * k * x_arr) ** 2) + em1
+    if kde > 1e100:
+        inv_kde = 1.0 / kde
+        sin_part = (np.sin(k * x_arr) * inv_kde + trig_num) * inv_kde / (1.0 + inv_kde * inv_kde)
+    else:
+        sin_part = (np.sin(k * x_arr) + kde * trig_num) / (1.0 + kde * kde)
     return source_amp * (const_part + sin_part)
 
 
@@ -328,8 +354,9 @@ def _solve_hyperbolic_stress_1d_elements(
     source_amp: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Internal solver returning sampled (x, tau) AND per-element linear endpoint pairs (n_elem, 2)."""
-    if n_elem < 1:
-        raise ValueError("n_elem must be >= 1.")
+    n_elem = as_int_param(n_elem, "n_elem", minimum=1)
+    de = as_real_float(de, "de")
+    source_amp = as_real_float(source_amp, "source_amp")
     if de <= 0.0:
         raise ValueError("Deborah number de must be > 0.")
     if scheme not in ("galerkin", "su", "supg", "dg"):
@@ -341,7 +368,7 @@ def _solve_hyperbolic_stress_1d_elements(
     q_pts, q_wts = _gauss_legendre_1d(3)
 
     def f_src(x_val: float) -> float:
-        return source_amp * (1.0 + np.sin(2.0 * np.pi * x_val))
+        return source_amp * (1.0 + float(np.sin(2.0 * np.pi * x_val)))
 
     if scheme == "dg":
         x_out = np.empty(n_elem, dtype=float)
@@ -461,7 +488,13 @@ def eeme_vs_devss_condition_numbers(
     weights), NOT the assembled 2D mixed DEVSS or EEME finite-element operators.
     Reports both requested-mesh and adjacent-parity naive conditioning for comparison.
     """
-    de_values = np.asarray(de_values, dtype=float)
+    de_arr = np.atleast_1d(as_real_array(de_values, "de_values"))
+    if de_arr.ndim != 1 or len(de_arr) < 1 or np.any(de_arr < 0.0):
+        raise ValueError("de_values must be a non-empty 1D array (or scalar) of non-negative values.")
+    beta = as_real_float(beta, "beta")
+    if not (0.0 <= beta <= 1.0):
+        raise ValueError("Solvent viscosity ratio beta must lie in [0, 1].")
+    n_elem = as_int_param(n_elem, "n_elem", minimum=2)
 
     def _eval_mesh(ne: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         h = 1.0 / ne
@@ -471,7 +504,7 @@ def eeme_vs_devss_condition_numbers(
         )
         C_cent = (1.0 / (2.0 * h)) * (np.eye(n_int, k=1) - np.eye(n_int, k=-1))
         c_n, c_d, c_e = [], [], []
-        for de in de_values:
+        for de in de_arr:
             A_naive = max(beta, 1e-4) * L + de * C_cent
             A_devss = 1.0 * L + 0.1 * de * C_cent
             tau_a_scale = 1.0 + 2.0 * de**2
@@ -485,7 +518,7 @@ def eeme_vs_devss_condition_numbers(
     c_naive_adj, _, _ = _eval_mesh(n_elem + 1)
 
     return {
-        "De": de_values,
+        "De": de_arr,
         "cond_naive": c_naive,
         "cond_naive_adjacent_parity": c_naive_adj,
         "cond_devss": c_devss,

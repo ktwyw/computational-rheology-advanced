@@ -16,7 +16,7 @@ PART3_CHAPTERS = [
                 "md",
                 r"""# Chapter 7 · Confined Cylinder in a Channel: Drag & Wake Stress Layers (Table 9.1)
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.1 & Table 9.1**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.1 & Table 9.1**)  
 **Prerequisites:** Upper-convected Maxwell / Oldroyd-B equations ([Chapter 1](../part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb)) and curvilinear spectral elements ([Chapter 5](../part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb))  
 **Estimated Study Time:** 60–75 minutes
 
@@ -27,13 +27,13 @@ PART3_CHAPTERS = [
 Removing every geometric corner from the flow domain led to one of the central smooth-geometry benchmarks in computational rheology (**Owens & Phillips Section 9.1, Table 9.1, p. 264**): creeping flow of an **Oldroyd-B fluid** ($\beta = \eta_s/\eta_0 = 0.59$) past a circular cylinder of radius $R$ centered inside a planar channel of half-height $H = 2R$ ($\Lambda = R/H = 1/2$). Behind the **rear stagnation point** $(x, y) = (R, 0)$, pre-sheared fluid merges onto the wake symmetry axis $y = 0$ and undergoes uniaxial extension, forming a thin **birefringent stress strand**.
 
 Two lessons require careful scholarly and mathematical precision when studying this benchmark:
-1. **Exact Method & Mesh Attribution in Table 9.1 (p. 264):** Comparing drag curves across numerical methods requires exact row-by-row provenance—distinguishing **Fan, Tanner & Phan-Thien (1999) MIX0** ($hp$-FEM), **Alves, Pinho & Oliveira (2001) M120 SMART** (collocated finite volume, whose $De = 0$ M120 cell is blank in Table 3 / Table 9.1 and distinct from their Richardson-extrapolated column), **Owens, Chauvière & Phillips (2002) LUST** (spectral elements, $De = 0$ and $0.5 \dots 1.2$), and **Caola, Joo, Armstrong & Brown (2001) DEVSS-G/DG** ($De \in \{0, 0.5, 1.0, 1.1\}$).
-2. **Regularity of a Prescribed-Velocity Wake ODE vs. Coupled-Flow Stress Extrema:** In a 1D wake ODE with prescribed smooth recovery velocity $u(s) = \frac{1}{2}U_\infty\kappa^2 s^2 + O(s^3)$, the solution starts with a **positive finite slope** $\tau_{xx}'(0^+) = 2(1-\beta)U_\infty\kappa^2$ and remains **smooth and finite** even when $2 De\,\max(u') > 1$, because $u > 0$ advects polymer past the strain-rate peak in finite residence time. By contrast, Owens & Phillips (p. 260) evaluate the constitutive balance at a hypothetical **local stress extremum** $z^*$ ($d\tau_{xx}/dx = 0$), where $2 De\,u'(z^*) \to 1$ would force an unbounded peak in a coupled 2D flow.
+1. **Exact Method & Mesh Attribution in Table 9.1 (p. 264):** Comparing drag curves across numerical methods requires exact row-by-row provenance—distinguishing **Fan, Tanner & Phan-Thien (1999) MIX0** ($hp$-FEM), **Alves, Pinho & Oliveira (2001) M120 SMART** (collocated finite volume, whose $De = 0$ M120 cell is blank in Table 3 / Table 9.1 and distinct from their Richardson-extrapolated column), **Owens, Chauvière & Phillips (2002) LUST** (spectral elements, $De = 0$ and $0.5 \dots 1.2$), and **Caola, Joo, Armstrong & Brown (2001) DEVSS-G/DG** ($De \in \lbrace 0, 0.5, 1.0, 1.1\rbrace$).
+2. **Regularity of a Prescribed-Velocity Wake ODE vs. Coupled-Flow Stress Extrema:** In a 1D wake ODE with prescribed smooth recovery velocity $u(s) = \frac{1}{2}U_\infty\kappa^2 s^2 + O(s^3)$, the solution starts with a **positive finite slope** $\tau_{xx}'(0^+) = 2(1-\beta)U_\infty\kappa^2$ and remains **smooth and finite** even when $2 De\,\max(u') > 1$, because $u > 0$ advects polymer past the strain-rate peak in finite residence time. By contrast, Owens & Phillips (p. 260) evaluate the constitutive balance at a hypothetical **local stress extremum** $z^{\ast}$ ($d\tau_{xx}/dx = 0$), where $2 De\,u'(z^{\ast}) \to 1$ would force an unbounded peak in a coupled 2D flow.
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Explain fore–aft mirror symmetry $C_d(-De) = C_d(De)$ and the drag trough/upturn in **Table 9.1**, derive the near-wall expansion $\tau_{xx}(s) = 2(1-\beta)U_\infty\kappa^2 s + O(s^2)$ of the 1D wake ODE, and distinguish finite advection through a strain-rate peak from divergence at a coincident stress extremum.
-- **Algorithmic:** Reconcile the four primary high-resolution columns of **Owens & Phillips Table 9.1** (preserving missing cells without splicing) and integrate the 1D wake ODE via second-order Gauss-midpoint marching across $De \in [0.3, 1.5]$.
+- **Algorithmic:** Reconcile the four primary high-resolution columns of **Owens & Phillips Table 9.1** (preserving missing cells without splicing) and integrate the 1D wake ODE via substepped second-order exponential-trapezoidal marching across $De \in [0.3, 1.5]$.
 - **Verification:** Verify the analytical near-wall stress slope $\tau_{xx}'(0^+) = 0.930666$, confirm 4-digit $O(\Delta x^2)$ grid convergence across $N = 51 \dots 3201$, and distinguish `117.328` (Alves M120 SMART FV), `117.323` (Alves Richardson extrapolation), and `117.291` (Owens LUST) at $De = 0.7$.""",
             ),
             (
@@ -57,7 +57,7 @@ $$De\,u(s)\frac{d\tau_{xx}}{ds} + \bigl(1 - 2\,De\,u'(s)\bigr)\tau_{xx} = 2(1 - 
 For a no-slip smooth cylinder wall, continuity $\partial_x u + \partial_y v = 0$ with $\partial_y v(R, 0) = 0$ requires $u(0) = 0$ and $u'(0) = 0$. Using the stagnation-compatible recovery profile $u(s) = U_\infty[1 - (1 + \kappa s)e^{-\kappa s}]$ ($U_\infty = 1.5$):
 1. **Exact positive initial slope at $s = 0^+$:** Expanding $u(s) = \frac{1}{2}U_\infty\kappa^2 s^2 + O(s^3)$ and $u'(s) = U_\infty\kappa^2 s + O(s^2)$ shows that $De\,u\,\tau_{xx}' = O(s^2)$ vanishes faster than $\tau_{xx} = O(s)$, giving
    $$\tau_{xx}(0) = 0, \qquad \frac{d\tau_{xx}}{ds}\Big|_{s=0^+} = 2(1 - \beta)\,U_\infty\kappa^2 > 0 \quad (= 0.930666\text{ for }\beta=0.59, \dot{\epsilon}_{\max}=0.48).$$
-2. **Regularity through $2 De\,u'(s_{\max}) = 1$:** At the peak strain-rate station $s_{\max} = 1/\kappa$ ($u'(s_{\max}) = \dot{\epsilon}_{\max} = U_\infty\kappa e^{-1}$), the velocity $u(s_{\max}) = U_\infty(1 - 2e^{-1}) > 0$ is strictly positive. Consequently, $s_{\max}$ is an **ordinary regular point** of the first-order linear ODE: crossing $2 De\,\dot{\epsilon}_{\max} = 1$ switches local damping $(1 - 2 De\,u')$ to transient spatial amplification over a bounded interval, producing a smooth, finite downstream peak even at $De = 1.1$ or $1.5$. By contrast, **Owens & Phillips (p. 260)** inspect the equation at a point $z^*$ assumed to be a **local stress extremum** ($d\tau_{xx}/dx|_{z^*} = 0$), where $(1 - 2 De\,u'(z^*))\tau_{xx}(z^*) = 2(1-\beta)u'(z^*)$ can only remain bounded if $2 De\,u'(z^*) < 1$.
+2. **Regularity through $2 De\,u'(s_{\max}) = 1$:** At the peak strain-rate station $s_{\max} = 1/\kappa$ ($u'(s_{\max}) = \dot{\epsilon}_{\max} = U_\infty\kappa e^{-1}$), the velocity $u(s_{\max}) = U_\infty(1 - 2e^{-1}) > 0$ is strictly positive. Consequently, $s_{\max}$ is an **ordinary regular point** of the first-order linear ODE: crossing $2 De\,\dot{\epsilon}_{\max} = 1$ switches local damping $(1 - 2 De\,u')$ to transient spatial amplification over a bounded interval, producing a smooth, finite downstream peak even at $De = 1.1$ or $1.5$. By contrast, **Owens & Phillips (p. 260)** inspect the equation at a point $z^{\ast}$ assumed to be a **local stress extremum** ($d\tau_{xx}/dx|_{z^{\ast}} = 0$), where $(1 - 2 De\,u'(z^{\ast}))\tau_{xx}(z^{\ast}) = 2(1-\beta)u'(z^{\ast})$ can only remain bounded if $2 De\,u'(z^{\ast}) < 1$.
 
 ### 2.3 Pakdel–McKinley Curved-Streamline Instability Criterion (O&P pp. 255–256, Eq. 9.7)
 In 3D experiments (McKinley, Armstrong & Brown, 1993; Pakdel & McKinley, 1996), tensile hoop stress along curved streamlines around the stagnation zone triggers cellular elastic instability above $M_{\text{PM}} = [\frac{\lambda_1 U}{\mathcal{R}}\frac{\tau_{11}}{\eta_0\dot{\gamma}}]^{1/2} \ge M_{\text{crit}}$.""",
@@ -85,13 +85,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 tbl = cra.CYLINDER_CHANNEL_TABLE_9_1
 cd_fit = cra.cylinder_drag_rational_fit(tbl["De_Fan_MIX0"], beta=tbl["beta"])
@@ -132,14 +132,14 @@ fig, axes = plt.subplots(1, 3, figsize=(14.3, 4.15), gridspec_kw={"width_ratios"
 ax = axes[0]
 cra.panel_label(ax, "a")
 de_fine = np.linspace(0.0, 1.22, 140)
-ax.axvspan(0.0, 0.75, color=cra.OKABE_ITO["cyan"], alpha=0.11, lw=0)
-ax.axvspan(0.75, 1.22, color=cra.OKABE_ITO["orange"], alpha=0.11, lw=0)
+ax.axvspan(0.0, 0.75, color=cra.COLORS["ice"], alpha=0.55, lw=0)
+ax.axvspan(0.75, 1.22, color=cra.COLORS["peach"], alpha=0.55, lw=0)
 ax.axvline(0.75, color=cra.GREY, ls=":", lw=1.0)
-ax.plot(de_fine, cra.cylinder_drag_rational_fit(de_fine, beta=0.59), "-", color=cra.OKABE_ITO["blue"], lw=1.9, label="3-param MIX0 fit")
-ax.plot(tbl["De_Fan_MIX0"], tbl["Cd_Fan_MIX0"], "o", ms=5.0, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, zorder=4, label="Fan 99 (MIX0)")
-ax.plot(tbl["De_Alves_SMART_FV"], tbl["Cd_Alves_SMART_FV"], "^", ms=4.3, color=cra.OKABE_ITO["orange"], alpha=0.9, zorder=3, label="Alves 01 (M120 FV)")
-ax.plot(tbl["De_Owens_LUST"], tbl["Cd_Owens_LUST"], "s", ms=4.4, color=cra.OKABE_ITO["green"], alpha=0.92, zorder=5, label="Owens 02 (LUST)")
-ax.plot(tbl["De_Caola_DG"], tbl["Cd_Caola_DG"], "D", ms=4.4, mfc="white", mec=cra.OKABE_ITO["purple"], mew=1.3, zorder=6, label="Caola 01 (DEVSS-G/DG)")
+ax.plot(de_fine, cra.cylinder_drag_rational_fit(de_fine, beta=0.59), "-", color=cra.COLORS["cobalt"], lw=1.9, label="3-param MIX0 fit")
+ax.plot(tbl["De_Fan_MIX0"], tbl["Cd_Fan_MIX0"], "o", ms=5.0, mfc="white", mec=cra.COLORS["crimson"], mew=1.35, zorder=4, label="Fan 99 (MIX0)")
+ax.plot(tbl["De_Alves_SMART_FV"], tbl["Cd_Alves_SMART_FV"], "^", ms=4.3, color=cra.COLORS["coral"], alpha=0.95, zorder=3, label="Alves 01 (M120 FV)")
+ax.plot(tbl["De_Owens_LUST"], tbl["Cd_Owens_LUST"], "s", ms=4.4, color=cra.COLORS["cerulean"], alpha=0.95, zorder=5, label="Owens 02 (LUST)")
+ax.plot(tbl["De_Caola_DG"], tbl["Cd_Caola_DG"], "D", ms=4.4, mfc="white", mec=cra.COLORS["plum"], mew=1.3, zorder=6, label="Caola 01 (DEVSS-G/DG)")
 ax.set_xlim(-0.02, 1.24)
 ax.set_xlabel(r"Deborah number $De = \lambda_1 U / R$ (-)")
 ax.set_ylabel(r"Drag coefficient $C_d = F_d / (\eta_0 U)$ (-)")
@@ -149,10 +149,10 @@ ax.legend(loc="upper right", fontsize=6.8)
 ax = axes[1]
 cra.panel_label(ax, "b")
 cra.style_flow_axes(ax)
-pcm = ax.pcolormesh(cyl2d["X"], cyl2d["Y"], cyl2d["tau_xx"], shading="auto", cmap="inferno", vmin=0.0, vmax=float(np.nanpercentile(cyl2d["tau_xx"], 99.4)))
-ax.streamplot(cyl2d["x"], cyl2d["y"], cyl2d["U"], cyl2d["V"], color="white", linewidth=0.75, density=0.85, arrowsize=0.75)
+pcm = ax.pcolormesh(cyl2d["X"], cyl2d["Y"], cyl2d["tau_xx"], shading="auto", cmap="josey2024", vmin=0.0, vmax=float(np.nanpercentile(cyl2d["tau_xx"], 99.4)))
+ax.streamplot(cyl2d["x"], cyl2d["y"], cyl2d["U"], cyl2d["V"], color="white", linewidth=0.72, density=0.85, arrowsize=0.75)
 th_full = np.linspace(0.0, 2.0 * np.pi, 140)
-ax.fill(np.cos(th_full), np.sin(th_full), color="#E6E6E6", zorder=5)
+ax.fill(np.cos(th_full), np.sin(th_full), color="#e6ecf0", zorder=5)
 ax.plot(np.cos(th_full), np.sin(th_full), color=cra.INK, lw=1.6, zorder=6)
 ax.axhline(2.0, color=cra.INK, lw=2.0, zorder=6)
 ax.axhline(-2.0, color=cra.INK, lw=2.0, zorder=6)
@@ -167,10 +167,10 @@ cra.add_field_colorbar(ax, pcm, label=r"Schematic $\tau_{xx}$ (-)")
 ax = axes[2]
 cra.panel_label(ax, "c")
 wake_styles = [
-    (0.3, ":", cra.OKABE_ITO["cyan"]),
-    (0.6, "-.", cra.OKABE_ITO["green"]),
-    (0.95, "--", cra.OKABE_ITO["orange"]),
-    (1.10, "-", cra.OKABE_ITO["red"]),
+    (0.3, ":", cra.COLORS["indigo"]),
+    (0.6, "-.", cra.COLORS["cerulean"]),
+    (0.95, "--", cra.COLORS["coral"]),
+    (1.10, "-", cra.COLORS["crimson"]),
 ]
 for de_k, ls_k, col_k in wake_styles:
     w = wakes[de_k]
@@ -178,13 +178,12 @@ for de_k, ls_k, col_k in wake_styles:
 s_tan = np.linspace(0.0, 0.55, 20)
 ax.plot(1.0 + s_tan, slope_ana * s_tan, ":", color=cra.INK, lw=1.1, label=rf"Initial slope ${slope_ana:.2f}$")
 ax.set_xlim(1.0, 7.0)
-ax.set_ylim(-0.05, 2.25)
+ax.set_ylim(-0.05, 2.55)
 ax.set_xlabel("Wake centerline $x / R$ (-)")
 ax.set_ylabel(r"Centerline normal stress $\tau_{xx}$ (-)")
 ax.set_title("Regular 1D wake ODE profiles")
-ax.legend(loc="upper right", fontsize=6.9)
+ax.legend(loc="upper right", fontsize=6.8, frameon=True, facecolor="white", edgecolor=cra.GREY_LIGHT, framealpha=0.92)
 
-fig.subplots_adjust(wspace=0.44)
 plt.show()""",
             ),
             (
@@ -200,7 +199,7 @@ plt.show()""",
 
 > **Self-Check Question 1:** Why does the 1D prescribed-velocity ODE in Panel (c) remain completely smooth at $De = 1.10$ ($2 De\,\dot{\epsilon}_{\max} = 1.056 > 1$), whereas steady homogeneous uniaxial extension diverges at $2 De\,\dot{\epsilon} = 1$?
 >
-> **Answer:** Steady homogeneous extension holds a material element at strain rate $\dot{\epsilon}$ for infinite residence time ($u\,\tau_{xx}' \equiv 0$). In the spatially varying wake $u(s)$, fluid accelerates past the strain-rate peak $s_{\max} = 1/\kappa$ with positive speed $u(s_{\max}) > 0$, spending only finite residence time inside the region where $1 - 2 De\,u'(s) < 0$. Divergence in Owens & Phillips's local analysis (p. 260) requires $2 De\,u'(z^*) \to 1$ *at a point $z^*$ where $d\tau_{xx}/dx = 0$ simultaneously*.
+> **Answer:** Steady homogeneous extension holds a material element at strain rate $\dot{\epsilon}$ for infinite residence time ($u\,\tau_{xx}' \equiv 0$). In the spatially varying wake $u(s)$, fluid accelerates past the strain-rate peak $s_{\max} = 1/\kappa$ with positive speed $u(s_{\max}) > 0$, spending only finite residence time inside the region where $1 - 2 De\,u'(s) < 0$. Divergence in Owens & Phillips's local analysis (p. 260) requires $2 De\,u'(z^{\ast}) \to 1$ at a point $z^{\ast}$ where $d\tau_{xx}/dx = 0$ simultaneously.
 
 > **Self-Check Question 2:** Why is the $De = 0$ entry absent from `De_Alves_SMART_FV` in Table 9.1?
 >
@@ -212,7 +211,7 @@ plt.show()""",
 
 1. **Row-Level Provenance Verification of Table 9.1:** Verify in `CYLINDER_CHANNEL_TABLE_9_1` the distinct $De = 0.7$ and $De = 1.0$ values across Fan MIX0, Alves M120 SMART FV, Alves Richardson extrapolation, Owens LUST, and Caola DEVSS-G/DG, and locate the continuous minimum of `cylinder_drag_rational_fit`.
 2. **Near-Wall Expansion & Regular Continuation Across $2 De\,\dot{\epsilon}_{\max} = 1$:** Verify that $( \tau_{xx}(\Delta s) - \tau_{xx}(0) ) / \Delta s \to 2(1-\beta)U_\infty\kappa^2 = 0.930666$ as $\Delta s \to 0^+$, compute the exact $De = 0.95$ to $De = 0.20$ peak ratio ($\approx 3.154$), and confirm smooth finite peaks through $De = 1.50$.
-3. **Second-Order Grid Convergence of the Wake ODE:** Solve `cylinder_wake_stress_profile` at $De = 0.95$ across $N \in \{51, 201, 801, 3201\}$ and confirm 4-digit peak convergence ($< 2\times 10^{-5}$ relative difference between $N = 201$ and $3201$).
+3. **Second-Order Grid Convergence of the Wake ODE:** Solve `cylinder_wake_stress_profile` at $De = 0.95$ across $N \in \lbrace 51, 201, 801, 3201\rbrace$ and confirm 4-digit peak convergence ($< 2\times 10^{-5}$ relative difference between $N = 201$ and $3201$).
 
 ---
 **Previous:** [Chapter 6 — Schur PCG, GMRES, Alternating θ & K-BKZ Quadrature](../part2_fem_sem_solvers/06_schur_pcg_saramito_deformation_fields.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 7 Solutions](../../solutions/part3_benchmarks_adaptivity/07_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 8 — Falling Sphere in a Tube & Negative Wakes (Table 9.2)](08_falling_sphere_tube_negative_wake.ipynb)""",
@@ -245,7 +244,7 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
@@ -254,6 +253,12 @@ print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 tbl = cra.CYLINDER_CHANNEL_TABLE_9_1
 res = minimize_scalar(lambda d: float(cra.cylinder_drag_rational_fit(d, beta=0.59)), bounds=(0.1, 1.0), method="bounded")
 print(f"MIX0 rational fit minimum: De_min = {res.x:.4f}, C_d_min = {res.fun:.3f}")
+print("De = 0.7 comparison:", {
+    "Fan_MIX0": float(tbl["Cd_Fan_MIX0"][tbl["De_Fan_MIX0"] == 0.7][0]),
+    "Alves_M120_FV": float(tbl["Cd_Alves_SMART_FV"][tbl["De_Alves_SMART_FV"] == 0.7][0]),
+    "Alves_Extrap": float(tbl["Cd_Alves_Extrap_FV"][tbl["De_Alves_Extrap_FV"] == 0.7][0]),
+    "Owens_LUST": float(tbl["Cd_Owens_LUST"][tbl["De_Owens_LUST"] == 0.7][0]),
+})
 print("De = 1.0 comparison:", {
     "Fan_MIX0": float(tbl["Cd_Fan_MIX0"][tbl["De_Fan_MIX0"] == 1.0][0]),
     "Alves_M120_FV": float(tbl["Cd_Alves_SMART_FV"][tbl["De_Alves_SMART_FV"] == 1.0][0]),
@@ -291,7 +296,7 @@ assert 3.10 < ratio_95_20 < 3.20 and peaks[1.5] > 4.4""",
                 r"""## Exercise 3 — Second-Order Grid Convergence of the Wake ODE
 
 ### Mathematical Strategy
-Gauss-midpoint integration of the regular stagnation-compatible ODE converges to 4+ digits by $N = 201$ (`rel_diff(201, 3201) = 1.17e-5`)."""),
+Substepped second-order exponential-trapezoidal integration of the regular stagnation-compatible ODE converges to 5+ digits by $N = 201$ (`rel_diff(201, 3201) = 4.80e-6`)."""),
             (
                 "code",
                 r"""ns = [51, 201, 801, 3201]
@@ -321,7 +326,7 @@ assert rel_201 < 5e-5""",
                 "md",
                 r"""# Chapter 8 · Falling Sphere in a Tube: Faxén–Bohlin Limit, UCM Drag & Negative-Wake Kinematics (Table 9.2)
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.2 & Table 9.2**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.2 & Table 9.2**)  
 **Prerequisites:** Axisymmetric cylindrical coordinates, Stokes' law, and confined cylinder wake physics ([Chapter 7](07_confined_cylinder_benchmark.ipynb))  
 **Estimated Study Time:** 60–75 minutes
 
@@ -353,19 +358,23 @@ At $\beta = 0.5$:
 - Contemporary converged Stokes reference (Sahin & Mohseni, 2009, Table 3; Song, Xu & Yang, 2010, Table I): **$5.9474$** (0.41% above Bohlin)
 - Haberman & Sayre (1958, DTMB Report 1143, Table 1, p. 24): **$5.970$** exact theory column (0.79% above Bohlin) and **$5.871$** approximate formula.
 
-### 2.2 Closed-Tube Laboratory Frame: No-Slip, Displacement Flux & Negative-Wake Recoil Sign
+### 2.2 Axisymmetric Extra-Stress Divergence & Closed-Tube Laboratory Frame
+In cylindrical polar coordinates $(r, \theta, z)$ with axisymmetry ($\partial/\partial\theta \equiv 0$, zero swirl $u_\theta \equiv 0$), hoop stress $\tau_{\theta\theta}$ enters the radial momentum balance while radial divergence weights axial shear stress by $r$:
+
+$$(\nabla\cdot\boldsymbol{\tau})_r = \frac{1}{r}\frac{\partial}{\partial r}\bigl(r\tau_{rr}\bigr) + \frac{\partial \tau_{rz}}{\partial z} - \frac{\tau_{\theta\theta}}{r}, \qquad (\nabla\cdot\boldsymbol{\tau})_z = \frac{1}{r}\frac{\partial}{\partial r}\bigl(r\tau_{rz}\bigr) + \frac{\partial \tau_{zz}}{\partial z}.$$
+
 Fix the **laboratory frame** on a stationary closed cylinder of radius $H = 2a$, with the unit sphere ($\rho = \sqrt{z^2 + r^2} \le a = 1$) instantaneously centered at $(0, 0)$ and **translating toward $-z$ at velocity $U_{s,z} = -U$** ($U = 1 > 0$). Expressing $(u_z, u_r)$ via an analytical axisymmetric Stokes streamfunction $\Psi(z, r) = \frac{1}{2}r^2 F(z, r)$ ($u_z = \frac{1}{r}\partial_r\Psi = F + \frac{1}{2}r F_r$, $u_r = -\frac{1}{r}\partial_z\Psi = -\frac{1}{2}r F_z$):
 
 $$\Psi(z, r) = \bigl(1 - w(\rho)\bigr)\!\left(-\frac{1}{2}r^2\right) + w(\rho)\!\left[\frac{1}{2}u_{\text{core}}(z; We)\,r^2\left(1 - \frac{r^2}{H^2}\right)^2\right], \qquad w(\rho) = S_5\!\left(\mathrm{clip}\!\left(\frac{\rho - 1}{\delta}, 0, 1\right)\right)$$
 
-with $\delta = 0.85 < H - 1 = 1$ and quintic $C^2$ smootherstep $S_5(\eta) = \eta^3(10 - 15\eta + 6\eta^2)$ satisfies every kinematic law analytically:
-1. **No-slip on the translating sphere ($\rho = 1 \implies w = w' = 0$):** $\Psi = -\frac{1}{2}r^2 \implies u_z = -1 = U_{s,z}$ and $u_r = 0$ everywhere on the sphere surface, including $u_z(1, 0)/U = -1$ at the rear pole.
+with $\delta = 0.85 < H - 1 = 1$, quintic $C^2$ smootherstep $S_5(\eta) = \eta^3(10 - 15\eta + 6\eta^2)$, and a globally $C^1$ axial core profile $u_{\text{core}}(z; We)$ ($u_{\text{core}}(\pm 1) = -1$, $u_{\text{core}}'(\pm 1) = 0$) satisfies every kinematic law analytically:
+1. **No-slip on the translating sphere ($\rho = 1 \implies w = w' = 0$):** $\Psi = -\frac{1}{2}r^2 \implies u_z = -1 = U_{s,z}$ and $u_r = 0$ everywhere on the sphere surface, including $u_z(\pm 1, 0)/U = -1$ at both poles, with globally continuous $u_r$ across $z = \pm 1$.
 2. **No-slip on the stationary tube wall ($|r| = H = 2 \implies \rho \ge 2 > 1 + \delta \implies w \equiv 1, w' \equiv 0$):** $\Psi(z, \pm H) = \partial_r\Psi(z, \pm H) = 0 \implies u_z(z, \pm H) = u_r(z, \pm H) = 0$.
 3. **Closed-tube volume conservation across every section $z$:**
    - Intersecting the sphere ($|z| \le 1$, local sphere radius $r_s(z) = \sqrt{1 - z^2}$, area $A_s(z) = \pi r_s^2$):
      $$Q_{\text{fluid}}(z) = 2\pi\int_{r_s(z)}^H u_z(z, r)\,r\,dr = 2\pi\bigl[\Psi(z, H) - \Psi(z, r_s(z))\bigr] = +\pi r_s(z)^2 = -U_{s,z} A_s(z) \implies Q_{\text{fluid}}(z) + U_{s,z} A_s(z) \equiv 0.$$
    - All-liquid sections ($|z| > 1$): $Q_{\text{fluid}}(z) = 2\pi[\Psi(z, H) - \Psi(z, 0)] \equiv 0$.
-4. **Wake sign & 1D/2D identity:** Along $r = 0$ ($z \ge 1$), $u_z(z, 0)/U \equiv F(z, 0) = -(1 - w(z)) + w(z)u_{\text{core}}(z; We)$. At $We = 0$, $u_z(z, 0)/U < 0$ everywhere (fluid entrained toward $-z$ behind the sphere). At $We = 1.8$ (shear-thinning negative-wake schematic), downstream of the detached stagnation point $z_{\text{stag}}/a \approx 2.22$, **$u_z(z, 0)/U > 0$**—pointing in **$+z$, opposite to the sphere's $-z$ motion** (Harlen, 2002)."""
+4. **Wake sign & 1D/2D identity:** Along $r = 0$ ($z \ge 1$), $u_z(z, 0)/U \equiv F(z, 0) = -(1 - w(z)) + w(z)u_{\text{core}}(z; We)$. At $We = 0$, $u_z(z, 0)/U < 0$ everywhere (fluid entrained toward $-z$ behind the sphere). At $We = 1.8$ (shear-thinning negative-wake schematic), downstream of the detached stagnation point $z_{\text{stag}}/a \approx 3.47$, **$u_z(z, 0)/U > 0$**—pointing in **$+z$, opposite to the sphere's $-z$ motion** (Harlen, 2002)."""
             ),
             (
                 "md",
@@ -385,13 +394,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 k0_fb = float(cra.faxen_bohlin_wall_correction(0.5))
 tbl = cra.SPHERE_TUBE_TABLE_9_2
@@ -409,7 +418,7 @@ assert abs(k0_fb - k0_ref) / k0_ref < 0.0045 and fit_res < 0.006""",
                 "md",
                 r"""## 4. Simulation, Visualization & Consistent Laboratory-Frame Negative-Wake Schematic
 
-In Panels (b) and (c), the sphere translates toward **$-z$** ($U_{s,z}/U = -1$ arrow drawn inside the sphere). Notice that Panel (c)'s 1D centerline curve matches the $r = 0$ row of Panel (b)'s 2D field to machine precision ($0.0$ difference), starting at $u_z(1, 0)/U = -1.0$ on the rear pole and reversing to **$u_z / U > 0$ ($+z$ recoil, opposite the sphere)** beyond $z_{\text{stag}}/a \approx 2.22$."""),
+In Panels (b) and (c), the sphere translates toward **$-z$** ($U_{s,z}/U = -1$ arrow drawn inside the sphere). Notice that Panel (c)'s 1D centerline curve matches the $r = 0$ row of Panel (b)'s 2D field to machine precision ($0.0$ difference), starting at $u_z(1, 0)/U = -1.0$ on the rear pole and reversing to **$u_z / U > 0$ ($+z$ recoil, opposite the sphere)** beyond $z_{\text{stag}}/a \approx 3.47$."""),
             (
                 "code",
                 r"""from matplotlib.colors import TwoSlopeNorm
@@ -450,17 +459,18 @@ assert max(section_flux_errs) < 3e-3
 # Locate detached rear stagnation point where uz_18 crosses 0 from negative (-z) to positive (+z recoil)
 idx_cross = int(np.where((uz_18[:-1] < 0.0) & (uz_18[1:] >= 0.0))[0][0])
 z_stag = float(z_a[idx_cross] - uz_18[idx_cross] * (z_a[idx_cross + 1] - z_a[idx_cross]) / (uz_18[idx_cross + 1] - uz_18[idx_cross]))
+print(f"Detached rear stagnation point at We = 1.8: z_stag / a = {z_stag:.4f}, peak recoil u_z / U = {np.max(uz_18):.4f}")
 
 fig, axes = plt.subplots(1, 3, figsize=(14.3, 4.15), gridspec_kw={"width_ratios": [1.0, 1.38, 1.0]})
 
 ax = axes[0]
 cra.panel_label(ax, "a")
 we_fine = np.linspace(0.0, 2.5, 140)
-ax.plot(we_fine, cra.sphere_tube_ucm_drag_fit(we_fine, beta=0.5), "-", color=cra.OKABE_ITO["blue"], lw=2.0, label="3-param rational fit")
+ax.plot(we_fine, cra.sphere_tube_ucm_drag_fit(we_fine, beta=0.5), "-", color=cra.COLORS["cobalt"], lw=2.0, label="3-param rational fit")
 ax.plot([0.0], [k0_ref], "D", color=cra.INK, ms=5.4, zorder=5, label=f"Stokes ref ({k0_ref:.4f})")
 ax.plot([0.0], [k0_hs58], "x", color=cra.GREY_DARK, ms=5.8, mew=1.4, zorder=5, label=f"Haberman 58 ({k0_hs58:.3f})")
-ax.plot(we_ref, k_ref, "o", ms=5.0, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, zorder=4, label="Warichet 97 ($h$-$p$)")
-ax.plot(tbl["We_MIX1"], tbl["kappa_MIX1"], "^", ms=4.5, color=cra.OKABE_ITO["green"], alpha=0.9, zorder=3, label="Fan 99 (MIX1)")
+ax.plot(we_ref, k_ref, "o", ms=5.0, mfc="white", mec=cra.COLORS["crimson"], mew=1.35, zorder=4, label="Warichet 97 ($h$-$p$)")
+ax.plot(tbl["We_MIX1"], tbl["kappa_MIX1"], "^", ms=4.5, color=cra.COLORS["cerulean"], alpha=0.95, zorder=3, label="Fan 99 (MIX1)")
 ax.set_xlabel(r"Weissenberg number $We = \lambda_1 U / a$ (-)")
 ax.set_ylabel(r"Wall drag factor $\kappa(We)$ (-)")
 ax.set_title(r"Table 9.2 UCM drag ($a/R = 0.5$)")
@@ -468,11 +478,11 @@ ax.legend(loc="upper right", fontsize=6.8)
 
 ax_in = ax.inset_axes([0.42, 0.23, 0.52, 0.33])
 we_z = np.linspace(1.55, 2.48, 80)
-ax_in.plot(we_z, cra.sphere_tube_ucm_drag_fit(we_z, beta=0.5), "-", color=cra.OKABE_ITO["blue"], lw=1.4)
+ax_in.plot(we_z, cra.sphere_tube_ucm_drag_fit(we_z, beta=0.5), "-", color=cra.COLORS["cobalt"], lw=1.4)
 m_hp = we_ref >= 1.6
-ax_in.plot(we_ref[m_hp], k_ref[m_hp], "o", ms=3.8, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.2)
+ax_in.plot(we_ref[m_hp], k_ref[m_hp], "o", ms=3.8, mfc="white", mec=cra.COLORS["crimson"], mew=1.2)
 m_mx = tbl["We_MIX1"] >= 1.6
-ax_in.plot(tbl["We_MIX1"][m_mx], tbl["kappa_MIX1"][m_mx], "^", ms=3.6, color=cra.OKABE_ITO["green"])
+ax_in.plot(tbl["We_MIX1"][m_mx], tbl["kappa_MIX1"][m_mx], "^", ms=3.6, color=cra.COLORS["cerulean"])
 ax_in.set_xlim(1.55, 2.48)
 ax_in.set_ylim(4.035, 4.085)
 ax_in.tick_params(labelsize=6.6)
@@ -482,11 +492,11 @@ ax = axes[1]
 cra.panel_label(ax, "b")
 cra.style_flow_axes(ax)
 norm_uz = TwoSlopeNorm(vmin=-1.0, vcenter=0.0, vmax=0.45)
-pcm = ax.pcolormesh(nw2d["Z"], nw2d["R"], nw2d["uz"], shading="auto", cmap="RdBu_r", norm=norm_uz)
+pcm = ax.pcolormesh(nw2d["Z"], nw2d["R"], nw2d["uz"], shading="auto", cmap="josey2024", norm=norm_uz)
 ax.contour(nw2d["Z"], nw2d["R"], nw2d["uz"], levels=[0.0], colors=[cra.INK], linestyles="--", linewidths=1.0)
-ax.streamplot(nw2d["z"], nw2d["r"], nw2d["uz"], nw2d["ur"], color="#333333", linewidth=0.72, density=0.86, arrowsize=0.75)
+ax.streamplot(nw2d["z"], nw2d["r"], nw2d["uz"], nw2d["ur"], color=cra.GREY_DARK, linewidth=0.72, density=0.86, arrowsize=0.75)
 th_sph = np.linspace(0.0, 2.0 * np.pi, 120)
-ax.fill(np.cos(th_sph), np.sin(th_sph), color="#E6E6E6", zorder=5)
+ax.fill(np.cos(th_sph), np.sin(th_sph), color="#e6ecf0", zorder=5)
 ax.plot(np.cos(th_sph), np.sin(th_sph), color=cra.INK, lw=1.6, zorder=6)
 ax.annotate("", xy=(-0.55, 0.0), xytext=(0.45, 0.0), arrowprops={"arrowstyle": "->", "color": cra.INK, "lw": 1.8}, zorder=7)
 ax.text(0.0, 0.34, r"$U_{s,z}=-U$", ha="center", va="center", fontsize=7.5, fontweight="bold", color=cra.INK, zorder=7)
@@ -505,24 +515,23 @@ cb8.set_ticks([-1.0, -0.5, 0.0, 0.2, 0.4])
 ax = axes[2]
 cra.panel_label(ax, "c")
 ax.axhline(0.0, color=cra.GREY, ls=":", lw=1.0)
-ax.fill_between(z_a, 0.0, uz_18, where=(uz_18 > 0.0), color=cra.OKABE_ITO["red"], alpha=0.20, lw=0, label=r"Negative-wake recoil ($u_z>0$)")
+ax.fill_between(z_a, 0.0, uz_18, where=(uz_18 > 0.0), color=cra.COLORS["apricot"], alpha=0.55, lw=0, label=r"Negative-wake recoil ($u_z>0$)")
 ax.plot(z_a, uz_0, "-", color=cra.INK, lw=1.8, label="Newtonian ($We=0$)")
-ax.plot(z_a, uz_08, "--", color=cra.OKABE_ITO["orange"], lw=1.8, label="$We = 0.8$")
-ax.plot(z_a, uz_18_from_2d, "-", color=cra.OKABE_ITO["red"], lw=2.1, label="$We = 1.8$ (2D axis)")
+ax.plot(z_a, uz_08, "--", color=cra.COLORS["coral"], lw=1.8, label="$We = 0.8$")
+ax.plot(z_a, uz_18_from_2d, "-", color=cra.COLORS["crimson"], lw=2.1, label="$We = 1.8$ (2D axis)")
 ax.plot([z_stag], [0.0], "o", ms=5.5, mfc="white", mec=cra.INK, mew=1.4, zorder=5)
 ax.set_xlabel("Rear centerline coordinate $z / a$ (-)")
 ax.set_ylabel("Lab-frame $u_z(z, 0) / U$ (-)")
 ax.set_title("Centerline velocity & $+z$ recoil")
 ax.legend(loc="lower right", fontsize=7.2)
 
-fig.subplots_adjust(wspace=0.52)
 plt.show()""",
             ),
             (
                 "md",
                 r"""### How to Read Figure 8
 - **Panel (a) — UCM Drag Benchmark (Table 9.2) & Zero-Rate Provenance:** Distinguishes the contemporary converged Newtonian reference ($5.9474$, black diamond) from Haberman & Sayre's (1958, Table 1) historic value ($5.970$, grey cross), alongside Warichet & Legat (1997) `Adaptive h-p` and Fan et al. (1999) `MIX1`.
-- **Panel (b) — Closed-Tube Laboratory-Frame Streamfunction Schematic:** With the sphere translating toward **$-z$** ($U_{s,z} = -U$), blue near-sphere fluid is dragged along with the sphere ($u_z/U = -1$ at the sphere surface), red annular gap fluid flows in $+z$ to conserve closed-tube volume ($Q_{\text{fluid}} + U_{s,z} A_s(z) = 0$), and downstream of $z_{\text{stag}}/a \approx 2.22$ (open circle) a red negative-wake vortex ring recoils in **$+z$ (opposite the sphere's motion)**.
+- **Panel (b) — Closed-Tube Laboratory-Frame Streamfunction Schematic:** With the sphere translating toward **$-z$** ($U_{s,z} = -U$), blue near-sphere fluid is dragged along with the sphere ($u_z/U = -1$ at the sphere surface), red annular gap fluid flows in $+z$ to conserve closed-tube volume ($Q_{\text{fluid}} + U_{s,z} A_s(z) = 0$), and downstream of $z_{\text{stag}}/a \approx 3.47$ (open circle) a red negative-wake vortex ring recoils in **$+z$ (opposite the sphere's motion)**.
 - **Panel (c) — Exact 1D/2D Centerline Profile:** Extracted directly from the symmetry axis $r = 0$ of Panel (b) (`max|1D - 2D| = 0`), every curve satisfies exact rear-pole no-slip $u_z(1, 0)/U = -1.0$; Newtonian flow stays negative ($u_z/U < 0$, entrained toward $-z$), whereas $We = 1.8$ crosses zero into positive $+z$ negative-wake recoil.
 
 ## 5. Conceptual Exploration & Self-Check Questions
@@ -539,7 +548,7 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Confinement Sweep, Zero-Rate Provenance & Domain Guard on Bohlin's Series:** Evaluate `faxen_bohlin_wall_correction` on $\beta \in \{0, 0.1, 0.25, 0.4, 0.5, 0.6\}$, compare $\beta = 0.5$ against both `5.9474` and Haberman & Sayre's `5.970`, and confirm $\beta = 0.75$ raises `ValueError`.
+1. **Confinement Sweep, Zero-Rate Provenance & Domain Guard on Bohlin's Series:** Evaluate `faxen_bohlin_wall_correction` on $\beta \in \lbrace 0, 0.1, 0.25, 0.4, 0.5, 0.6\rbrace$, compare $\beta = 0.5$ against both `5.9474` and Haberman & Sayre's `5.970`, and confirm $\beta = 0.75$ raises `ValueError`.
 2. **Full-Tube Flux Conservation, Body No-Slip & 1D/2D Centerline Identity:** Verify on `sphere_negative_wake_field_2d(we=1.8)` using `scipy.integrate.trapezoid` that $|Q_{\text{fluid}}(z) + U_{s,z} A_s(z)| < 3\times 10^{-3}$ across **all** stations $z/a \in [-2.2, 7.8]$ (both intersecting the sphere and downstream), verify $u_z = -1, u_r = 0$ on the sphere poles/equator, and confirm 1D/2D centerline equality.
 3. **Exact Drag Reduction Percentages from Owens & Phillips Table 9.2:** Compute percentage drag reductions at $We = 0.4, 1.0, 2.1$ from `SPHERE_TUBE_TABLE_9_2`.
 
@@ -571,7 +580,7 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
@@ -604,9 +613,13 @@ p2d = nw["uz"][mid_r, z_mask]
 assert np.allclose(p1d, p2d, atol=1e-14)
 assert np.isclose(p1d[0], -1.0, atol=1e-14) and np.max(p1d) > 0.15
 
-# Equator (z=0, r=1) no-slip check
+# Front pole (z=-1, r=0), rear pole (z=+1, r=0), and equator (z=0, r=1) no-slip checks
+j_front = int(np.argmin(np.abs(nw["z"] + 1.0)))
+j_rear = int(np.argmin(np.abs(nw["z"] - 1.0)))
 j_eq = int(np.argmin(np.abs(nw["z"] - 0.0)))
 i_eq = int(np.argmin(np.abs(nw["r"] - 1.0)))
+assert np.isclose(nw["uz"][mid_r, j_front], -1.0, atol=1e-12) and np.isclose(nw["ur"][mid_r, j_front], 0.0, atol=1e-12)
+assert np.isclose(nw["uz"][mid_r, j_rear], -1.0, atol=1e-12) and np.isclose(nw["ur"][mid_r, j_rear], 0.0, atol=1e-12)
 assert np.isclose(nw["uz"][i_eq, j_eq], -1.0, atol=1e-12) and np.isclose(nw["ur"][i_eq, j_eq], 0.0, atol=1e-12)
 
 r_pos_m = nw["r"] >= 0.0
@@ -658,7 +671,7 @@ assert red > 0.319""",
                 "md",
                 r"""# Chapter 9 · Eccentric Rotating Cylinders & Viscoelastic Journal Bearings (Tables 9.3–9.6)
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.3 & Tables 9.3–9.6**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 9, Section 9.3 & Tables 9.3–9.6**)  
 **Prerequisites:** Lubrication theory, Fast Fourier Transform (FFT) spectral methods, and UCM normal stresses  
 **Estimated Study Time:** 65–80 minutes
 
@@ -669,12 +682,12 @@ assert red > 0.319""",
 Flow between **eccentrically rotating cylinders** (**Owens & Phillips Section 9.3, pp. 282–302**) combines three mathematical and numerical lessons:
 1. **Conformal Bipolar Coordinates $(\xi, \eta)$ (Sec. 9.3.3):** Maps two non-concentric circles of radii $R_J < R_B$ and center offset $e = \varepsilon(R_B - R_J)$ ($0 < \varepsilon < 1$) conformally onto $[\xi_2, \xi_1]\times[0, 2\pi)$.
 2. **Fourier Spectral Thin-Film Lubrication & Near-Contact Pole Resolution (Table 9.4):** Owens & Phillips (p. 293) contrast **short-bearing theory** ($L/D = 1/10$, **Table 9.3**) with **long-bearing Sommerfeld theory** ($L/D = 10/1$, **Table 9.4**). Because $h(\theta) = 1 + \varepsilon\cos\theta$ has complex poles at $|\mathrm{Im}\,\theta| = \mathrm{arccosh}(1/\varepsilon) \sim \sqrt{2(1-\varepsilon)}$, fixed $N = 64$ reaches $\sim 2\times 10^{-14}$ relative $L_2$ pressure error at $\varepsilon = 0.5$ yet under-resolves near-contact films (~18% pressure error at $\varepsilon = 0.99$), where increasing $N \to 256$ restores $7.5\times 10^{-7}$ accuracy.
-3. **Viscoelastic Symmetry Breaking (**Table 9.6, p. 295**):** In a Newtonian full-Sommerfeld film, antisymmetric pressure $p^*(-\theta) = -p^*(\theta)$ yields $F_x = 0$. Viscoelastic normal stresses generate a stabilizing radial load $F_x > 0$; below we separate uncalibrated first-principles Newtonian scaling at $De = 0$ from an explicitly labelled empirical $De > 0$ modified-Reynolds model calibrated in-sample to **Table 9.6** at $\varepsilon = 0.5$ (max across-table residual 2.31% at $De = 0.25$).
+3. **Viscoelastic Symmetry Breaking (**Table 9.6, p. 295**):** In a Newtonian full-Sommerfeld film, antisymmetric pressure $p^{\ast}(-\theta) = -p^{\ast}(\theta)$ yields $F_x = 0$. Viscoelastic normal stresses generate a stabilizing radial load $F_x > 0$; below we separate uncalibrated first-principles Newtonian scaling at $De = 0$ from an explicitly labelled empirical $De > 0$ modified-Reynolds model calibrated in-sample to **Table 9.6** at $\varepsilon = 0.5$ (max across-table residual 2.31% at $De = 0.25$).
 
 ### Learning Objectives
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Derive the bipolar focal parameter $a = \sqrt{d_J^2 - R_J^2}$, derive Sommerfeld's long-bearing solution (**Table 9.4**), and explain why spectral resolution requirements scale as $N \propto (1 - \varepsilon)^{-1/2}$ near contact ($\varepsilon \to 1^-$).
-- **Algorithmic:** Solve $\frac{d}{d\theta}(h^3\frac{dp^*}{d\theta}) = 6\frac{dh}{d\theta}$ spectrally via FFT across $(N, \varepsilon)$ pairs, evaluate across-table residuals on **Table 9.6**, and implement a $C^\infty$ softplus cavitation/Barus viscosity switch.
+- **Algorithmic:** Solve $\frac{d}{d\theta}(h^3\frac{dp^{\ast}}{d\theta}) = 6\frac{dh}{d\theta}$ spectrally via FFT across $(N, \varepsilon)$ pairs, evaluate across-table residuals on **Table 9.6**, and implement a $C^\infty$ softplus cavitation/Barus viscosity switch.
 - **Verification:** Verify $\sim 2\times 10^{-14}$ Sommerfeld accuracy at $(\varepsilon = 0.5, N = 64)$, measure spectral refinement from $N = 64 \to 256$ at $\varepsilon = 0.95$ and $0.99$, confirm concentric Petroff torque at $\varepsilon = 0$, and audit all positive-$De$ calibration residuals against **Table 9.6**.""",
             ),
             (
@@ -687,11 +700,11 @@ With $x = a\sinh\xi / (\cosh\xi - \cos\eta)$ and $y = a\sin\eta / (\cosh\xi - \c
 $$d_J = \frac{R_B^2 - R_J^2 - e^2}{2e}, \qquad a = \sqrt{d_J^2 - R_J^2}, \qquad \xi_1 = \mathrm{arcsinh}\!\left(\frac{a}{R_J}\right), \quad \xi_2 = \mathrm{arcsinh}\!\left(\frac{a}{R_B}\right).$$
 
 ### 2.2 Long-Bearing Sommerfeld Lubrication (**Table 9.4**, p. 293) & Near-Contact Spectral Decay
-For $h(\theta) = 1 + \varepsilon\cos\theta$, solving $\frac{d}{d\theta}(h^3\frac{dp^*}{d\theta}) = 6\frac{dh}{d\theta}$ gives
+For $h(\theta) = 1 + \varepsilon\cos\theta$, solving $\frac{d}{d\theta}(h^3\frac{dp^{\ast}}{d\theta}) = 6\frac{dh}{d\theta}$ gives
 
-$$p^*(\theta) = \frac{6\varepsilon\sin\theta\,(2 + \varepsilon\cos\theta)}{(2 + \varepsilon^2)\,(1 + \varepsilon\cos\theta)^2}, \qquad W_y^* = \frac{12\pi\varepsilon}{(2 + \varepsilon^2)\sqrt{1 - \varepsilon^2}}, \qquad T^* = \frac{4\pi(1 + 2\varepsilon^2)}{(2 + \varepsilon^2)\sqrt{1 - \varepsilon^2}}.$$
+$$p^{\ast}(\theta) = \frac{6\varepsilon\sin\theta\,(2 + \varepsilon\cos\theta)}{(2 + \varepsilon^2)\,(1 + \varepsilon\cos\theta)^2}, \qquad W_y^{\ast} = \frac{12\pi\varepsilon}{(2 + \varepsilon^2)\sqrt{1 - \varepsilon^2}}, \qquad T^{\ast} = \frac{4\pi(1 + 2\varepsilon^2)}{(2 + \varepsilon^2)\sqrt{1 - \varepsilon^2}}.$$
 
-By Paley–Wiener theory, the $k$-th Fourier coefficient of $p^*(\theta)$ decays as $O\bigl(k\,e^{-k\mathrm{arccosh}(1/\varepsilon)}\bigr)$:
+By Paley–Wiener theory, the $k$-th Fourier coefficient of $p^{\ast}(\theta)$ decays as $O\bigl(k\,e^{-k\mathrm{arccosh}(1/\varepsilon)}\bigr)$:
 - At $\varepsilon = 0.5$, $\mathrm{arccosh}(2) \approx 1.317$, so $e^{-32 \times 1.317} \approx 5\times 10^{-19}$ (machine precision already at $N = 64$).
 - At $\varepsilon = 0.99$ ($199:1$ gap ratio), $\mathrm{arccosh}(1/0.99) \approx 0.1418$, so $e^{-32 \times 0.1418} \approx 1.1\times 10^{-2}$ ($N = 64$ has 18.0% relative $L_2$ pressure error and −3.67% load error, requiring $N = 256$ to reach $7.5\times 10^{-7}$).
 
@@ -715,13 +728,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 # 1. Near-contact spectral resolution audit across eps in {0.50, 0.95, 0.99} and N in {64, 128, 256}
 for eps_test in (0.50, 0.95, 0.99):
@@ -777,12 +790,12 @@ cra.panel_label(ax, "a")
 cra.style_flow_axes(ax)
 p_lim = float(np.max(np.abs(eb2d["P"])))
 norm_p = TwoSlopeNorm(vmin=-p_lim, vcenter=0.0, vmax=p_lim)
-pcm = ax.pcolormesh(eb2d["X"], eb2d["Y"], eb2d["P"], shading="gouraud", cmap="RdBu_r", norm=norm_p)
+pcm = ax.pcolormesh(eb2d["X"], eb2d["Y"], eb2d["P"], shading="gouraud", cmap="josey2024", norm=norm_p)
 for idx_xi in range(0, eb2d["X"].shape[0], 6):
     ax.plot(eb2d["X"][idx_xi, :], eb2d["Y"][idx_xi, :], color=cra.INK, lw=0.45, alpha=0.45)
 for idx_eta in range(0, eb2d["X"].shape[1] - 1, 10):
     ax.plot(eb2d["X"][:, idx_eta], eb2d["Y"][:, idx_eta], color=cra.INK, lw=0.45, alpha=0.45)
-ax.fill(eb2d["X"][-1, :], eb2d["Y"][-1, :], color="#F2F2F2", zorder=4)
+ax.fill(eb2d["X"][-1, :], eb2d["Y"][-1, :], color="#eef2f6", zorder=4)
 ax.plot(eb2d["X"][-1, :], eb2d["Y"][-1, :], color=cra.INK, lw=1.5, zorder=5)
 ax.plot(eb2d["X"][0, :], eb2d["Y"][0, :], color=cra.INK, lw=1.7, zorder=5)
 xc_in = float(eb2d["x_inner_c"])
@@ -797,7 +810,7 @@ cra.add_field_colorbar(ax, pcm, label=r"Mapped $p^*(\theta)$ (-)")
 ax = axes[1]
 cra.panel_label(ax, "b")
 n_grid = [16, 32, 64, 128, 256]
-for eps_k, sty, col in [(0.50, "o-", cra.OKABE_ITO["blue"]), (0.90, "s--", cra.OKABE_ITO["green"]), (0.95, "^-.", cra.OKABE_ITO["orange"]), (0.99, "d:", cra.OKABE_ITO["red"])]:
+for eps_k, sty, col in [(0.50, "o-", cra.COLORS["cobalt"]), (0.90, "s--", cra.COLORS["cerulean"]), (0.95, "^-.", cra.COLORS["coral"]), (0.99, "d:", cra.COLORS["crimson"])]:
     e_curve = []
     for nm in n_grid:
         sp_k = cra.solve_reynolds_bearing_spectral(nm, eps=eps_k, de=0.0)
@@ -813,18 +826,17 @@ ax = axes[2]
 cra.panel_label(ax, "c")
 lam_ms = np.linspace(0.0, 2.1e-3, 100) * 1e3
 sols_curve = [cra.solve_reynolds_bearing_spectral(n_modes, eps, 250.0 * (lm * 1e-3)) for lm in lam_ms]
-ax.plot(lam_ms, [s["Fx_N_per_m"] / 2.30e5 for s in sols_curve], "-", color=cra.OKABE_ITO["red"], lw=2.0, label="Calibr. $F_x / F_{y0}$")
-ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fx_N_per_m"] / 2.30e5, "o", ms=5.0, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.35, label="Table 9.6 $F_x / F_{y0}$")
-ax.plot(lam_ms, [s["Fy_N_per_m"] / 2.30e5 for s in sols_curve], "--", color=cra.OKABE_ITO["blue"], lw=1.9, label="Calibr. $F_y / F_{y0}$")
-ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fy_N_per_m"] / 2.30e5, "s", ms=4.8, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.35, label="Table 9.6 $F_y / F_{y0}$")
-ax.plot(lam_ms, [s["C_Nm_per_m"] / 9.25 for s in sols_curve], ":", color=cra.OKABE_ITO["green"], lw=1.9, label="Calibr. $C / C_0$")
-ax.plot(tbl96["lambda_s"] * 1e3, tbl96["C_Nm_per_m"] / 9.25, "^", ms=4.8, color=cra.OKABE_ITO["green"], label="Table 9.6 $C / C_0$")
+ax.plot(lam_ms, [s["Fx_N_per_m"] / 2.30e5 for s in sols_curve], "-", color=cra.COLORS["crimson"], lw=2.0, label="Calibr. $F_x / F_{y0}$")
+ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fx_N_per_m"] / 2.30e5, "o", ms=5.0, mfc="white", mec=cra.COLORS["crimson"], mew=1.35, label="Table 9.6 $F_x / F_{y0}$")
+ax.plot(lam_ms, [s["Fy_N_per_m"] / 2.30e5 for s in sols_curve], "--", color=cra.COLORS["cobalt"], lw=1.9, label="Calibr. $F_y / F_{y0}$")
+ax.plot(tbl96["lambda_s"] * 1e3, tbl96["Fy_N_per_m"] / 2.30e5, "s", ms=4.8, mfc="white", mec=cra.COLORS["cobalt"], mew=1.35, label="Table 9.6 $F_y / F_{y0}$")
+ax.plot(lam_ms, [s["C_Nm_per_m"] / 9.25 for s in sols_curve], ":", color=cra.COLORS["cerulean"], lw=1.9, label="Calibr. $C / C_0$")
+ax.plot(tbl96["lambda_s"] * 1e3, tbl96["C_Nm_per_m"] / 9.25, "^", ms=4.8, color=cra.COLORS["cerulean"], label="Table 9.6 $C / C_0$")
 ax.set_xlabel(r"Relaxation time $\lambda_1$ (ms)")
 ax.set_ylabel("Normalized load & torque (-)")
 ax.set_title(r"Table 9.6 ($\varepsilon=0.5$ calibration)")
 ax.legend(fontsize=6.9, loc="center right")
 
-fig.subplots_adjust(wspace=0.54)
 plt.show()""",
             ),
             (
@@ -848,7 +860,7 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Near-Contact Resolution Audit ($\varepsilon = 0.50$ vs. $\varepsilon = 0.95, 0.99$):** Compare relative $L_2$ pressure and load errors of `solve_reynolds_bearing_spectral(N, eps, de=0.0)` against `journal_bearing_sommerfeld_long` for $N \in \{64, 128, 256\}$ at $\varepsilon = 0.95$ and $0.99$.
+1. **Near-Contact Resolution Audit ($\varepsilon = 0.50$ vs. $\varepsilon = 0.95, 0.99$):** Compare relative $L_2$ pressure and load errors of `solve_reynolds_bearing_spectral(N, eps, de=0.0)` against `journal_bearing_sommerfeld_long` for $N \in \lbrace 64, 128, 256\rbrace$ at $\varepsilon = 0.95$ and $0.99$.
 2. **$C^\infty$ Smoothness Verification of Softplus Cavitation-Barus Viscosity:** Verify continuous first derivatives of `piezoviscous_cavitation_viscosity` across $p = p_{\text{vap}} = 0$.
 3. **Full-Table Residual Audit on Table 9.6:** Compute the relative residuals across **all** positive-$De$ rows of `JOURNAL_BEARING_TABLE_9_6` (not just the endpoint $De = 0.5$) and report the maximum across-table calibration error.
 
@@ -879,7 +891,7 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
@@ -937,7 +949,7 @@ assert max(abs(r) for r in fx_res) < 0.025""",
                 "md",
                 r"""# Chapter 10 · A Posteriori Stress Error Estimation (SUPG-EE) & p-Adaptive SEM (Tables 10.1–10.2)
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 10, Sections 10.2–10.4.1 & Tables 10.1–10.2**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 10, Sections 10.2–10.4.1 & Tables 10.1–10.2**)  
 **Prerequisites:** Hyperbolic transport ([Chapter 4](../part2_fem_sem_solvers/04_hyperbolic_stress_supg_dg_eeme.ipynb)), spectral elements ([Chapter 5](../part2_fem_sem_solvers/05_spectral_elements_gll_gordon_hall.ipynb)), and axisymmetric sphere benchmarks ([Chapter 8](08_falling_sphere_tube_negative_wake.ipynb))  
 **Estimated Study Time:** 65–80 minutes
 
@@ -954,7 +966,7 @@ assert max(abs(r) for r in fx_res) < 0.025""",
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Contrast the continuum error-transmission decay $e_{\text{in}} e^{-s/De}$ against the discrete two-solve decomposition $\tau_h - \tau_{h,\text{exact-inflow}}$, explain why sampling residuals on original GLL nodes misses off-node polynomials, and accurately cite Chauvière & Owens's (2000) **Oldroyd-B** sphere-in-tube **Tables 10.1–10.2**.
 - **Algorithmic:** Prolong degree-$p_k$ solutions onto enriched Gauss–Legendre / $(p_k+2)$ GLL grids (`supg_ee_residual_indicator_1d`, `solve_multi_element_sem_stress`), run `p_adaptive_sem_loop` with `exact_fn=None`, and compare adaptive vs. uniform $p$-refinement at **matched or lower DOFs**.
-- **Verification:** Confirm exact off-node residual integration $\|s(s-\tfrac{1}{2})(s-1)\|_{L_2(0,1)} = 1/\sqrt{840}$, verify $\theta_{\text{eff}} \approx 1.01$ and $647.5\times$ error reduction ($9 \to 19$ DOFs) at $De = 0.2$, and demonstrate genuine adaptive efficiency gains over uniform $p$-refinement on a localized inflow layer.""",
+- **Verification:** Confirm exact off-node residual integration $\|s(s-\tfrac{1}{2})(s-1)\|_{L_2(0,1)} = 1/\sqrt{840}$, verify $\theta_{\text{eff}} \approx 1.01$ and $648.8\times$ error reduction ($9 \to 19$ DOFs) at $De = 0.2$, and demonstrate genuine adaptive efficiency gains over uniform $p$-refinement on a localized inflow layer.""",
             ),
             (
                 "md",
@@ -986,13 +998,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 # 1. Manufactured off-node cubic source vanishing on all p=2 GLL nodes x = (0, 0.5, 1)
 x_p2 = np.array([0.0, 0.5, 1.0])
@@ -1038,9 +1050,9 @@ ax = axes[0]
 cra.panel_label(ax, "a")
 elem_ids = np.arange(1, 5)
 w_bar = 0.28
-ax.bar(elem_ids - w_bar, hist[0]["err_cell_k"], width=w_bar, color=cra.OKABE_ITO["blue"], edgecolor=cra.INK, linewidth=0.7, label=r"Discrete cell $\epsilon_k^{\mathrm{cell}}$")
-ax.bar(elem_ids, hist[0]["err_trans_k"], width=w_bar, color=cra.OKABE_ITO["orange"], edgecolor=cra.INK, linewidth=0.7, label=r"Discrete trans. $\epsilon_k^{\mathrm{trans}}$")
-ax.bar(elem_ids + w_bar, hist[0]["err_trans_continuum_k"], width=w_bar, color=cra.OKABE_ITO["cyan"], edgecolor=cra.INK, linewidth=0.7, label=r"Continuum $|e_{\mathrm{in}}|\,e^{-s/De}$")
+ax.bar(elem_ids - w_bar, hist[0]["err_cell_k"], width=w_bar, color=cra.COLORS["cobalt"], edgecolor=cra.INK, linewidth=0.7, label=r"Discrete cell $\epsilon_k^{\mathrm{cell}}$")
+ax.bar(elem_ids, hist[0]["err_trans_k"], width=w_bar, color=cra.COLORS["coral"], edgecolor=cra.INK, linewidth=0.7, label=r"Discrete trans. $\epsilon_k^{\mathrm{trans}}$")
+ax.bar(elem_ids + w_bar, hist[0]["err_trans_continuum_k"], width=w_bar, color=cra.COLORS["sky"], edgecolor=cra.INK, linewidth=0.7, label=r"Continuum $|e_{\mathrm{in}}|\,e^{-s/De}$")
 ax.set_xticks(elem_ids)
 ax.set_xlabel("1D spectral element index $k$ (-)")
 ax.set_ylabel("Element $L_2$ error norm (-)")
@@ -1052,8 +1064,8 @@ cra.panel_label(ax, "b")
 dofs = [h["total_dof"] for h in hist]
 true_e = [h["global_true_error"] for h in hist]
 est_e = [h["global_est_error"] for h in hist]
-ax.semilogy(dofs, true_e, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label="Overintegrated true $L_2$")
-ax.semilogy(dofs, est_e, "s--", color=cra.OKABE_ITO["red"], lw=1.8, ms=4.4, label=r"Enriched est. ($\theta_{\mathrm{eff}}\approx 1.01$)")
+ax.semilogy(dofs, true_e, "o-", color=cra.COLORS["cobalt"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label="Overintegrated true $L_2$")
+ax.semilogy(dofs, est_e, "s--", color=cra.COLORS["crimson"], lw=1.8, ms=4.4, label=r"Enriched est. ($\theta_{\mathrm{eff}}\approx 1.01$)")
 ax.annotate(
     f"$p={hist[-1]['poly_orders']}$",
     xy=(dofs[-1], true_e[-1]),
@@ -1069,23 +1081,22 @@ ax.legend(loc="upper right", fontsize=7.4)
 
 ax = axes[2]
 cra.panel_label(ax, "c")
-ax.axhspan(0.85, 1.15, color=cra.OKABE_ITO["green"], alpha=0.14, lw=0, label=r"Target $\theta_{\mathrm{eff}} = 1 \pm 0.15$")
+ax.axhspan(0.85, 1.15, color=cra.COLORS["ice"], alpha=0.72, lw=0, label=r"Target $\theta_{\mathrm{eff}} = 1 \pm 0.15$")
 ax.axhline(1.0, color=cra.INK, ls=":", lw=1.0)
-ax.plot(t102["De"], t102["supg_ee_Nref8"], "o-", color=cra.OKABE_ITO["green"], lw=2.0, mfc="white", mew=1.4, ms=5.4, label=r"Table 10.2: SUPG-EE ($N_{\mathrm{ref}}=8$)")
-ax.plot(t102["De_galerkin"], t102["owens98_local_Nref7"], "s--", color=cra.OKABE_ITO["red"], lw=1.7, ms=4.6, label="Table 10.2: Local (Owens 98)")
+ax.plot(t102["De"], t102["supg_ee_Nref8"], "o-", color=cra.COLORS["cerulean"], lw=2.0, mfc="white", mew=1.4, ms=5.4, label=r"Table 10.2: SUPG-EE ($N_{\mathrm{ref}}=8$)")
+ax.plot(t102["De_galerkin"], t102["owens98_local_Nref7"], "s--", color=cra.COLORS["crimson"], lw=1.7, ms=4.6, label="Table 10.2: Local (Owens 98)")
 ax.set_xlabel("Sphere Deborah number $De$ (-)")
 ax.set_ylabel(r"Effectivity index $\theta_{\mathrm{eff}}$ (-)")
 ax.set_title("Table 10.2 (Oldroyd-B 2D sphere)")
 ax.legend(loc="upper left", fontsize=7.1)
 
-fig.tight_layout()
 plt.show()""",
             ),
             (
                 "md",
                 r"""### How to Read Figure 10
-- **Panel (a) — Discrete Two-Solve vs. Continuum Error Transmission ($p = 2, De = 0.2$):** Shows local cell error alongside both the discrete two-solve transmitted norm (orange) and the analytical continuum exponential norm (cyan). At $De = 0.2$ ($h_k/De = 1.25$) the two transmitted definitions agree closely; at much smaller $De$ (e.g., $De = 0.02$), coarse degree-$2$ polynomials overpredict discrete transmitted norm relative to continuum $e^{-s/De}$ until $p_k$ is refined.
-- **Panel (b) — 1D Enriched Error-Transport Refinement ($9 \to 19$ DOFs, $647.5\times$ drop):** Driven purely by `eta_k` (identical with `exact_fn=None`), $\theta_{\text{eff}}$ stays between $1.003$ and $1.010$.
+- **Panel (a) — Discrete Two-Solve vs. Continuum Error Transmission ($p = 2, De = 0.2$):** Shows local cell error alongside both the discrete two-solve transmitted norm (coral) and the analytical continuum exponential norm (sky blue). At $De = 0.2$ ($h_k/De = 1.25$) the two transmitted definitions agree closely; at much smaller $De$ (e.g., $De = 0.02$), coarse degree-$2$ polynomials overpredict discrete transmitted norm relative to continuum $e^{-s/De}$ until $p_k$ is refined.
+- **Panel (b) — 1D Enriched Error-Transport Refinement ($9 \to 19$ DOFs, $648.8\times$ drop):** Driven purely by `eta_k` (identical with `exact_fn=None`), $\theta_{\text{eff}}$ stays between $1.000$ and $1.010$.
 - **Panel (c) — Literature Context (Table 10.2, 2D Oldroyd-B Sphere-in-Tube):** Replots Chauvière & Owens's (2000) Oldroyd-B sphere-in-tube effectivity indices (O&P Sec. 10.4.1, pp. 317, 320).
 
 ## 5. Conceptual Exploration & Self-Check Questions
@@ -1136,7 +1147,7 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra

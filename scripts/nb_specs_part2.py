@@ -16,7 +16,7 @@ PART2_CHAPTERS = [
                 "md",
                 r"""# Chapter 3 · LBB Inf-Sup Stability, Q₂–Q₁ Stokes & Marchal–Crochet 4×4 Subelements
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.2–5.4 & Chapter 7, Section 7.4**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.2–5.4 & Chapter 7, Section 7.4**)  
 **Prerequisites:** Weak forms & integration by parts, block matrices & generalized eigenvalue problems, and [Chapter 1](../part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb)  
 **Estimated Study Time:** 65–80 minutes
 
@@ -86,13 +86,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 # 1. 1D convection-diffusion at Pe = 50 on N = 10 linear elements (Pe_h = 2.5 > 1)
 x_cd, u_gal = cra.solve_convection_diffusion_1d(10, pe_global=50.0, scheme="galerkin")
@@ -125,7 +125,7 @@ assert all(r["spurious_nullity"] == 0 and r["beta_h"] > 0.35 for r in q2_info)""
                 "md",
                 r"""## 4. Simulation, Visualization & Subcell Bilinear Interpolation Resolution
 
-We evaluate scalar bilinear interpolation error on $n_{\text{sub}} \times n_{\text{sub}}$ subgrids ($n_{\text{sub}} \in \{1, 2, 4, 8\}$) and display the explicitly constructed analytical checkerboard member $p_{i,j} = (-1)^{i+j}$ of the 7-dimensional spurious $Q_1\text{–}Q_1$ pressure nullspace on the $4\times 4$ mesh."""),
+We evaluate scalar bilinear interpolation error on $n_{\text{sub}} \times n_{\text{sub}}$ subgrids ($n_{\text{sub}} \in \lbrace 1, 2, 4, 8\rbrace$) and display the explicitly constructed analytical checkerboard member $p_{i,j} = (-1)^{i+j}$ of the 7-dimensional spurious $Q_1\text{–}Q_1$ pressure nullspace on the $4\times 4$ mesh."""),
             (
                 "code",
                 r"""stress_fn = lambda x, y: np.exp(1.5 * x) * np.cos(y)
@@ -143,12 +143,12 @@ fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.1))
 ax = axes[0]
 cra.panel_label(ax, "a")
 x_fine = np.linspace(0, 1, 250)
-ax.axvspan(1.0 - 2.0 / 50.0, 1.0, color=cra.OKABE_ITO["cyan"], alpha=0.18, lw=0, label=r"Layer $2\delta = 2/Pe$")
+ax.axvspan(1.0 - 2.0 / 50.0, 1.0, color=cra.COLORS["sky"], alpha=0.28, lw=0, label=r"Layer $2\delta = 2/Pe$")
 ax.axhline(0.0, color=cra.GREY_LIGHT, lw=0.8)
 ax.plot(x_fine, cra.exact_convection_diffusion_1d(x_fine, 50.0), "-", color=cra.INK, lw=2.0, label="Exact solution")
-ax.plot(x_cd, u_gal, "o--", color=cra.OKABE_ITO["red"], ms=4.2, lw=1.3, label="Galerkin ($Pe_h=2.5$)")
-ax.plot(x_cd, u_su, "s:", color=cra.OKABE_ITO["orange"], ms=4.0, lw=1.4, label=r"Full SU ($\alpha=1$)")
-ax.plot(x_cd, u_supg, "^", ms=5.8, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.4, zorder=5, label="Optimal SUPG (nodal)")
+ax.plot(x_cd, u_gal, "o--", color=cra.COLORS["crimson"], ms=4.2, lw=1.3, label="Galerkin ($Pe_h=2.5$)")
+ax.plot(x_cd, u_su, "s:", color=cra.COLORS["coral"], ms=4.0, lw=1.4, label=r"Full SU ($\alpha=1$)")
+ax.plot(x_cd, u_supg, "^", ms=5.8, mfc="white", mec=cra.COLORS["cobalt"], mew=1.4, zorder=5, label="Optimal SUPG (nodal)")
 ax.set_xlabel("Channel coordinate $x / L$ (-)")
 ax.set_ylabel("Dimensionless scalar $u(x)$ (-)")
 ax.set_title("1D Péclet boundary layer ($Pe=50$)")
@@ -157,8 +157,8 @@ ax.legend(loc="upper left", fontsize=7.6)
 ax = axes[1]
 cra.panel_label(ax, "b")
 ax.axhline(0.0, color=cra.GREY_LIGHT, lw=0.8)
-ax.plot(meshes, beta_q2, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="$Q_2$–$Q_1$ (0 spurious)")
-ax.plot(meshes, beta_q1, "s--", color=cra.OKABE_ITO["red"], lw=1.6, ms=4.8, label="$Q_1$–$Q_1$ (unstable)")
+ax.plot(meshes, beta_q2, "o-", color=cra.COLORS["cobalt"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="$Q_2$–$Q_1$ (0 spurious)")
+ax.plot(meshes, beta_q1, "s--", color=cra.COLORS["crimson"], lw=1.6, ms=4.8, label="$Q_1$–$Q_1$ (unstable)")
 ax.set_xticks(meshes)
 ax.set_xlabel("Elements per side $n$ (-)")
 ax.set_ylabel(r"Discrete inf-sup constant $\beta_h$ (-)")
@@ -167,18 +167,18 @@ ax.set_ylim(-0.06, 0.72)
 ax.legend(loc="upper left", fontsize=8.0)
 
 ax_in = ax.inset_axes([0.48, 0.16, 0.46, 0.42])
-ax_in.imshow(cb_mode, origin="lower", cmap="RdBu_r", vmin=-1.15, vmax=1.15, extent=[0, 1, 0, 1])
+ax_in.imshow(cb_mode, origin="lower", cmap="josey2024", vmin=-1.15, vmax=1.15, extent=[0, 1, 0, 1])
 ax_in.set_xticks([])
 ax_in.set_yticks([])
 for sp in ("top", "right", "bottom", "left"):
     ax_in.spines[sp].set_visible(True)
-    ax_in.spines[sp].set_linewidth(0.75)
+    ax_in.spines[sp].set_linewidth(0.85)
 ax_in.set_title(f"Explicit $(-1)^{{i+j}}$ ({spurious_dim_4x4}D nullity)", fontsize=7.0, pad=3.0)
 
 ax = axes[2]
 cra.panel_label(ax, "c")
-ax.loglog(sub_counts, mc_errs, "o-", color=cra.OKABE_ITO["green"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label=r"$n_{\mathrm{sub}}\times n_{\mathrm{sub}}$ $Q_1$ interpolation")
-ax.plot([4], [mc_errs[2]], "D", color=cra.OKABE_ITO["red"], ms=6.0, zorder=5, label=r"$4\times 4$ subcell grid")
+ax.loglog(sub_counts, mc_errs, "o-", color=cra.COLORS["cerulean"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label=r"$n_{\mathrm{sub}}\times n_{\mathrm{sub}}$ $Q_1$ interpolation")
+ax.plot([4], [mc_errs[2]], "D", color=cra.COLORS["crimson"], ms=6.0, zorder=5, label=r"$4\times 4$ subcell grid")
 cra.slope_triangle(ax, 2.0, mc_errs[1] * 0.65, 0.36, -2.0, label="$-2$", color=cra.GREY_DARK)
 ax.set_xticks(sub_counts)
 cra.plain_log_ticks(ax.xaxis)
@@ -187,7 +187,6 @@ ax.set_ylabel("Relative $L_2$ interpolation error (-)")
 ax.set_title(r"$4\times 4$ subcell $Q_1$ interpolation")
 ax.legend(loc="upper right", fontsize=7.6)
 
-fig.tight_layout()
 plt.show()""",
             ),
             (
@@ -206,7 +205,7 @@ plt.show()""",
 
 > **Self-Check Question 1:** Why does $p_{i,j} = (-1)^{i+j}$ satisfy $\mathbf{B}^T\mathbf{p}_{\text{cb}} = \mathbf{0}$ on interior $Q_1$ velocity nodes?
 >
-> **Answer:** Testing $\partial_x p_h$ against an interior bilinear hat function $\phi_{i,j}$ forms differences $(p_{i+1,j+m} - p_{i-1,j+m})$ ($m \in \{-1, 0, +1\}$), which vanish identically because $(i+1)$ and $(i-1)$ share the same parity.
+> **Answer:** Testing $\partial_x p_h$ against an interior bilinear hat function $\phi_{i,j}$ forms differences $(p_{i+1,j+m} - p_{i-1,j+m})$ ($m \in \lbrace -1, 0, +1\rbrace$), which vanish identically because $(i+1)$ and $(i-1)$ share the same parity.
 
 > **Self-Check Question 2:** Does $O(h_{\text{sub}}^2)$ scalar interpolation convergence in Panel (c) by itself prove three-field UCM stability?
 >
@@ -251,7 +250,7 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
@@ -311,7 +310,7 @@ assert 1.95 < slope < 2.05""",
                 "md",
                 r"""# Chapter 4 · Hyperbolic Stress Transport: SU, SUPG, Lesaint–Raviart DG & EEME
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 7, Sections 7.2–7.6**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 7, Sections 7.2–7.6**)  
 **Prerequisites:** Weak forms, integration by parts, LBB stability ([Chapter 3](03_mixed_fem_lbb_marchal_crochet.ipynb)), and Hadamard admissibility ([Chapter 1](../part1_pde_spectrum/01_pde_change_of_type_characteristics.ipynb))  
 **Estimated Study Time:** 65–80 minutes
 
@@ -352,7 +351,7 @@ In `eeme_vs_devss_condition_numbers`, a 1D model finite-difference proxy illustr
                 r"""## 3. Inside the Algorithm: Sampled Norms, Common Continuous $L_2$ Norm & Input Validation
 
 - Passing an unrecognized scheme name to `solve_hyperbolic_stress_1d` raises `ValueError` immediately rather than silently falling back to Galerkin.
-- Below we compute and compare **both** the discrete sampled RMS errors (nodal for SU/SUPG, cell-center for DG) and the common overintegrated continuous $L_2(0,1)$ field norm across $N \in \{10, 20, 40, 80\}$.""",
+- Below we compute and compare **both** the discrete sampled RMS errors (nodal for SU/SUPG, cell-center for DG) and the common overintegrated continuous $L_2(0,1)$ field norm across $N \in \lbrace 10, 20, 40, 80\rbrace$.""",
             ),
             (
                 "code",
@@ -368,13 +367,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 de = 2.0
 n_list = [10, 20, 40, 80]
@@ -423,12 +422,12 @@ fig, axes = plt.subplots(1, 3, figsize=(13.9, 4.1))
 
 ax = axes[0]
 cra.panel_label(ax, "a")
-ax.axvspan(0.0, 2.0 * de_layer, color=cra.OKABE_ITO["cyan"], alpha=0.16, lw=0, label=r"Relaxation zone $2\,De$")
-ax.plot(x_f, cra.exact_hyperbolic_stress_1d(x_f, de=de_layer), "-", color=cra.INK, lw=2.0, label="Exact $\\tau(x)$")
-ax.plot(x_gal_l, t_gal_l, "x:", color=cra.OKABE_ITO["red"], ms=4.5, lw=1.2, label="Galerkin (nodal)")
-ax.plot(x_su_l, t_su_l, "s--", color=cra.OKABE_ITO["orange"], ms=3.8, lw=1.3, label="Inconsistent SU (nodal)")
-ax.plot(x_sp_l, t_sp_l, "o", ms=4.8, mfc="white", mec=cra.OKABE_ITO["blue"], mew=1.3, label="Consistent SUPG (nodal)")
-ax.plot(x_dg_l, t_dg_l, "^", ms=4.8, color=cra.OKABE_ITO["green"], label="Lesaint–Raviart DG (midpt)")
+ax.axvspan(0.0, 2.0 * de_layer, color=cra.COLORS["sky"], alpha=0.28, lw=0, label=r"Relaxation zone $2\,De$")
+ax.plot(x_f, cra.exact_hyperbolic_stress_1d(x_f, de=de_layer), "-", color=cra.INK, lw=2.0, label=r"Exact $\tau(x)$")
+ax.plot(x_gal_l, t_gal_l, "x:", color=cra.COLORS["crimson"], ms=4.5, lw=1.2, label="Galerkin (nodal)")
+ax.plot(x_su_l, t_su_l, "s--", color=cra.COLORS["coral"], ms=3.8, lw=1.3, label="Inconsistent SU (nodal)")
+ax.plot(x_sp_l, t_sp_l, "o", ms=4.8, mfc="white", mec=cra.COLORS["cobalt"], mew=1.3, label="Consistent SUPG (nodal)")
+ax.plot(x_dg_l, t_dg_l, "^", ms=4.8, color=cra.COLORS["cerulean"], label="Lesaint–Raviart DG (midpt)")
 ax.set_xlabel("Streamline coordinate $x / L$ (-)")
 ax.set_ylabel(r"Extra-stress $\tau(x) / \tau_0$ (-)")
 ax.set_title("Inflow stress layer ($De=0.04, N=14$)")
@@ -437,12 +436,12 @@ ax.legend(loc="upper right", fontsize=7.0)
 ax = axes[1]
 cra.panel_label(ax, "b")
 h_vals = 1.0 / np.array(n_list, dtype=float)
-ax.loglog(h_vals, errs_sampled["su"], "s--", color=cra.OKABE_ITO["orange"], lw=1.7, ms=4.6, label="SU (nodal RMS, $O(h)$)")
-ax.loglog(h_vals, errs_sampled["supg"], "o-", color=cra.OKABE_ITO["blue"], lw=1.9, mfc="white", mew=1.3, ms=5.2, label="SUPG (nodal RMS, $O(h^2)$)")
-ax.loglog(h_vals, errs_sampled["dg"], "^-", color=cra.OKABE_ITO["green"], lw=1.9, ms=5.0, label="DG (cell-center RMS, $O(h^2)$)")
+ax.loglog(h_vals, errs_sampled["su"], "s--", color=cra.COLORS["coral"], lw=1.7, ms=4.6, label="SU (nodal RMS, $O(h)$)")
+ax.loglog(h_vals, errs_sampled["supg"], "o-", color=cra.COLORS["cobalt"], lw=1.9, mfc="white", mew=1.3, ms=5.2, label="SUPG (nodal RMS, $O(h^2)$)")
+ax.loglog(h_vals, errs_sampled["dg"], "^-", color=cra.COLORS["cerulean"], lw=1.9, ms=5.0, label="DG (cell-center RMS, $O(h^2)$)")
 ax.loglog(h_vals, errs_field_l2["dg"], ":", color=cra.INK, lw=1.5, label="DG (continuous $L_2(0,1)$)")
-cra.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=cra.OKABE_ITO["orange"])
-cra.slope_triangle(ax, 0.025, 2.8e-5, 0.30, 2.0, label="$O(h^2)$", color=cra.OKABE_ITO["green"])
+cra.slope_triangle(ax, 0.025, 3.1e-3, 0.30, 1.0, label="$O(h^1)$", color=cra.COLORS["coral"])
+cra.slope_triangle(ax, 0.025, 2.8e-5, 0.30, 2.0, label="$O(h^2)$", color=cra.COLORS["cerulean"])
 ax.set_xticks([0.0125, 0.025, 0.05, 0.1])
 cra.plain_log_ticks(ax.xaxis)
 ax.set_xlabel("Element size $h / L$ (-)")
@@ -452,17 +451,16 @@ ax.legend(loc="lower right", fontsize=6.9)
 
 ax = axes[2]
 cra.panel_label(ax, "c")
-ax.axhspan(80.0, 140.0, color=cra.OKABE_ITO["green"], alpha=0.12, lw=0, label="1D Laplacian baseline")
-ax.semilogy(de_sweep, conds["cond_naive"], "--", color=cra.OKABE_ITO["red"], lw=1.8, label=r"Model proxy ($N=16$, even)")
-ax.semilogy(de_sweep, conds["cond_naive_adjacent_parity"], ":", color=cra.OKABE_ITO["purple"], lw=1.6, label=r"Model proxy ($N=17$, odd)")
-ax.semilogy(de_sweep, conds["cond_devss"], "-", color=cra.OKABE_ITO["blue"], lw=2.0, label="DEVSS model proxy")
-ax.semilogy(de_sweep, conds["cond_eeme"], "-.", color=cra.OKABE_ITO["green"], lw=1.9, label="EEME model proxy")
+ax.axhspan(80.0, 140.0, color=cra.COLORS["ice"], alpha=0.75, lw=0, label="1D Laplacian baseline")
+ax.semilogy(de_sweep, conds["cond_naive"], "--", color=cra.COLORS["crimson"], lw=1.8, label=r"Model proxy ($N=16$, even)")
+ax.semilogy(de_sweep, conds["cond_naive_adjacent_parity"], ":", color=cra.COLORS["plum"], lw=1.6, label=r"Model proxy ($N=17$, odd)")
+ax.semilogy(de_sweep, conds["cond_devss"], "-", color=cra.COLORS["cobalt"], lw=2.0, label="DEVSS model proxy")
+ax.semilogy(de_sweep, conds["cond_eeme"], "-.", color=cra.COLORS["cerulean"], lw=1.9, label="EEME model proxy")
 ax.set_xlabel("Deborah number $De$ (-)")
 ax.set_ylabel(r"Model condition number $\kappa(\mathbf{A})$ (-)")
 ax.set_title(r"1D model operator proxy ($\beta = 0$)")
-ax.legend(loc="center right", fontsize=7.0)
+ax.legend(loc="center right", fontsize=6.9, frameon=True, facecolor="white", edgecolor=cra.GREY_LIGHT, framealpha=0.92)
 
-fig.tight_layout()
 plt.show()""",
             ),
             (
@@ -490,9 +488,9 @@ plt.show()""",
                 "md",
                 r"""## 6. Exercises ("Implement It Yourself")
 
-1. **Common Continuous $L_2(0,1)$ Field-Norm Comparison Across All Four Schemes:** Evaluate `cra.hyperbolic_stress_continuous_l2_error(N, de=2.0, scheme=s)` for $s \in \{\text{galerkin}, \text{su}, \text{supg}, \text{dg}\}$ at $N = 40$ and $80$, verifying $O(h^1)$ for SU vs. $O(h^2)$ for SUPG and DG in the identical continuous norm, and confirm that an invalid scheme name raises `ValueError`.
+1. **Common Continuous $L_2(0,1)$ Field-Norm Comparison Across All Four Schemes:** Evaluate `cra.hyperbolic_stress_continuous_l2_error(N, de=2.0, scheme=s)` for $s \in \lbrace\text{galerkin}, \text{su}, \text{supg}, \text{dg}\rbrace$ at $N = 40$ and $80$, verifying $O(h^1)$ for SU vs. $O(h^2)$ for SUPG and DG in the identical continuous norm, and confirm that an invalid scheme name raises `ValueError`.
 2. **Inflow Layer Accuracy at Small Deborah Number ($De = 0.05$):** Compare continuous $L_2(0,1)$ errors of SU, SUPG, and DG at $De = 0.05, N = 20$.
-3. **Solvent Viscosity ($\beta > 0$) Regularization in the 1D Model Operator Proxy:** Sweep $\beta \in \{0.0, 0.1, 0.59\}$ in `eeme_vs_devss_condition_numbers` at $De = 1.0$ and verify how $\beta > 0$ removes the $N = 16$ parity spike.
+3. **Solvent Viscosity ($\beta > 0$) Regularization in the 1D Model Operator Proxy:** Sweep $\beta \in \lbrace 0.0, 0.1, 0.59\rbrace$ in `eeme_vs_devss_condition_numbers` at $De = 1.0$ and verify how $\beta > 0$ removes the $N = 16$ parity spike.
 
 ---
 **Previous:** [Chapter 3 — Mixed FEM & LBB Stability](03_mixed_fem_lbb_marchal_crochet.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 4 Solutions](../../solutions/part2_fem_sem_solvers/04_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 5 — Spectral Element Methods (SEM)](05_spectral_elements_gll_gordon_hall.ipynb)""",
@@ -525,20 +523,20 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
 orders_cont = {}
-for s in ("su", "supg", "dg"):
+for s in ("galerkin", "su", "supg", "dg"):
     e40 = cra.hyperbolic_stress_continuous_l2_error(40, de=2.0, scheme=s)
     e80 = cra.hyperbolic_stress_continuous_l2_error(80, de=2.0, scheme=s)
     orders_cont[s] = float(np.log2(e40 / e80))
-    print(f"{s.upper():6s} continuous L2(0,1): e40 = {e40:.3e}, e80 = {e80:.3e}, order = {orders_cont[s]:.3f}")
+    print(f"{s.upper():8s} continuous L2(0,1): e40 = {e40:.3e}, e80 = {e80:.3e}, order = {orders_cont[s]:.3f}")
 
-assert orders_cont["su"] < 1.15 and orders_cont["supg"] > 1.95 and orders_cont["dg"] > 1.95
+assert 0.85 < orders_cont["su"] < 1.15 and orders_cont["supg"] > 1.95 and orders_cont["dg"] > 1.95
 
 bad_rejected = False
 try:
@@ -594,7 +592,7 @@ assert c0 > 2.5 * max(c1, c2)""",
                 "md",
                 r"""# Chapter 5 · Spectral Element Methods (SEM): GLL Quadrature, Pₙ–Pₙ₋₂, Gordon–Hall Mapping & Spectral Upwinding
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.5–5.6 & Chapter 7, Section 7.3.1**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 5, Sections 5.5–5.6 & Chapter 7, Section 7.3.1**)  
 **Prerequisites:** Legendre polynomials, Lagrange interpolation, LBB stability ([Chapter 3](03_mixed_fem_lbb_marchal_crochet.ipynb)), and hyperbolic transport ([Chapter 4](04_hyperbolic_stress_supg_dg_eeme.ipynb))  
 **Estimated Study Time:** 70–85 minutes
 
@@ -628,7 +626,7 @@ Consider $De\,\tau' + \tau = f(x)$ on $[0, L]$ ($L = 1$, $\mathbf{D}_x = \frac{2
 1. **Strong GLL Collocation (`gll_hyperbolic_collocation_1d`):** Enforces the differential equation pointwise at GLL nodes $i = 1, \dots, N$:
    $$(De\,\mathbf{D}_x + \mathbf{I})\boldsymbol{\tau} = \mathbf{f}(\mathbf{x}_{\text{GLL}}), \qquad \tau_0 = 0.$$
    *(Because $\ell_i\,\ell'_j$ has degree $2N - 1$ and $\ell_i\,\ell_j$ has degree $2N > 2N - 1$, multiplying strong collocation by diagonal GLL weights $\mathbf{W}_{\text{GLL}}$ differs at low $N$ from exact-quadrature weak integration of $\int_0^L \ell_i\ell_j\,dx$.)*
-2. **Overintegrated Weak Spectral Petrov–Galerkin (`spectral_petrov_galerkin_1d` / `lust_hyperbolic_1d`):** Let $\{\zeta_m, \omega_m\}_{m=1}^{N+3}$ denote $(N+3)$-point **Gauss–Legendre** quadrature on $[0, L]$ (exact up to degree $2N + 5$), $\mathbf{I}_q$ the $(N+3)\times(N+1)$ barycentric prolongation from GLL nodes to GL quadrature points, and $\mathbf{D}_{x,q} = \mathbf{I}_q\mathbf{D}_x$. Testing with $v_i(x) = \ell_i(x) + \tau_{\text{PG}}\,\ell'_i(x)$ where $\tau_{\text{PG}} = c_{\text{upw}} L / (2N^2)$ assembles the exact weak-form system implemented in code:
+2. **Overintegrated Weak Spectral Petrov–Galerkin (`spectral_petrov_galerkin_1d` / `lust_hyperbolic_1d`):** Let $\lbrace\zeta_m, \omega_m\rbrace_{m=1}^{N+3}$ denote $(N+3)$-point **Gauss–Legendre** quadrature on $[0, L]$ (exact up to degree $2N + 5$), $\mathbf{I}_q$ the $(N+3)\times(N+1)$ barycentric prolongation from GLL nodes to GL quadrature points, and $\mathbf{D}_{x,q} = \mathbf{I}_q\mathbf{D}_x$. Testing with $v_i(x) = \ell_i(x) + \tau_{\text{PG}}\,\ell'_i(x)$ where $\tau_{\text{PG}} = c_{\text{upw}} L / (2N^2)$ assembles the exact weak-form system implemented in code:
 
 $$\mathbf{A}(c_{\text{upw}})\,\boldsymbol{\tau} = \mathbf{b}(c_{\text{upw}}), \qquad \mathbf{A}(c_{\text{upw}}) = \bigl(\mathbf{I}_q + \tau_{\text{PG}}\mathbf{D}_{x,q}\bigr)^T \mathbf{W}_q \bigl(De\,\mathbf{D}_{x,q} + \mathbf{I}_q\bigr), \quad \mathbf{b}(c_{\text{upw}}) = \bigl(\mathbf{I}_q + \tau_{\text{PG}}\mathbf{D}_{x,q}\bigr)^T \mathbf{W}_q \mathbf{f}(\boldsymbol{\zeta}),$$
 
@@ -661,13 +659,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 # 1. GLL quadrature exactness (degree 14 <= 15) and differentiation matrix D at N = 8
 xi, w, D = cra.legendre_diff_matrix(8)
@@ -728,9 +726,9 @@ fig, axes = plt.subplots(1, 3, figsize=(14.2, 4.1), gridspec_kw={"width_ratios":
 ax = axes[0]
 cra.panel_label(ax, "a")
 ax.axhline(1e-12, color=cra.GREY_LIGHT, ls=":", lw=0.9)
-ax.semilogy(orders, colloc_errs, "o-", color=cra.OKABE_ITO["blue"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="Strong GLL collocation")
-ax.semilogy(orders, weak_gal_errs, "^:", color=cra.OKABE_ITO["green"], lw=1.6, ms=4.6, label="Weak Galerkin ($c_{\\mathrm{upw}}=0$)")
-ax.semilogy(orders, pg_errs, "s--", color=cra.OKABE_ITO["red"], lw=1.7, ms=4.4, label="Spectral SUPG ($c_{\\mathrm{upw}}=0.5$)")
+ax.semilogy(orders, colloc_errs, "o-", color=cra.COLORS["cobalt"], lw=2.0, mfc="white", mew=1.4, ms=5.5, label="Strong GLL collocation")
+ax.semilogy(orders, weak_gal_errs, "^:", color=cra.COLORS["cerulean"], lw=1.6, ms=4.6, label=r"Weak Galerkin ($c_{\mathrm{upw}}=0$)")
+ax.semilogy(orders, pg_errs, "s--", color=cra.COLORS["crimson"], lw=1.7, ms=4.4, label=r"Spectral SUPG ($c_{\mathrm{upw}}=0.5$)")
 ax.set_xlabel("Polynomial degree $N$ (-)")
 ax.set_ylabel(r"Max nodal stress error $\|\tau_N - \tau_{\mathrm{ex}}\|_\infty$ (-)")
 ax.set_title("Spectral $p$-convergence ($De=2$)")
@@ -739,14 +737,14 @@ ax.legend(loc="upper right", fontsize=7.1)
 ax = axes[1]
 cra.panel_label(ax, "b")
 cra.style_flow_axes(ax)
-pcm = ax.pcolormesh(X_gh, Y_gh, J_gh, shading="gouraud", cmap="GnBu", alpha=0.88)
+pcm = ax.pcolormesh(X_gh, Y_gh, J_gh, shading="gouraud", cmap="josey2024", alpha=0.92)
 for i in range(X_gh.shape[0]):
     ax.plot(X_gh[i, :], Y_gh[i, :], color=cra.INK, lw=0.65, alpha=0.65)
 for j in range(X_gh.shape[1]):
     ax.plot(X_gh[:, j], Y_gh[:, j], color=cra.INK, lw=0.65, alpha=0.65)
-ax.plot(X_gh[:, 0], Y_gh[:, 0], color=cra.OKABE_ITO["red"], lw=2.4, label="Exact cylinder arc ($R=1$)")
+ax.plot(X_gh[:, 0], Y_gh[:, 0], color=cra.COLORS["crimson"], lw=2.4, label="Exact cylinder arc ($R=1$)")
 th_cyl = np.linspace(0.0, 0.5 * np.pi, 80)
-ax.fill(np.append(np.cos(th_cyl), 0.0), np.append(np.sin(th_cyl), 0.0), color="#E6E6E6", zorder=4)
+ax.fill(np.append(np.cos(th_cyl), 0.0), np.append(np.sin(th_cyl), 0.0), color="#e6ecf0", zorder=4)
 ax.text(0.36, 0.34, "Solid\ncylinder", ha="center", va="center", fontsize=8.0, color=cra.GREY_DARK, zorder=5)
 ax.set_aspect("equal")
 ax.set_xlim(0.0, 4.0)
@@ -754,7 +752,7 @@ ax.set_ylim(0.0, 2.0)
 ax.set_xlabel("Streamwise coordinate $x / R$ (-)")
 ax.set_ylabel("Cross-stream $y / R$ (-)")
 ax.set_title("Gordon–Hall $N=8$ & signed Jacobian")
-ax.legend(loc="upper right", fontsize=7.6)
+ax.legend(loc="upper right", fontsize=7.6, frameon=True, facecolor="white", edgecolor=cra.GREY_LIGHT, framealpha=0.92)
 cra.add_field_colorbar(ax, pcm, label="Signed Jacobian $J$ (-)")
 
 ax = axes[2]
@@ -763,8 +761,8 @@ cra.style_flow_axes(ax)
 for g in xi_v6:
     ax.axhline(g, color=cra.GREY_LIGHT, lw=0.55, zorder=1)
     ax.axvline(g, color=cra.GREY_LIGHT, lw=0.55, zorder=1)
-ax.plot(XV6.ravel(), YV6.ravel(), "o", ms=4.2, color=cra.OKABE_ITO["blue"], zorder=3, label="GLL $\\mathbf{u}$ ($P_6$)")
-ax.plot(XP4.ravel(), YP4.ravel(), "o", ms=5.2, mfc="white", mec=cra.OKABE_ITO["red"], mew=1.3, zorder=4, label="GL $p$ ($P_4$)")
+ax.plot(XV6.ravel(), YV6.ravel(), "o", ms=4.2, color=cra.COLORS["cobalt"], zorder=3, label=r"GLL $\mathbf{u}$ ($P_6$)")
+ax.plot(XP4.ravel(), YP4.ravel(), "o", ms=5.2, mfc="white", mec=cra.COLORS["crimson"], mew=1.3, zorder=4, label="GL $p$ ($P_4$)")
 ax.set_aspect("equal")
 ax.set_xlim(-1.12, 1.12)
 ax.set_ylim(-1.12, 1.36)
@@ -773,13 +771,12 @@ ax.set_ylabel(r"Reference $\eta$ (-)")
 ax.set_title("Staggered $P_6$–$P_4$ cell")
 ax.legend(loc="upper center", ncol=2, fontsize=7.1, columnspacing=0.8)
 
-fig.subplots_adjust(wspace=0.52)
 plt.show()""",
             ),
             (
                 "md",
                 r"""### How to Read Figure 5
-- **Panel (a) — Three Exponentially Convergent Spectral Discretizations:** Strong GLL collocation (blue circles), exact-quadrature weak Bubnov–Galerkin ($c_{\text{upw}} = 0$, green triangles), and overintegrated scalar spectral SUPG ($c_{\text{upw}} = 0.5$, red squares) differ visibly at $N = 4$ (where degree-$2N$ mass terms distinguish GLL collocation from $(N+3)$-point Gauss–Legendre integration) and all decay exponentially to $< 1.4\times 10^{-12}$ at $N = 16$.
+- **Panel (a) — Three Exponentially Convergent Spectral Discretizations:** Strong GLL collocation (blue circles), exact-quadrature weak Bubnov–Galerkin ($c_{\text{upw}} = 0$, cerulean triangles), and overintegrated scalar spectral SUPG ($c_{\text{upw}} = 0.5$, red squares) differ visibly at $N = 4$ (where degree-$2N$ mass terms distinguish GLL collocation from $(N+3)$-point Gauss–Legendre integration) and all decay exponentially to $< 1.4\times 10^{-12}$ at $N = 16$.
 - **Panel (b) — Signed Metric Jacobian on the Gordon–Hall Patch:** Plotting the **signed** determinant $J = x_\xi y_\eta - x_\eta y_\xi \in [0.3927, 2.3562]$ confirms strict positive orientation across all GLL nodes.
 - **Panel (c) — Maday–Patera Staggered $P_6\text{–}P_4$ Cell:** Pairs $P_6$ GLL velocity nodes with interior $P_4$ Gauss–Legendre pressure nodes ($\beta_6 = 0.4843$).""",
             ),
@@ -803,7 +800,7 @@ plt.show()""",
 
 1. **Spectral Differentiation of a Smooth Gaussian:** Apply `legendre_diff_matrix(N)` to differentiate $f(\xi) = e^{-3\xi^2}$ on $[-1, 1]$ for $N = 6, 12, 18, 26$, verifying $\|\mathbf{D}\mathbf{f} - (-6\xi e^{-3\xi^2})\|_\infty < 10^{-10}$ at $N = 26$.
 2. **Signed Jacobian & Exact Area of a Quarter-Annulus:** Map a quarter-annulus ($r \in [1, 2], \theta \in [0, \pi/2]$) with `gordon_hall_map` at $N = 10$ (oriented so `min_J > 0` strictly in `gordon_hall_jacobian_2d`) and verify that `area` matches $3\pi/4$ to $< 10^{-8}$.
-3. **Continuous Zero-Stabilization Limit ($c_{\text{upw}} \to 0^+$) & Thin Layer Resolution ($De = 0.1$):** Verify at $N = 4, De = 2$ that $\|\boldsymbol{\tau}(c) - \boldsymbol{\tau}(0)\|_\infty = O(c)$ as $c \in \{10^{-4}, 10^{-8}, 10^{-12}\}$, and find the minimum $N$ reaching $< 10^{-6}$ error at $De = 0.1$.
+3. **Continuous Zero-Stabilization Limit ($c_{\text{upw}} \to 0^+$) & Thin Layer Resolution ($De = 0.1$):** Verify at $N = 4, De = 2$ that $\|\boldsymbol{\tau}(c) - \boldsymbol{\tau}(0)\|_\infty = O(c)$ as $c \in \lbrace 10^{-4}, 10^{-8}, 10^{-12}\rbrace$, and find the minimum $N$ reaching $< 10^{-6}$ error at $De = 0.1$.
 
 ---
 **Previous:** [Chapter 4 — Hyperbolic Stress Transport & EEME](04_hyperbolic_stress_supg_dg_eeme.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 5 Solutions](../../solutions/part2_fem_sem_solvers/05_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 6 — Uzawa/Schur PCG, GMRES, Saramito θ-Splitting & K-BKZ Quadrature](06_schur_pcg_saramito_deformation_fields.ipynb)""",
@@ -836,7 +833,7 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
@@ -906,7 +903,7 @@ assert err < 1e-6""",
                 "md",
                 r"""# Chapter 6 · Uzawa/Schur PCG, GMRES, Alternating θ-Splitting & K-BKZ Memory Quadrature
 
-**Companion Book:** *Advanced Computational Rheology in Python* (after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 6, Sections 6.2–6.7**)  
+**Companion Book:** *Computational Rheology: Advanced* (Volume III of the Computational Rheology Trilogy; after R. G. Owens & T. N. Phillips, *Computational Rheology*, Imperial College Press, 2002 — **Chapter 6, Sections 6.2–6.7**)  
 **Prerequisites:** Krylov subspaces, Stokes Schur complement ([Chapters 3 & 5](05_spectral_elements_gll_gordon_hall.ipynb)), and integral K-BKZ viscoelasticity  
 **Estimated Study Time:** 70–85 minutes
 
@@ -915,7 +912,7 @@ assert err < 1e-6""",
 ## 1. Context, Motivation & Learning Objectives
 
 Discretizing a viscoelastic problem in space leads to coupled saddle-point, nonsymmetric, temporal, and memory-integral subproblems (Owens & Phillips, Chapter 6):
-1. **Scale-Invariant Uzawa / Schur-Complement PCG:** Eliminating velocity from $\begin{pmatrix}\mathbf{A} & \mathbf{B}^T \\ \mathbf{B} & \mathbf{0}\end{pmatrix}$ yields the SPD Schur complement $\mathbf{S} = \mathbf{B}\mathbf{A}^{-1}\mathbf{B}^T$ bounded by $\kappa(\mathbf{M}_p^{-1}\mathbf{S}) \le d / \beta_h^2$. Scale-relative stopping and breakdown criteria ensure identical convergence whether forcing has magnitude $1$ or $10^{-15}$ (and clean $0$-iteration exit at zero load).
+1. **Scale-Invariant Uzawa / Schur-Complement PCG:** Eliminating velocity from the Stokes saddle-point block system yields the SPD Schur complement $\mathbf{S} = \mathbf{B}\mathbf{A}^{-1}\mathbf{B}^T$ bounded by $\kappa(\mathbf{M}_p^{-1}\mathbf{S}) \le d / \beta_h^2$. Scale-relative stopping and breakdown criteria ensure identical convergence whether forcing has magnitude $1$ or $10^{-15}$ (and clean $0$-iteration exit at zero load).
 2. **Preconditioned Restarted $\text{GMRES}(k)$:** Solves nonsymmetric advective/constitutive systems via Modified Gram–Schmidt Arnoldi orthogonalization.
 3. **Alternating Three-Stage $\theta$-Splitting ($\theta = 1 - 1/\sqrt{2}$):** Advances $\frac{d\mathbf{y}}{dt} + (\mathbf{B}_1 + \mathbf{B}_2)\mathbf{y} = \mathbf{f}$ across substeps $\Delta t_1 = \theta\Delta t$, $\Delta t_2 = (1 - 2\theta)\Delta t$, and $\Delta t_1 = \theta\Delta t$ ($\Delta t_1 + \Delta t_2 + \Delta t_1 = \Delta t$), achieving **second-order $O(\Delta t^2)$ accuracy** even for genuinely **noncommuting** operator pairs $[\mathbf{B}_1, \mathbf{B}_2] \neq \mathbf{0}$.
 4. **K-BKZ Memory Quadrature & Deformation Fields:** Evaluates Papanastasiou–Scriven–Macosko (PSM, 1983) steady-shear memory integrals accurately across both moderate and high Weissenberg numbers (splitting the near-origin Lorentzian core when $Wi \gg \sqrt{\alpha_{\text{PSM}}}$), while distinguishing fixed-birth-time vs. fixed-age Eulerian Finger equations.
@@ -924,7 +921,7 @@ Discretizing a viscoelastic problem in space leads to coupled saddle-point, nons
 By the end of this notebook, you will be able to:
 - **Conceptual & Mathematical:** Bound $\kappa(\mathbf{M}_p^{-1}\mathbf{S}) \le d/\beta_N^2$, write the exact unweighted 3-stage alternating $\theta$-splitting equations matching the code 1-to-1, distinguish fixed **birth time** $t'$ from fixed **elapsed age** $s = t - t'$ in the Method of Deformation Fields, and derive the high-$Wi$ PSM asymptotic $\eta/\eta_0 \sim \alpha_{\text{PSM}}[\ln(Wi/\sqrt{\alpha_{\text{PSM}}}) + O(1)]/Wi^2$.
 - **Algorithmic:** Implement scale-invariant `uzawa_schur_pcg` and `gmres_restart`, verify `glowinski_theta_split_step` / `solve_split_linear_ode_theta` on both single-operator ($B_2 = 0$) and genuinely noncommuting ($[B_1, B_2] \neq 0$) systems, and compare split vs. unsplit Gauss–Laguerre K-BKZ quadrature.
-- **Verification:** Confirm identical 17-iteration Schur-PCG convergence across $15$ decades of forcing scale, $O(\Delta t^2)$ order $2.00$ on noncommuting matrices against `scipy.linalg.expm`, exact odd/even K-BKZ parity across $\dot{\gamma} \in \{-2, 0, +2\}$, and $< 10^{-13}$ high-$Wi$ quadrature accuracy at $Wi = 1000$.""",
+- **Verification:** Confirm identical 17-iteration Schur-PCG convergence across $15$ decades of forcing scale, $O(\Delta t^2)$ order $2.00$ on noncommuting matrices against `scipy.linalg.expm`, exact odd/even K-BKZ parity across $\dot{\gamma} \in \lbrace -2, 0, +2\rbrace$, and $< 10^{-13}$ high-$Wi$ quadrature accuracy at $Wi = 1000$.""",
             ),
             (
                 "md",
@@ -953,7 +950,7 @@ In a single-mode **K-BKZ** fluid with **PSM (1983)** damping $h(I_1) = \frac{\al
 $$\boldsymbol{\tau}(t) = \int_0^{\infty} \frac{G_0}{\lambda}\,e^{-s/\lambda}\,h\!\left(\mathrm{tr}\,\mathbf{B}(t, t-s)\right)\,\bigl[\mathbf{B}(t, t-s) - \mathbf{I}\bigr]\,ds.$$
 
 - **Birth time $t'$ vs. elapsed age $s = t - t'$ in Deformation Fields:** Along a fixed material **birth time** $t'$, the Finger tensor obeys $\overset{\nabla}{\mathbf{B}}(\mathbf{x}, t; t') = \mathbf{0}$ (Hulsen, Peters & van den Brule, 2001). When parameterized instead at fixed **elapsed age** $s = t - t'$ (Peters, Hulsen & van den Brule, 2000), transforming $(\partial_t)_{t'} = (\partial_t)_s + (\partial_s)_t$ adds an explicit age-advection term $\frac{\partial\mathbf{B}}{\partial s} + \overset{\nabla}{\mathbf{B}} = \mathbf{0}$. Below, `kbkz_gauss_laguerre_shear` integrates the analytically known steady homogeneous shear history $B_{12}(s) = \dot{\gamma}s$ rather than solving a 2D spatial transport PDE.
-- **Exact high-$Wi$ asymptotic & split quadrature:** In steady simple shear ($Wi = |\dot{\gamma}|\lambda$), $\frac{\eta(Wi)}{G_0\lambda} = \int_0^\infty e^{-x}\frac{\alpha_{\text{PSM}}\,x}{\alpha_{\text{PSM}} + (Wi\,x)^2}\,dx$. As $Wi \to \infty$, the exact asymptotic decay is **$\frac{\eta}{G_0\lambda} \sim \frac{\alpha_{\text{PSM}}}{Wi^2}\bigl[\ln(Wi/\sqrt{\alpha_{\text{PSM}}}) + O(1)\bigr]$** (faster than $Wi^{-1}$, whereas a $-1$ power-law slope is only a local transitional tangent around $Wi \sim 3\text{–}15$). Because poles at $x = \pm i\sqrt{\alpha_{\text{PSM}}}/Wi$ pinch $x = 0$ at high $Wi$, `kbkz_gauss_laguerre_shear` splits $[0, \infty)$ into near-origin Gauss–Legendre panels plus a shifted Gauss–Laguerre tail when $Wi > \frac{1}{2}\sqrt{\alpha_{\text{PSM}}}$.""",
+- **Exact high-$Wi$ asymptotic & split quadrature:** In steady simple shear ($Wi = |\dot{\gamma}|\lambda$), $\frac{\eta(Wi)}{G_0\lambda} = \int_0^\infty e^{-x}\frac{\alpha_{\text{PSM}}\,x}{\alpha_{\text{PSM}} + (Wi\,x)^2}\,dx$. As $Wi \to \infty$, the exact asymptotic decay is **$\frac{\eta}{G_0\lambda} \sim \frac{\alpha_{\text{PSM}}}{Wi^2}\bigl[\ln(Wi/\sqrt{\alpha_{\text{PSM}}}) + O(1)\bigr]$** (faster than $Wi^{-1}$, whereas a $-1$ power-law slope is only a local transitional tangent around $Wi \sim 3\text{–}15$). Because poles at $x = \pm i\sqrt{\alpha_{\text{PSM}}}/Wi$ pinch $x = 0$ at moderate and high $Wi$, `kbkz_gauss_laguerre_shear` splits $[0, 4]$ into geometric Gauss–Legendre panels starting at $\sqrt{\alpha_{\text{PSM}}}/Wi$ plus a shifted Gauss–Laguerre tail on $[4, \infty)$ whenever $Wi > 0.15\sqrt{\alpha_{\text{PSM}}}$.""",
             ),
             (
                 "md",
@@ -972,13 +969,13 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra
 
 print(f"Loaded computational_rheology_advanced v{cra.__version__}")
-cra.set_plot_style()
+cra.use_style()
 
 # (1) Scale-invariant Uzawa / Schur-complement PCG across 15 decades of forcing scale + zero load
 sem = cra.sem_stokes_pn_pn2_inf_sup(6)
@@ -1046,10 +1043,10 @@ fig, axes = plt.subplots(1, 3, figsize=(13.9, 4.1))
 ax = axes[0]
 cra.panel_label(ax, "a")
 styles_pcg = {
-    4: ("o--", cra.OKABE_ITO["cyan"], f"$P_4$–$P_2$ ({len(pcg_orders[4]) - 1})"),
-    6: ("s-", cra.OKABE_ITO["blue"], f"$P_6$–$P_4$ ({len(pcg_orders[6]) - 1})"),
-    10: ("^-.", cra.OKABE_ITO["orange"], f"$P_{{10}}$–$P_8$ ({len(pcg_orders[10]) - 1})"),
-    14: ("d-", cra.OKABE_ITO["purple"], f"$P_{{14}}$–$P_{{12}}$ ({len(pcg_orders[14]) - 1})"),
+    4: ("o--", cra.COLORS["cerulean"], f"$P_4$–$P_2$ ({len(pcg_orders[4]) - 1})"),
+    6: ("s-", cra.COLORS["cobalt"], f"$P_6$–$P_4$ ({len(pcg_orders[6]) - 1})"),
+    10: ("^-.", cra.COLORS["coral"], f"$P_{{10}}$–$P_8$ ({len(pcg_orders[10]) - 1})"),
+    14: ("d-", cra.COLORS["plum"], f"$P_{{14}}$–$P_{{12}}$ ({len(pcg_orders[14]) - 1})"),
 }
 for n_ord, (sty, col, lbl) in styles_pcg.items():
     ax.semilogy(pcg_orders[n_ord], sty, color=col, ms=3.8, lw=1.6, label=lbl)
@@ -1061,9 +1058,9 @@ ax.legend(loc="upper right", fontsize=7.4)
 
 ax = axes[1]
 cra.panel_label(ax, "b")
-ax.loglog(dts, err_nc, "o-", color=cra.OKABE_ITO["red"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label=r"Noncommuting $[\mathbf{B}_1,\mathbf{B}_2]\neq\mathbf{0}$")
-ax.loglog(dts, err_ucm, "s--", color=cra.OKABE_ITO["blue"], lw=1.7, ms=4.8, label="UCM startup shear")
-cra.slope_triangle(ax, 0.022, 1.5e-5, 0.42, 2.0, label="$O(\\Delta t^2)$", color=cra.OKABE_ITO["red"])
+ax.loglog(dts, err_nc, "o-", color=cra.COLORS["crimson"], lw=2.0, mfc="white", mew=1.4, ms=5.8, label=r"Noncommuting $[\mathbf{B}_1,\mathbf{B}_2]\neq\mathbf{0}$")
+ax.loglog(dts, err_ucm, "s--", color=cra.COLORS["cobalt"], lw=1.7, ms=4.8, label="UCM startup shear")
+cra.slope_triangle(ax, 0.022, 1.5e-5, 0.42, 2.0, label=r"$O(\Delta t^2)$", color=cra.COLORS["crimson"])
 ax.set_xticks([0.0125, 0.025, 0.05, 0.1])
 cra.plain_log_ticks(ax.xaxis)
 ax.set_xlabel(r"Time step $\Delta t$ (-)")
@@ -1073,17 +1070,16 @@ ax.legend(loc="upper left", fontsize=7.3)
 
 ax = axes[2]
 cra.panel_label(ax, "c")
-ax.loglog(gdots, eta_14, "-", color=cra.OKABE_ITO["blue"], lw=2.0, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
-ax.loglog(gdots, eta_5, ":", color=cra.OKABE_ITO["cyan"], lw=1.8, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=5.0$)")
-ax.loglog(gdots, psi1_14, "--", color=cra.OKABE_ITO["green"], lw=2.0, label=r"$\Psi_1(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
-cra.slope_triangle(ax, 4.0, 0.50, 0.35, -1.0, label="local $-1$", color=cra.OKABE_ITO["blue"])
-cra.slope_triangle(ax, 45.0, 0.018, 0.38, -1.7, label=r"$\sim \ln Wi / Wi^2$", color=cra.GREY_DARK)
+ax.loglog(gdots, eta_14, "-", color=cra.COLORS["cobalt"], lw=2.0, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
+ax.loglog(gdots, eta_5, ":", color=cra.COLORS["plum"], lw=1.8, label=r"$\eta(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=5.0$)")
+ax.loglog(gdots, psi1_14, "--", color=cra.COLORS["crimson"], lw=2.0, label=r"$\Psi_1(\dot\gamma)$ ($\alpha_{\mathrm{PSM}}=14.38$)")
+cra.slope_triangle(ax, 4.0, 0.50, 0.35, -1.0, label="local $-1$", color=cra.COLORS["cobalt"])
+cra.slope_triangle(ax, 30.0, 0.025, 0.34, -1.7, label=r"$\sim \ln Wi / Wi^2$", color=cra.GREY_DARK)
 ax.set_xlabel(r"Weissenberg number $Wi = \dot\gamma\lambda$ (-)")
 ax.set_ylabel(r"$\eta$ ($\mathrm{Pa\,s}$), $\Psi_1$ ($\mathrm{Pa\,s}^2$)")
 ax.set_title("K-BKZ split memory quadrature")
 ax.legend(loc="lower left", fontsize=7.2)
 
-fig.tight_layout()
 plt.show()""",
             ),
             (
@@ -1111,7 +1107,7 @@ plt.show()""",
 
 1. **Jacobi-Preconditioned Restarted $\text{GMRES}(8)$ & Scale Invariance:** Solve the $40\times 40$ graded nonsymmetric system with `gmres_restart` (`restart=8`) across right-hand-side scales $1$ and $10^{-14}$ as well as $\mathbf{b} = \mathbf{0}$, verifying $\ge 3\times$ cycle reduction from Jacobi preconditioning and exact scale invariance.
 2. **Noncommuting $\theta$-Splitting & Single-Operator Consistency:** Verify single-operator consistency ($\mathbf{B}_2 = \mathbf{0}$) and observed order $\in (1.98, 2.03)$ on a noncommuting $2\times 2$ pair in `solve_split_linear_ode_theta`.
-3. **High-$Wi$ K-BKZ Split Quadrature vs. Adaptive `scipy.integrate.quad`:** Verify `kbkz_gauss_laguerre_shear` against `scipy.integrate.quad` across $Wi \in \{25, 100, 1000\}$ to $< 10^{-10}$ relative error.
+3. **High-$Wi$ K-BKZ Split Quadrature vs. Adaptive `scipy.integrate.quad`:** Verify `kbkz_gauss_laguerre_shear` against `scipy.integrate.quad` across $Wi \in \lbrace 25, 100, 1000\rbrace$ to $< 10^{-10}$ relative error.
 
 ---
 **Previous:** [Chapter 5 — Spectral Element Methods (SEM)](05_spectral_elements_gll_gordon_hall.ipynb) &nbsp;|&nbsp; **Worked Solutions:** [Chapter 6 Solutions](../../solutions/part2_fem_sem_solvers/06_solutions.ipynb) &nbsp;|&nbsp; **Next:** [Chapter 7 — Confined Cylinder in a Channel (Table 9.1)](../part3_benchmarks_adaptivity/07_confined_cylinder_benchmark.ipynb)""",
@@ -1144,7 +1140,7 @@ if (ROOT / "computational_rheology_advanced").exists() and str(ROOT) not in sys.
     sys.path.insert(0, str(ROOT))
 elif importlib.util.find_spec("computational_rheology_advanced") is None:
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@v0.4.0"]
+        [sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/ktwyw/computational-rheology-advanced.git@main"]
     )
 
 import computational_rheology_advanced as cra

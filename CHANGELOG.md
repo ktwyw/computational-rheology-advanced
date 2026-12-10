@@ -2,6 +2,25 @@
 
 All notable changes to `computational-rheology-advanced` are documented in this file.
 
+## [0.5.0] - 2026-12-10
+
+### Fixed & Improved (Computational Rheology Trilogy Parity Release)
+- **Core Physics, High-Wi Quadrature & Numerical Accuracy (`computational_rheology_advanced/`):**
+  - Added shared input-validation helpers (`_validation.py`) enforcing finite real scalars/arrays, strict integer checks rejecting `bool` and non-integer floats, and explicit domain guards across all 6 scientific modules.
+  - **K-BKZ multi-panel quadrature (`spectral_elements.py`, Ch. 6):** Added a logarithmic transition panel `[r_a, r_b]` alongside the linear near-origin and shifted Gauss–Laguerre tail panels so `kbkz_gauss_laguerre_shear` achieves `< 4e-14` relative accuracy across $Wi \in [10^{-2}, 10^8]$ (`2.8e-16` at $Wi = 100$, `4.5e-16` at $Wi = 10^6$).
+  - **Doi–Edwards IA quadrature (`mesoscopic_melts.py`, Ch. 11):** Upgraded `_de_ia_stress_vec` to a 4-panel split at $r_{\mathrm{cut}} = \sqrt{0.02}$ with log-spaced intermediate decay panels (`< 3e-15` relative error vs. `scipy.integrate.quad` up to $Wi = 10^6$).
+  - **Viscoelastic D2Q9 LBM (`mesoscopic_melts.py`, Ch. 12):** Fixed $t = 0$ Guo forcing initialization (`u_x(0) == 0` identically), exact 2nd-order half-way bounce-back wall shear-rate stencil (`du_dy[0] = ux[0] + ux[1]/3`), and 2nd-order one-sided wall stress-divergence stencil, cutting full-channel steady $u_x / \tau_{xy} / N_1$ errors to 0.037% / 0.199% / 0.485% (interior $N_1$: 0.0141%) and Waters–King 3,500-step $L_2$ error from 0.18% down to **0.095%** (`< 0.01%` in early start-up).
+  - **Curvilinear Benchmarks (`benchmarks_adaptivity.py`, Ch. 7–9):** Replaced the piecewise-discontinuous sphere wake with a globally $C^1$ smooth closed-tube recoil streamfunction (`z_stag = 3.4659`, `uz_max = 0.1752`, zero wall leak); replaced the linear viscoelastic bearing torque drop with a strictly positive rational Padé factor `1 / (1 + 0.0108 * de^2)` (`0.22%` Table 9.6 residual at $De = 0.5$, positive for all $\varepsilon \in [0, 1), De \ge 0$); improved `cylinder_wake_stress_profile` with exact initial-slope anchoring and $O(\Delta x^2)$ convergence (`4.8e-6` relative refinement error).
+  - **PDE & Spectrum Solvers (`pde_spectrum.py`, Ch. 1–2):** Fixed overflow warnings in `_maxwell_kernel_safe` at extreme `wl`, added symmetric SVD-eigensolver guards in `steady_ucm_change_of_type`, exact generalized influence trace in `tikhonov_svd_spectrum`, and strict finite/domain checks in `fit_discrete_maxwell_modes`, `fem_stabilization.py`, and `spectral_elements.py`.
+  - **Lazy Package Loader (`__init__.py`):** Fixed `importlib.import_module` lazy loading of `plotting` with caching and `__dir__()` support so minimal NumPy+SciPy installs work cleanly without `matplotlib`.
+- **Unified Trilogy Josey 2024 Visual Identity & 3 Physics GIFs (`plotting.py`, `scripts/`):**
+  - Migrated `plotting.py` (`use_style`, `set_plot_style`, `JOSEY_CMAP`, `COLORS`, `LINE_CYCLE`, `PALETTE`) and all 24 notebooks, 12 gallery PNGs, `checks_overview.png`, and `curriculum_map.png` to the Trilogy **Josey 2024** 14-stop palette (Josey et al., *Nature* 636, 635–639, 2024) with boxed 4-spine 1.0 pt axes and inward major/minor ticks, eliminating all Matplotlib layout warnings and notebook `stderr` outputs.
+  - Upgraded `scripts/make_readme_animation.py` to generate **three compact shared-palette Josey 2024 GIFs**: `wake_and_hysteresis.gif` (hero, Ch. 7 & 11), `p_adaptive_sem_layer.gif` (8-element $De = 0.04$ inflow-layer $p$-adaptivity, Ch. 5 & 10), and `lbm_waters_king_waves.gif` (transient D2Q9 LBM shear-wave overshoot vs. Waters–King, Ch. 12).
+- **Trilogy Alignment, Testing, Packaging & CI:**
+  - Standardized the title to **Computational Rheology: Advanced** (*Volume III of the Computational Rheology Trilogy*), added deterministic SHA-256 cell IDs, neutral `language_info`, Python `< 3.14` Windows asyncio guard, and `@main` Colab pins across all 24 notebooks.
+  - Added `tests/test_regressions.py` and upgraded `tests/test_book.py` with CommonMark `markdown-it-py` GFM math AST verification, raw-LaTeX AST checks, duplicate cell-ID checks, zero-`stderr` checks, and `dpl14-computational-rheology` legacy-token rejection.
+  - Added `MANIFEST.in`, modernized `pyproject.toml` (`setuptools>=77`, PEP 639 `license = "MIT"`, dropped unused `sympy`, added `ruff`, `markdown-it-py`, `jupyter-book>=2.0`, `pillow`), upgraded `.github/workflows/{tests,book}.yml` to `@v6` actions, Python `3.10–3.13`, `ruff check`, and an unpacked `sdist` pytest gate, and added a full Cross-Trilogy & `dpl` notation translation table in `docs/notation.md`.
+
 ## [0.4.0] - 2026-12-09
 
 ### Changed & Fixed
